@@ -1,0 +1,93 @@
+// ---------------------------------------------------------------------------
+// Layouts — UserLayout (480px mobile column + bottom nav) and AdminLayout
+// (desktop sidebar). Admins are bounced from user routes by App guards.
+// ---------------------------------------------------------------------------
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { ArrowDownToLine, ArrowUpFromLine, Banknote, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Play, Radio, Receipt, Rocket, ScrollText, Settings, Smartphone, UserRound, Users, Wallet } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { useAuth } from '../lib/auth'
+import { Button, Icon3D } from './ui'
+
+const NAV: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: '/home', label: 'Home', icon: Home },
+  { to: '/tasks', label: 'Tasks', icon: ListChecks },
+  { to: '/videos', label: 'Videos', icon: Play },
+  { to: '/wallet', label: 'Wallet', icon: Wallet },
+  { to: '/account', label: 'Account', icon: UserRound },
+]
+
+export function UserLayout() {
+  return (
+    <div className="app-shell">
+      <main className="page-main">
+        <Outlet />
+      </main>
+      <nav className="bottom-nav" aria-label="Main navigation">
+        {NAV.map((n) => (
+          <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'active' : '')}>
+            {({ isActive }) => (
+              <>
+                <span className="nav-ico">
+                  <Icon3D icon={n.icon} tone={isActive ? 'gold' : 'navy'} size="sm" />
+                </span>
+                {n.label}
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  )
+}
+
+const ADMIN_NAV: { to: string; label: string; end?: boolean; icon: LucideIcon }[] = [
+  { to: '/admin', label: 'Overview', end: true, icon: LayoutDashboard },
+  { to: '/admin/users', label: 'Users', icon: Users },
+  { to: '/admin/referrals', label: 'Refer', icon: Gift },
+  { to: '/admin/tasks', label: 'Tasks', icon: ListChecks },
+  { to: '/admin/boosts', label: 'Boosts', icon: Rocket },
+  { to: '/admin/videos', label: 'Videos', icon: Play },
+  { to: '/admin/deposits', label: 'Deposits', icon: ArrowDownToLine },
+  { to: '/admin/reader-payments', label: 'Reader Payments', icon: Smartphone },
+  { to: '/admin/withdrawals', label: 'Withdrawals', icon: ArrowUpFromLine },
+  { to: '/admin/withdrawal-gateway', label: 'Withdrawal Gateway', icon: Banknote },
+  { to: '/admin/transactions', label: 'Transactions', icon: Receipt },
+  { to: '/admin/gateway', label: 'Reader Gateway', icon: Radio },
+  { to: '/admin/payment-gateway', label: 'Payment Gateway', icon: CreditCard },
+  { to: '/admin/tickets', label: 'Support Tickets', icon: LifeBuoy },
+  { to: '/admin/settings', label: 'Settings', icon: Settings },
+  { to: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollText },
+]
+
+export function AdminLayout() {
+  const { profile, signOut } = useAuth()
+  const navigate = useNavigate()
+  return (
+    <div className="admin-body">
+      <aside className="admin-sidebar">
+        <div className="brand-name">Earning Platform</div>
+        <div className="admin-sub">Admin Panel · {profile?.email ?? ''}</div>
+        {ADMIN_NAV.map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'active' : '')}>
+            <n.icon size={17} />
+            {n.label}
+          </NavLink>
+        ))}
+        <div className="admin-logout">
+          <Button
+            tone="ghost"
+            block
+            onClick={() => {
+              void signOut().then(() => navigate('/login'))
+            }}
+          >
+            Log out
+          </Button>
+        </div>
+      </aside>
+      <main className="admin-main">
+        <Outlet />
+      </main>
+    </div>
+  )
+}

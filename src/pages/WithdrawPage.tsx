@@ -1,0 +1,236 @@
+// ---------------------------------------------------------------------------
+// WithdrawPage — request a withdrawal to bKash / Nagad / Rocket / Upay /
+// Bank. Balance minus pending withdrawals is what can be requested.
+// ---------------------------------------------------------------------------
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Wallet as WalletIcon } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/auth'
+import { fetchSettings, fetchWallet, fetchWithdrawalMethods, settingNum } from '../lib/data'
+import type { Wallet, Withdrawal, WithdrawalMethod } from '../lib/types'
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  formatDate,
+  formatTaka,
+  Icon3D,
+  Notice,
+  PageHead,
+  SelectInput,
+  Spinner,
+  statusBadge,
+  TextInput,
+} from '../components/ui'
+
+const METHODS = ['bKash', 'Nagad', 'Rocket', 'Upay', 'Bank']
+
+export function WithdrawPage() {
+  const { user } = useAuth()
+  const [wallet, setWallet] = useState<Wallet | null>(null)
+  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([])
+  const [wdMethods, setWdMethods] = useState<WithdrawalMethod[]>([])
+  const [minWithdrawal, setMinWithdrawal] = useState(100)
+  const [amount, setAmount] = useState('')
+  const [method, setMethod] = useState('bKash')
+  const [accountDetails, setAccountDetails] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    ;(async () => {
+      const settings = await fetchSettings()
+      const [w, wdRes, methods] = await Promise.all([
+        fetchWallet(user.id),
+        supabase
+          .from('withdrawals')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false }),
+        fetchWithdrawalMethods(),
+      ])
+      if (cancelled) return
+      setMinWithdrawal(settingNum(settings, 'min_withdrawal', 100))
+      setWallet(w)
+      setWithdrawals((wdRes.data ?? []) as Withdrawal[])
+      setWdMethods(methods)
+      // Keep the current choice if it is still offered; otherwise take the
+      // first gateway method. (If no gateway methods exist, the old
+      // built-in list below is used instead.)
+      if (methods.length > 0) {
+        setMethod((prev) => (methods.some((m) => m.name === prev) ? prev : methods[0].name))
+      }
+      setLoading(false)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user?.id])
+
+  if (loading) return <Spinner />
+
+  const balance = Number(wallet?.balance ?? 0)
+  const pendingTotal = withdrawals
+    .filter((w) => w.status === 'pending')
+    .reduce((sum, w) => sum + Number(w.amount), 0)
+  const available = Math.max(0, balance - pendingTotal)
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!user) return
+    const amt = Number(amount)
+    if (!Number.isFinite(amt) || amt <= 0) {
+      setError('Enter an amount greater than 0.')
+      return
+    }
+    if (amt < minWithdrawal) {
+      setError(`Minimum withdrawal is ${formatTaka(minWithdrawal)}.`)
+      return
+    }
+    if (amt > available) {
+      setError(`You can withdraw at most ${formatTaka(available)} (balance minus pending withdrawals).`)
+      return
+    }
+    if (!accountDetails.trim()) {
+      setError('Enter the number or account that should receive the money.')
+      return
+    }
+    setError('')
+    setMsg('')
+    setBusy(true)
+    const id = `wd-${Math.random().toString(16).slice(2, 10)}${Date.now().toString(16)}`
+    const { data, error: err } = await supabase
+      .from('withdrawals')
+      .insert({
+        id,
+        user_id: user.id,
+        amount: amt,
+        method,
+        account_details: accountDetails.trim(),
+        status: 'pending',
+      })
+      .select()
+      .single()
+    setBusy(false)
+    if (err || !data) {
+      setError(err?.message ?? 'Could not submit the withdrawal.')
+      return
+    }
+    setWithdrawals((prev) => [data as Withdrawal, ...prev])
+    setAmount('')
+    setAccountDetails('')
+    setMsg('Withdrawal requested. The admin will send the money and mark it paid.')
+  }
+
+  return (
+    <div className="page">
+      <PageHead title="Withdraw" sub="Request your earnings to your own account." />
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      {msg ? <Notice tone="ok">{msg}</Notice> : null}
+
+      <div className="balance-card">
+        <div className="balance-label">Available to withdraw</div>
+        <div className="balance-value">{formatTaka(available)}</div>
+        <div className="balance-sub">
+          Balance {formatTaka(balance)} · Pending withdrawals {formatTaka(pendingTotal)} · Minimum{' '}
+          {formatTaka(minWithdrawal)}
+        </div>
+      </div>
+
+      <Card className="mt">
+        <h3>Withdrawal method</h3>
+        {wdMethods.length === 0 ? (
+          <Field label="Method">
+            <SelectInput value={method} onChange={(e) => setMethod(e.target.value)}>
+              {METHODS.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </SelectInput>
+          </Field>
+        ) : (
+          wdMethods.map((m) => (
+            <div key={m.id} className="list-row">
+              <span className="list-row-ico">
+                {m.image_url ? (
+                  <img src={m.image_url} alt={`${m.name} icon`} className="method-icon-img" />
+                ) : (
+                  <Icon3D icon={WalletIcon} tone={method === m.name ? 'gold' : 'navy'} size="sm" />
+                )}
+              </span>
+              <div className="list-row-main">
+                <div className="list-row-title">{m.name}</div>
+                <div className="list-row-sub">Withdraw to your {m.name} account</div>
+              </div>
+              <Button
+                tone={method === m.name ? 'navy' : 'gold'}
+                className="btn-sm"
+                onClick={() => setMethod(m.name)}
+              >
+                {method === m.name ? 'Selected' : 'Select'}
+              </Button>
+            </div>
+          ))
+        )}
+      </Card>
+
+      <Card className="mt">
+        <form onSubmit={onSubmit}>
+          <Field label="Amount (Tk)" hint={`Minimum ${formatTaka(minWithdrawal)}. At most ${formatTaka(available)} right now.`}>
+            <TextInput
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              required
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder={String(minWithdrawal)}
+            />
+          </Field>
+          <Field
+            label="Account details"
+            hint="The number or account that should receive the money — check it twice, payments cannot be recalled."
+          >
+            <TextInput
+              required
+              value={accountDetails}
+              onChange={(e) => setAccountDetails(e.target.value)}
+              placeholder="e.g. 01XXXXXXXXX"
+            />
+          </Field>
+          <Button tone="gold" block type="submit" disabled={busy}>
+            {busy ? 'Submitting…' : 'Request withdrawal'}
+          </Button>
+        </form>
+      </Card>
+
+      <Card className="mt">
+        <h3>My withdrawals</h3>
+        {withdrawals.length === 0 ? (
+          <EmptyState title="No withdrawals yet" body="Your withdrawal requests will appear here." />
+        ) : (
+          withdrawals.map((w) => (
+            <div key={w.id} className="list-row">
+              <div className="list-row-main">
+                <div className="list-row-title">
+                  {w.method} · {w.account_details}
+                </div>
+                <div className="list-row-sub">{formatDate(w.created_at)}</div>
+              </div>
+              <span className="list-row-amount amount-neg">−{formatTaka(w.amount)}</span>
+              {statusBadge(w.status)}
+            </div>
+          ))
+        )}
+      </Card>
+    </div>
+  )
+}

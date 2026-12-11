@@ -1,0 +1,169 @@
+// ---------------------------------------------------------------------------
+// AdminReferrals — referral system (Admin → Refer).
+// The admin sets the commission percent: every time a referred user makes
+// a verified deposit, the referrer earns that % as a platform bonus
+// (paid by credit_deposit via pay_referral_commission — never deducted
+// from the depositor). Below: every referral, who referred whom, and how
+// much commission each referrer has earned.
+// ---------------------------------------------------------------------------
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/auth'
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Notice,
+  PageHead,
+  Spinner,
+  TextInput,
+  formatDate,
+  formatTaka,
+} from '../components/ui'
+import { fetchSettings, settingNum } from '../lib/data'
+import type { Profile, Referral } from '../lib/types'
+
+async function audit(
+  userId: string | undefined,
+  role: string,
+  action: string,
+  entityType: string,
+  entityId: string,
+  details: string,
+) {
+  if (!userId) return
+  await supabase
+    .from('audit_logs')
+    .insert({ actor_id: userId, actor_role: role, action, entity_type: entityType, entity_id: entityId, details })
+}
+
+export function AdminReferrals() {
+  const { user, profile } = useAuth()
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [percent, setPercent] = useState('5')
+  const [saving, setSaving] = useState(false)
+  const [referrals, setReferrals] = useState<Referral[]>([])
+  const [names, setNames] = useState<Record<string, Profile>>({})
+
+  useEffect(() => {
+    void load()
+  }, [])
+
+  async function load() {
+    setLoading(true)
+    setError('')
+    const [settings, refRes] = await Promise.all([
+      fetchSettings(),
+      supabase.from('referrals').select('*').order('created_at', { ascending: false }).limit(200),
+    ])
+    setPercent(String(settingNum(settings, 'referral_commission_percent', 5)))
+    if (refRes.error) {
+      setError(refRes.error.message)
+      setLoading(false)
+      return
+    }
+    const refs = (refRes.data ?? []) as Referral[]
+    setReferrals(refs)
+    const ids = [...new Set(refs.flatMap((r) => [r.referrer_id, r.referred_user_id]))]
+    if (ids.length > 0) {
+      const { data } = await supabase.from('profiles').select('*').in('id', ids)
+      const map: Record<string, Profile> = {}
+      for (const p of (data ?? []) as Profile[]) map[p.id] = p
+      setNames(map)
+    }
+    setLoading(false)
+  }
+
+  async function savePercent() {
+    const n = Number(percent)
+    if (!Number.isFinite(n) || n < 0 || n > 100) {
+      setError('Commission percent must be a number between 0 and 100.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    setNotice('')
+    const { error: err } = await supabase
+      .from('platform_settings')
+      .upsert({ key: 'referral_commission_percent', value: n, updated_by: user?.id ?? null })
+    setSaving(false)
+    if (err) {
+      setError(err.message)
+      return
+    }
+    setNotice(`Referral commission saved: ${n}% of each verified deposit by a referred user.`)
+    await audit(user?.id, profile?.role ?? 'admin', 'referral_commission_update', 'platform_settings', 'referral_commission_percent', `${n}%`)
+  }
+
+  const totalCommission = referrals.reduce((s, r) => s + Number(r.reward_paid ?? 0), 0)
+  const who = (id: string) => {
+    const p = names[id]
+    if (!p) return id.slice(0, 8)
+    return `${p.name ?? p.email ?? 'User'} (${p.email ?? ''})`
+  }
+
+  if (loading) return <Spinner />
+
+  return (
+    <div className="page">
+      <PageHead title="Refer" sub="Referral commission — referrers earn a percent of every verified deposit their referred users make." />
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      {notice ? <Notice tone="ok">{notice}</Notice> : null}
+
+      <Card>
+        <h2>Commission percent</h2>
+        <p className="muted small">
+          When a referred user&apos;s deposit is verified and credited, the referrer gets this %
+          of the deposit as a bonus in their wallet. The bonus is paid by the platform — it is
+          never deducted from the depositor.
+        </p>
+        <Field label="Commission (%)" hint="0–100. 0 turns commission off.">
+          <TextInput type="number" min="0" max="100" step="0.5" value={percent} onChange={(e) => setPercent(e.target.value)} />
+        </Field>
+        <Button disabled={saving} onClick={() => void savePercent()}>
+          Save commission
+        </Button>
+      </Card>
+
+      <Card>
+        <h2>
+          Referrals ({referrals.length}) · Total commission paid {formatTaka(totalCommission)}
+        </h2>
+        {referrals.length === 0 ? (
+          <EmptyState title="No referrals yet" body="When a new user signs up with a referral link, they will appear here." />
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Referrer</th>
+                  <th>Referred user</th>
+                  <th>Status</th>
+                  <th>Commission paid</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {referrals.map((r) => (
+                  <tr key={r.id}>
+                    <td className="small">{who(r.referrer_id)}</td>
+                    <td className="small">{who(r.referred_user_id)}</td>
+                    <td>
+                      <Badge tone={r.status === 'active' ? 'green' : 'gold'}>{r.status}</Badge>
+                    </td>
+                    <td>{formatTaka(r.reward_paid)}</td>
+                    <td className="small">{formatDate(r.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
+  )
+}
