@@ -1995,18 +1995,21 @@ body.keyboard-open .bottom-nav {
   background: linear-gradient(135deg, #8bf5b0, #3ddc74); padding: 8px 13px; border-radius: 999px;
 }
 .verify-modal-backdrop {
-  position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
-  padding: 20px; background: rgba(8,12,30,.62); backdrop-filter: blur(6px);
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(8,12,30,.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  overflow-y: auto;
 }
 .verify-modal {
-  position: relative; width: 100%; max-width: 380px; text-align: center;
-  padding: 26px 22px 20px; border-radius: 26px; color: #fff;
+  position: relative; width: 100%; max-width: 360px; text-align: center;
+  max-height: 90svh; overflow-y: auto; overscroll-behavior: contain; margin: auto;
+  padding: 22px 20px 16px; border-radius: 26px; color: #fff;
   background: linear-gradient(160deg, #16224c, #1d2b53 60%, #2c3f7d);
   border: 1px solid rgba(245,197,66,.55);
   box-shadow: 0 26px 60px rgba(0,0,0,.5); animation: taz-pop .3s ease both;
 }
 .verify-modal-x { position: absolute; top: 12px; right: 12px; border: 0; background: rgba(255,255,255,.12); color: #fff; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
-.verify-modal-img { width: 84px; height: 84px; object-fit: contain; animation: taz-float 3s ease-in-out infinite; }
+.verify-modal-img { width: 96px; height: 96px; max-width: 96px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(0 10px 22px rgba(29,155,240,.45)); animation: taz-float 3s ease-in-out infinite; }
 .verify-modal h3 { margin: 8px 0 6px; font-size: 21px; }
 .verify-modal p { font-size: 14px; opacity: .92; line-height: 1.55; }
 .verify-modal-balance { background: rgba(255,255,255,.1); border: 1px solid rgba(245,197,66,.35); border-radius: 14px; padding: 10px; }

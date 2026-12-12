@@ -6,6 +6,7 @@
 // Before migration 0011 the keys do not exist and the unverified badge
 // stays hidden (verified badge still shows).
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { BadgeCheck, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -13,7 +14,7 @@ import { fetchSettings, fetchWallet, settingBool, settingNum } from '../lib/data
 import { formatTaka, isVerifiedProfile, Notice } from './ui'
 
 const VERIFIED_PNG =
-  'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-verified.png'
+  'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-verified-transparent.png'
 
 export function VerifyBadgeButton() {
   const { user, profile, refreshProfile } = useAuth()
@@ -105,7 +106,7 @@ export function VerifyBadgeButton() {
         </span>
       )}
 
-      {open ? (
+      {open ? createPortal(
         <div className="verify-modal-backdrop" role="dialog" aria-modal="true" aria-label="Verify your account">
           <div className="verify-modal">
             <button type="button" className="verify-modal-x" aria-label="Close" onClick={() => setOpen(false)}>
@@ -140,7 +141,8 @@ export function VerifyBadgeButton() {
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   )
