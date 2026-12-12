@@ -5,7 +5,9 @@
 // lands on a user route is bounced to /admin.
 // ---------------------------------------------------------------------------
 import type { ReactNode } from 'react'
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { initAds, updateAdsForRoute } from './services/admob.service'
 import { AuthProvider, useAuth } from './lib/auth'
 import { AdminLayout, UserLayout } from './components/Layout'
 import { LandingPage } from './pages/LandingPage'
@@ -95,10 +97,28 @@ function NotFound() {
   )
 }
 
+/**
+ * AdMob banners (Android app only — does nothing on the website).
+ * Initialises AdMob once, then switches the banner (top on Home, bottom
+ * elsewhere, none on Login/Register/landing) whenever the route changes.
+ */
+function AdBannerManager() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    void initAds(pathname)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    void updateAdsForRoute(pathname)
+  }, [pathname])
+  return null
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <HashRouter>
+        <AdBannerManager />
         <Routes>
           {/* Public pages */}
           <Route path="/" element={<LandingPage />} />

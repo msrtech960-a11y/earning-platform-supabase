@@ -731,3 +731,8 @@ table.data th { position: sticky; top: 0; background: var(--surface); z-index: 1
 .pay-line { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
 .pay-line:last-child { margin-bottom: 0; }
 .pay-line p { margin: 0; }
+
+/* AdMob banner space (Android app only; classes set by admob.service) */
+body.has-ad-bottom .bottom-nav { bottom: 50px; }
+body.has-ad-bottom .page-main { padding-bottom: 50px; }
+body.has-ad-top .page-main { padding-top: 50px; }
