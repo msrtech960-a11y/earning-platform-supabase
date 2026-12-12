@@ -14,5 +14,5 @@
 # This file exists so `wrangler pages` commands work from the CLI:
 #   npx wrangler pages deploy dist --project-name=earning-platform
 # (deploy only after testing; do NOT deploy an untested build.)
-name = "earning-platform"
+name = "earning-platform-supabase"
 pages_build_output_dir = "dist"
