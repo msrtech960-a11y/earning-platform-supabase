@@ -1786,3 +1786,12 @@ html, body { overflow-y: auto; overflow-anchor: none; }
   text-align: center; color: var(--muted); font-size: 12.5px;
   font-weight: 600; margin: 18px 0 4px;
 }
+
+/* Keyboard open (app): bottom nav stays at the very bottom, hidden
+   behind the keyboard instead of floating above it (2026-12-12). */
+.bottom-nav { transition: transform 180ms ease-out, visibility 180ms; }
+body.keyboard-open .bottom-nav {
+  transform: translate(-50%, 110%);
+  visibility: hidden;
+  pointer-events: none;
+}

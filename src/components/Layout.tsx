@@ -2,6 +2,7 @@
 // Layouts — UserLayout (480px mobile column + bottom nav) and AdminLayout
 // (desktop sidebar). Admins are bounced from user routes by App guards.
 // ---------------------------------------------------------------------------
+import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { ArrowDownToLine, ArrowUpFromLine, Banknote, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Play, Radio, Receipt, Rocket, ScrollText, Settings, Smartphone, UserRound, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -17,9 +18,62 @@ const NAV: { to: string; label: string; icon: LucideIcon; feature?: 'videos' | '
   { to: '/account', label: 'Account', icon: UserRound },
 ]
 
+/**
+ * Keyboard guard (William, 2026-12-12): in the app, opening the
+ * keyboard pushed the bottom-nav buttons up above it. The nav must
+ * stay at the very bottom — so while the keyboard is open it slides
+ * down out of sight (behind the keyboard) and returns when the
+ * keyboard closes. Detection: an editable field is focused AND the
+ * visual viewport has shrunk significantly (keyboard height).
+ * Desktop website is unaffected (no viewport shrink); rotation
+ * resets the baseline so no layout jump.
+ */
+function useKeyboardGuard() {
+  useEffect(() => {
+    const vv = window.visualViewport
+    let baseline = vv ? vv.height : window.innerHeight
+    let baseWidth = window.innerWidth
+    const isEditable = (el: Element | null) =>
+      !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el as HTMLElement).isContentEditable)
+    const update = () => {
+      if (window.innerWidth !== baseWidth) {
+        // Rotation / window resize: re-baseline, nav visible.
+        baseWidth = window.innerWidth
+        baseline = vv ? vv.height : window.innerHeight
+        document.body.classList.remove('keyboard-open')
+        return
+      }
+      const h = vv ? vv.height : window.innerHeight
+      if (!isEditable(document.activeElement)) {
+        baseline = Math.max(baseline, h)
+        document.body.classList.remove('keyboard-open')
+        return
+      }
+      const shrunk = baseline - h > 120
+      document.body.classList.toggle('keyboard-open', shrunk)
+    }
+    const onFocusOut = () => {
+      // Small delay: focus may move to another field.
+      window.setTimeout(update, 60)
+    }
+    vv?.addEventListener('resize', update)
+    window.addEventListener('resize', update)
+    document.addEventListener('focusin', update)
+    document.addEventListener('focusout', onFocusOut)
+    return () => {
+      vv?.removeEventListener('resize', update)
+      window.removeEventListener('resize', update)
+      document.removeEventListener('focusin', update)
+      document.removeEventListener('focusout', onFocusOut)
+      document.body.classList.remove('keyboard-open')
+    }
+  }, [])
+}
+
 export function UserLayout() {
   // Feature flags from GitHub app-config.json can hide nav tabs live.
   const { features } = useAppConfig()
+  useKeyboardGuard()
   const nav = NAV.filter((n) => !n.feature || features[n.feature])
   return (
     <div className="app-shell">

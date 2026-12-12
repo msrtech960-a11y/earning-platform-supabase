@@ -18,6 +18,12 @@ credit, no approve tick in the Reader — only "wrong".
 - [ ] Correct TrxID + **wrong number** → shows only "wrong". No credit,
       no deposit approval, **no approve/tick in the Reader app**
       (`used` stays false). Never shows "verified" or "already used".
+- [ ] **No confirmation before verify** (William, 2026-12-12): wrong
+      number → the Reader app / database shows NO confirmation at all
+      (no reader request created when the payment SMS lands within
+      the ~6s wait and the sender mismatches). Confirmation /
+      verified / active status appears in the Reader **only after**
+      match + credit. Same for QR.
 - [ ] Wrong/fake TrxID + any number → "wrong", no credit, no tick.
 - [ ] Repeat the same TrxID with the **correct** number after credit →
       "already used", no second credit.

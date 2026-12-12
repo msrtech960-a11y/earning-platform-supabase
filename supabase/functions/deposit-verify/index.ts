@@ -10,12 +10,17 @@
 //   match the user's number, the call is rejected as 'wrong' and NO
 //   deposit and NO reader request are created — the TrxID is never
 //   shown as correct and the status never shows Accept for a wrong
-//   number. But if the TrxID is NOT in the database yet, the payment
-//   may still be only in the reader app (a test message, or an SMS not
-//   yet ingested) — so the deposit + request ARE created and the reader
-//   app is asked, which checks its own local store. The deposit stays
-//   pending and nothing shows as correct/Accept until the app confirms
-//   the match. Returns { status, deposit_id?, request_id?, amount? }.
+//   number. NO CONFIRMATION BEFORE VERIFY (William, 2026-12-12): if
+//   the TrxID is NOT in the database yet, the function first waits a
+//   few seconds for the late SMS ingest BEFORE creating anything —
+//   if the payment lands and the sender mismatches, it returns
+//   'wrong' having created NO deposit and NO reader request, so the
+//   Reader app sees/shows nothing at all for a wrong number. Only if
+//   the payment is still absent after the wait is a pending request
+//   created to ask the reader app (status 'pending', found=false,
+//   used=false); a confirmation/verified status appears in the
+//   Reader only after match + credit. Returns
+//   { status, deposit_id?, request_id?, amount? }.
 //   QR second-payment rule (William, 2026-12-11): the same number
 //   paying again must NEVER show "already used" for the new payment —
 //   the function asks the reader app, which answers with the newest
@@ -161,6 +166,38 @@ async function findPaymentByPhone(sb: SB, phone: string) {
     if (senderMatches(row.sender as string | null, phone)) return row
   }
   return null
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * Wait briefly for a late SMS ingest before creating any deposit or
+ * reader request. OWNER'S RULE (William, 2026-12-12): a wrong number
+ * must show NO confirmation in the Reader app / database — so while
+ * the payment is not in the DB yet, poll for it first; if it lands
+ * and the sender mismatches, the caller rejects with 'wrong' having
+ * created nothing. ~1s polls, ~6s total, well within function limits;
+ * the frontend spinner is already showing meanwhile.
+ */
+async function waitForPaymentByTrxId(sb: SB, trxId: string) {
+  let pay = await findPaymentByTrxId(sb, trxId)
+  for (let i = 0; !pay && i < 6; i++) {
+    await sleep(1000)
+    pay = await findPaymentByTrxId(sb, trxId)
+  }
+  return pay
+}
+
+/** Same late-SMS wait for QR: newest unused payment from this number. */
+async function waitForPaymentByPhone(sb: SB, phone: string) {
+  let pay = await findPaymentByPhone(sb, phone)
+  for (let i = 0; !pay && i < 6; i++) {
+    await sleep(1000)
+    pay = await findPaymentByPhone(sb, phone)
+  }
+  return pay
 }
 
 type VerifyResult = {
@@ -371,17 +408,13 @@ async function tryVerify(
             return { status: 'already_used', deposit_id: depositId, request_id: requestId, message: 'This transaction has already been used.' }
           }
           // Late SMS, sender matches, unused: verify + credit now.
-          // used stays false until creditThenApprove succeeds.
-          await sb.from('reader_requests').update({
-            amount: pay.amount,
+          // DB row stays 'pending'/found=false until credit succeeds
+          // (markUsedAfterCredit writes verified) — no confirmation
+          // shows anywhere before credit. Synthetic request only.
+          return await tryVerify(sb, deposit, {
+            ...request, status: 'verified', amount: pay.amount,
             sender: maskSender(pay.sender as string | null),
-            status: 'verified',
-            found: true,
-            used: false,
-            updated_at: new Date().toISOString(),
-          }).eq('id', requestId)
-          const { data: req2 } = await sb.from('reader_requests').select('*').eq('id', requestId).maybeSingle()
-          return await tryVerify(sb, deposit, req2)
+          })
         }
         // No payment row yet: keep polling briefly for the late SMS.
         if (recent) return { status: 'pending', deposit_id: depositId, request_id: requestId }
@@ -398,18 +431,12 @@ async function tryVerify(
             if (recent) return { status: 'pending', deposit_id: null, request_id: requestId }
             return { status: 'already_used', deposit_id: null, request_id: requestId, message: 'This transaction has already been used.' }
           }
-          await sb.from('reader_requests').update({
-            trx_id: pay.trx_id,
-            amount: pay.amount,
-            sender: maskSender(pay.sender as string | null),
+          // Synthetic verified request; DB stays pending until credit.
+          return await tryVerify(sb, null, {
+            ...request, status: 'verified', trx_id: pay.trx_id,
+            amount: pay.amount, sender: maskSender(pay.sender as string | null),
             method: (pay.method as string | null) ?? (request.method as string | null),
-            status: 'verified',
-            found: true,
-            used: false,
-            updated_at: new Date().toISOString(),
-          }).eq('id', requestId)
-          const { data: req2 } = await sb.from('reader_requests').select('*').eq('id', requestId).maybeSingle()
-          return await tryVerify(sb, null, req2)
+          })
         }
         if (recent) return { status: 'pending', deposit_id: null, request_id: requestId }
         return { status: 'wrong', deposit_id: null, request_id: requestId, message: 'This transaction is wrong.' }
@@ -451,19 +478,9 @@ async function tryVerify(
       if (pay.used) {
         return { status: 'already_used', deposit_id: depositId, request_id: requestId, message: 'This transaction has already been used.' }
       }
-      // Found + unused + sender matches: record the match, then credit;
-      // the approve tick (used=true) goes out only after credit.
+      // Found + unused + sender matches: credit now; DB status
+      // verified/found/used is written only after credit succeeds.
       const amount = Number(pay.amount)
-      if (requestId) {
-        await sb.from('reader_requests').update({
-          amount,
-          sender: maskSender(pay.sender as string | null),
-          status: 'verified',
-          found: true,
-          used: false,
-          updated_at: new Date().toISOString(),
-        }).eq('id', requestId)
-      }
       return await creditThenApprove(sb, depositId as string, requestId, trxId.toUpperCase(), amount, maskSender(pay.sender as string | null))
     }
     return { status: 'pending', deposit_id: depositId, request_id: requestId }
@@ -483,19 +500,13 @@ async function tryVerify(
     if (payDep && payDep.status === 'approved' && payDep.verified === true) {
       return { status: 'pending', deposit_id: null, request_id: requestId }
     }
-    // Re-run as a verified request (used stays false until credit).
-    await sb.from('reader_requests').update({
-      trx_id: pay.trx_id,
-      amount: pay.amount,
-      sender: maskSender(pay.sender as string | null),
+    // Re-run as a synthetic verified request; DB row stays
+    // pending/found=false until credit succeeds.
+    return await tryVerify(sb, null, {
+      ...request, status: 'verified', trx_id: pay.trx_id,
+      amount: pay.amount, sender: maskSender(pay.sender as string | null),
       method: (pay.method as string | null) ?? (request.method as string | null),
-      status: 'verified',
-      found: true,
-      used: false,
-      updated_at: new Date().toISOString(),
-    }).eq('id', requestId)
-    const { data: req2 } = await sb.from('reader_requests').select('*').eq('id', requestId).maybeSingle()
-    return await tryVerify(sb, null, req2)
+    })
   }
 
   return { status: 'pending', deposit_id: depositId, request_id: requestId }
@@ -584,7 +595,12 @@ Deno.serve(async (req) => {
     // pending and nothing shows as correct/Accept until the app
     // confirms the match.
     // (reader_payments first, then the guide's `payments` table.)
-    const pay = await findPaymentByTrxId(sb, trxId)
+    // NO CONFIRMATION BEFORE VERIFY: if the payment is not in the DB
+    // yet, wait ~6s for the late SMS BEFORE creating the deposit or
+    // the reader request. If it lands with a mismatched sender, the
+    // gate below returns 'wrong' and nothing was created — the
+    // Reader app never sees a confirmation for a wrong number.
+    const pay = await waitForPaymentByTrxId(sb, trxId)
     // STRICT NUMBER RULE (William, 2026-12-12): number check FIRST.
     // Wrong number + real TrxID = 'wrong' immediately, no deposit, no
     // reader request, and never already_used/verified. Only the
@@ -621,6 +637,8 @@ Deno.serve(async (req) => {
       sender: maskSender(phone),
       method: methodName,
       status: 'pending',
+      found: false,
+      used: false,
       deposit_id: depositId,
     }).select('id').single()
     if (reqErr) return json({ ok: false, error: reqErr.message }, 500)
@@ -638,12 +656,34 @@ Deno.serve(async (req) => {
   // the newest payment it has (verified), or already_used when there is
   // no newer payment. Auto keeps its TrxID rule: the same TrxID twice
   // always shows already_used (see the Auto branch above).
-  const pay = await findPaymentByPhone(sb, phone)
+  // NO CONFIRMATION BEFORE VERIFY: wait ~6s for a late SMS first, so
+  // a payment that lands in that window verifies (or is rejected as
+  // spent/mismatched) without a pending confirmation ever showing in
+  // the Reader app. Only if nothing usable arrives is a pending
+  // request created to ask the reader app.
+  let pay = await waitForPaymentByPhone(sb, phone)
   let spentPay = false
   if (pay) {
     const spentTrxId = String(pay.trx_id).toUpperCase()
     const { data: spentDep } = await sb.from('deposits').select('status, verified').eq('id', `dep-${spentTrxId}`).maybeSingle()
     spentPay = !!spentDep && spentDep.status === 'approved' && spentDep.verified === true
+  }
+  if (pay && spentPay) {
+    // Newest unused-looking payment is actually spent: give a brand-new
+    // payment a few seconds to land before asking the reader app, so
+    // no confirmation shows for the old payment.
+    let newer = null
+    for (let i = 0; i < 6 && !newer; i++) {
+      await sleep(1000)
+      const cand = await findPaymentByPhone(sb, phone)
+      if (cand && String(cand.trx_id).toUpperCase() !== String(pay.trx_id).toUpperCase()) newer = cand
+    }
+    if (newer) {
+      pay = newer
+      const nid = String(pay.trx_id).toUpperCase()
+      const { data: nDep } = await sb.from('deposits').select('status, verified').eq('id', `dep-${nid}`).maybeSingle()
+      spentPay = !!nDep && nDep.status === 'approved' && nDep.verified === true
+    }
   }
   if (pay && !spentPay) {
     // Payment already in reader_payments: create the deposit + verify now.
@@ -677,9 +717,10 @@ Deno.serve(async (req) => {
       amount,
       sender: maskSender(pay.sender as string | null),
       method: methodName,
-      status: 'verified',
-      found: true,
-      // used (approve tick) only after credit — see creditThenApprove.
+      // No confirmation before credit: DB row is pending/found=false;
+      // verified/found/used written only by markUsedAfterCredit.
+      status: 'pending',
+      found: false,
       used: false,
       deposit_id: depositId,
     }).select('id').single()
@@ -698,6 +739,8 @@ Deno.serve(async (req) => {
     last4: phone.slice(-4),
     method: methodName,
     status: 'pending',
+    found: false,
+    used: false,
   }).select('id').single()
   if (reqErr) return json({ ok: false, error: reqErr.message }, 500)
   return json({ ok: true, status: 'pending', deposit_id: null, request_id: reqRow?.id ?? null, message: 'Waiting for the reader to verify your payment.' })

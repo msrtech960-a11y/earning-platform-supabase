@@ -20,6 +20,15 @@ const config: CapacitorConfig = {
     url: 'https://earning-platform-supabase.pages.dev/',
     cleartext: false,
   },
+  plugins: {
+    // Keyboard must not resize/push the layout (bottom nav stays at
+    // the bottom). Takes effect in an APK that includes
+    // @capacitor/keyboard; the website CSS keyboard guard already
+    // handles it in the current app without a rebuild.
+    Keyboard: {
+      resize: 'none',
+    },
+  },
 }
 
 export default config
