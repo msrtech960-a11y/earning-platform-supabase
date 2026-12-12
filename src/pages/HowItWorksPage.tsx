@@ -8,7 +8,7 @@ import { Button, Card } from '../components/ui'
 function PublicNav() {
   return (
     <nav className="landing-nav">
-      <span className="brand-name">TazUp</span>
+      <span className="brand-name brand-with-logo"><img className="brand-logo" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png" alt="TazUp logo" />TazUp</span>
       <span className="landing-nav-links">
         <Link to="/">Home</Link>
         <Link to="/about">About</Link>

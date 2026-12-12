@@ -62,7 +62,7 @@ export function RegisterPage() {
       <main className="page-main">
         <div className="page auth-page">
           <div className="auth-hero">
-            <div className="auth-brand">TazUp</div>
+            <img className="auth-logo" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-logo.png" alt="TazUp" />
             <div className="auth-hero-ico">
               <img className="profile-avatar" src="/img/3d-avatar.png" alt="Your new profile avatar" />
             </div>

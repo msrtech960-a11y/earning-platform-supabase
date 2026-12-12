@@ -1753,3 +1753,8 @@ html, body { overflow-y: auto; overflow-anchor: none; }
   padding: 7px 12px; border-radius: 999px;
   box-shadow: inset 0 0 0 1px rgba(245,197,66,0.6);
 }
+
+/* TazUp logo (2026-12-12) */
+.brand-with-logo { display: inline-flex; align-items: center; gap: 8px; }
+.brand-logo { width: 34px; height: 34px; border-radius: 9px; object-fit: cover; box-shadow: 0 4px 10px rgba(29,43,83,0.3); }
+.auth-logo { width: 150px; height: auto; border-radius: 20px; margin: 0 auto 14px; display: block; box-shadow: 0 12px 28px rgba(0,0,0,0.35); position: relative; z-index: 1; }
