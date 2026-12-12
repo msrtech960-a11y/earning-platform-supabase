@@ -6,29 +6,31 @@
 // CREATE (first call):
 //   Auto: { kind: 'auto', trx_id, phone, method_name, method_number? }
 //   QR:   { kind: 'qr', phone, method_name, method_number? }
-//   READER-FIRST QUERY FLOW (William, clarified 2026-12-12 19:11):
-//   we ASK the Reader app for the user's TrxID — the payment does
-//   NOT need to be in our database first; the Reader app is the
-//   source we query. So CREATE always creates the pending deposit
-//   (placeholder amount) + a reader_requests row (status 'pending',
-//   found=false, used=false) IMMEDIATELY, with no DB-first gate and
-//   no wait-for-ingest. The Reader app sees the row via reader-poll
-//   as a QUERY, looks the TrxID up, and sends back the correct
-//   TrxID + sender number + amount. WE match the sender number
-//   against the user's entered number ourselves. Match -> verify +
-//   credit Taka -> only then confirm/tick (used=true) back to the
-//   Reader. Wrong number -> only 'wrong', no credit, and no
-//   confirmation/verified status in the Reader (the query row
-//   itself being visible is expected and correct). Returns
-//   { status, deposit_id?, request_id?, amount? }.
-//   QR: same reader-first query — always create the request
-//   immediately; the Reader answers with the newest payment from
-//   the user's number. A spent/credited payment never re-verifies;
-//   only a NEW payment from the same number does (second-payment
-//   rule, William, 2026-12-11: never "already used" for a new
-//   payment; already_used only when no newer payment arrived).
-//   Auto keeps its TrxID rule: the same TrxID twice always shows
-//   already_used (correct number only — wrong number sees 'wrong').
+//   DB-VERIFY-FIRST FLOW (William, FINAL RULE 2026-12-12 19:50 —
+//   overrides the 19:11 reader-first rule): NOTHING is sent to the
+//   Reader app until verification succeeds HERE. Wrong transaction
+//   or wrong number must NEVER reach the Reader app (it was showing
+//   verified for wrong transactions because query rows reached it).
+//   So CREATE creates only the pending deposit (Auto) — NO
+//   reader_requests row. Verification reads the ingested payment
+//   SMS from reader_payments / payments: payment found + sender
+//   matches the entered number + unused -> verify + credit Taka ->
+//   ONLY THEN a reader_requests row is created with status
+//   'verified', found=true, used=true as the accept signal to the
+//   Reader, and the payment row is marked used. Sender mismatch ->
+//   'wrong', no reader row ever. Payment not ingested yet ->
+//   'pending' while the website polls (90s); still nothing after
+//   90 seconds -> 'wrong'. Spent payment + correct number ->
+//   'already_used'; wrong number -> only 'wrong' (strict number
+//   rule). QR: same — no reader row, no placeholder deposit
+//   (deposits.trx_id is NOT NULL); the newest unused payment by
+//   phone is verified from the DB, spent payments never re-verify,
+//   and polling uses a signed token instead of a DB row. The
+//   accept-signal row is created only after credit, as above.
+//   reader-verify stays only for legacy pending requests created
+//   before this rule; deposit-verify never creates new ones, and
+//   legacy answers still must pass the website sender match
+//   (fail-closed) before any credit.
 // POLL (later calls):
 //   { deposit_id } or { request_id } or { trx_id }
 //   Checks the linked reader_requests row and reader_payments; when the
@@ -40,7 +42,7 @@
 //   the fallback covers rows the trigger skipped or that predate it).
 //
 // Response status values:
-//   'pending'      — waiting for the reader to verify (poll again).
+//   'pending'      — payment SMS not ingested yet (poll again, 90s).
 //   'verified'     — verified; amount is the real amount. credited tells
 //                    whether the wallet was credited (false when
 //                    auto_payment is OFF — the deposit then waits for an
@@ -102,6 +104,54 @@ function senderMatches(maskedSender: string | null | undefined, phone: string | 
   // Sender stored without the leading 0 (e.g. 162***7908 for 0162...7908):
   // its first-3 then equals digits 2-4 of the full number.
   return s.slice(0, 3) === p.slice(1, 4)
+}
+
+const VERIFY_WINDOW_MS = 90 * 1000
+
+/** Age check for the 90s verify window. Unknown start = still in window. */
+function withinWindow(startIso: string | null | undefined): boolean {
+  const ms = startIso ? Date.parse(startIso) : NaN
+  return !Number.isFinite(ms) || (Date.now() - ms) < VERIFY_WINDOW_MS
+}
+
+// QR polling without any DB row: CREATE returns a signed token as
+// request_id; POLL verifies the HMAC (keyed with the service key,
+// never exposed) and re-runs the DB check. Nothing reaches the
+// Reader app and no junk deposit is created while waiting.
+type QrToken = { uid: string; phone: string; method: string; methodNumber: string; iat: number }
+
+function b64url(bytes: Uint8Array): string {
+  let bin = ''
+  for (const b of bytes) bin += String.fromCharCode(b)
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+async function hmacHex(data: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(SERVICE_KEY),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+  )
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data))
+  return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+async function makeQrToken(t: QrToken): Promise<string> {
+  const payload = b64url(new TextEncoder().encode(JSON.stringify(t)))
+  return `qr1.${payload}.${await hmacHex(payload)}`
+}
+
+async function readQrToken(token: string, userId: string): Promise<QrToken | null> {
+  const parts = token.split('.')
+  if (parts.length !== 3 || parts[0] !== 'qr1') return null
+  if ((await hmacHex(parts[1])) !== parts[2]) return null
+  try {
+    const json = atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))
+    const t = JSON.parse(json) as QrToken
+    if (t.uid !== userId || !/^01[0-9]{9}$/.test(t.phone ?? '')) return null
+    return t
+  } catch {
+    return null
+  }
 }
 
 async function getAutoPayment(sb: SB): Promise<boolean> {
@@ -183,20 +233,31 @@ type VerifyResult = {
  * when verified. Returns the status the website should show.
  */
 /**
- * Mark a request + its reader payment as spent (the tick/approve the
- * reader app sees). OWNER'S RULE: this runs ONLY after the website has
- * matched the sender number itself AND the Taka has been credited (or
- * verified-marked when auto_payment is OFF). Never before.
+ * Send the accept signal to the Reader app + lock the payment row.
+ * OWNER'S FINAL RULE (2026-12-12 19:50): NOTHING goes to the Reader
+ * until verification succeeds here — this runs ONLY after the
+ * website matched the sender itself AND the Taka was credited (or
+ * verified-marked when auto_payment is OFF). With no legacy request
+ * row, the verified/used row is CREATED here as the accept signal.
  */
+type AcceptInfo = {
+  userId: string | null
+  phone: string | null
+  method: string | null
+  depositId: string | null
+}
+
 async function markUsedAfterCredit(
   sb: SB,
   requestId: string | null,
   trxId: string | null,
   amount: number,
   sender: string | null,
+  accept?: AcceptInfo,
 ) {
   const now = new Date().toISOString()
   if (requestId) {
+    // Legacy pending request: flip it to the accept signal.
     await sb.from('reader_requests').update({
       status: 'verified',
       found: true,
@@ -205,6 +266,28 @@ async function markUsedAfterCredit(
       ...(sender ? { sender } : {}),
       updated_at: now,
     }).eq('id', requestId)
+  } else if (accept?.depositId) {
+    // DB-VERIFY-FIRST: this row IS the accept signal — created
+    // only now, after match + credit. Nothing was sent to the
+    // Reader app before this moment. Idempotent: skip if an
+    // accept row for this deposit already exists (repeat poll).
+    const { data: existing } = await sb.from('reader_requests')
+      .select('id').eq('deposit_id', accept.depositId).eq('status', 'verified').limit(1).maybeSingle()
+    if (!existing) {
+      await sb.from('reader_requests').insert({
+        user_id: accept.userId,
+        trx_id: trxId,
+        phone: accept.phone,
+        last4: accept.phone ? digitsOnly(accept.phone).slice(-4) : null,
+        amount,
+        sender,
+        method: accept.method,
+        status: 'verified',
+        found: true,
+        used: true,
+        deposit_id: accept.depositId,
+      })
+    }
   }
   if (trxId) {
     // Lock the payment row so it can never verify again. Both tables
@@ -228,6 +311,7 @@ async function creditThenApprove(
   trxId: string | null,
   amount: number,
   sender: string | null,
+  accept?: AcceptInfo,
 ): Promise<VerifyResult> {
   const autoPay = await getAutoPayment(sb)
   if (!autoPay) {
@@ -238,7 +322,7 @@ async function creditThenApprove(
       verified_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }).eq('id', depId)
-    await markUsedAfterCredit(sb, requestId, trxId, amount, sender)
+    await markUsedAfterCredit(sb, requestId, trxId, amount, sender, accept)
     return { status: 'verified', amount, deposit_id: depId, request_id: requestId, credited: false, message: 'awaiting_admin_approval' }
   }
   const { data: credit, error: creditErr } = await sb.rpc('credit_deposit', { p_deposit_id: depId, p_amount: amount })
@@ -252,7 +336,7 @@ async function creditThenApprove(
       return { status: 'pending', deposit_id: depId, request_id: requestId }
     }
   }
-  await markUsedAfterCredit(sb, requestId, trxId, amount, sender)
+  await markUsedAfterCredit(sb, requestId, trxId, amount, sender, accept)
   return { status: 'verified', amount, deposit_id: depId, request_id: requestId, credited: true }
 }
 
@@ -260,23 +344,33 @@ async function creditThenApprove(
  * Check the current verification state of a deposit/request and credit it
  * when verified. Returns the status the website should show.
  *
- * OWNER'S FLOW (William, 2026-12-12): user gives TrxID + number ->
- * website asks the reader app for that TrxID's sender number -> reader
- * returns it -> WEBSITE matches the numbers itself -> only on a match:
- * verify + credit Taka -> only then the tick/approve (used=true) so the
- * reader accepts the payment as spent. Wrong number: no verify, no
- * credit, no approve — only 'wrong'. QR: ask for the newest payment
- * from the number each time; a credited payment never verifies again,
- * only a NEW payment from the same number does.
+ * OWNER'S FINAL FLOW (William, 2026-12-12 19:50, DB-VERIFY-FIRST):
+ * user gives TrxID + number -> website verifies HERE from the
+ * ingested payment SMS (reader_payments / payments), matching the
+ * sender itself -> match + unused: verify + credit Taka -> ONLY
+ * THEN the accept signal row (verified/found/used) is created for
+ * the Reader app. Wrong transaction/number: 'wrong', and NOTHING
+ * ever reaches the Reader. QR: newest unused payment by phone
+ * from the DB; spent never re-verifies, new payment only. Legacy
+ * pending reader_requests (created before this rule) are still
+ * honoured, but their answers must pass the same fail-closed
+ * website sender match before credit.
  */
 async function tryVerify(
   sb: SB,
   deposit: Record<string, unknown> | null,
   request: Record<string, unknown> | null,
+  opts?: { phone?: string; method?: string; methodNumber?: string },
 ): Promise<VerifyResult> {
   const requestId = (request?.id as string | null) ?? null
   const depositId = (deposit?.id as string | null) ?? (request?.deposit_id as string | null) ?? null
-  const enteredPhone = (request?.phone as string | null) ?? (deposit?.sender_number as string | null) ?? null
+  const enteredPhone = opts?.phone ?? (request?.phone as string | null) ?? (deposit?.sender_number as string | null) ?? null
+  const acceptFor = (depId: string | null): AcceptInfo => ({
+    userId: (deposit?.user_id as string | null) ?? (request?.user_id as string | null) ?? null,
+    phone: enteredPhone,
+    method: opts?.method ?? (deposit?.method_name as string | null) ?? (request?.method as string | null) ?? null,
+    depositId: depId,
+  })
 
   // Already credited.
   if (deposit && deposit.status === 'approved' && deposit.verified === true) {
@@ -302,8 +396,8 @@ async function tryVerify(
       // anywhere (request.sender and the payment row both missing /
       // too short to compare), or the entered number is missing, the
       // match cannot be proven — do NOT credit and do NOT tick
-      // (used stays false). Keep polling briefly in case the payment
-      // row (with its sender) lands seconds later; after that, wrong.
+      // (used stays false). Keep polling within the 90s window in case the
+      // payment row (with its sender) lands seconds later; then wrong.
       // senderMatches() alone is fail-open on missing values, so the
       // comparability check must come first here. (Other
       // senderMatches uses keep their skip-on-missing meaning.)
@@ -311,7 +405,7 @@ async function tryVerify(
         && digitsOnly(enteredPhone).length >= 7
       if (!senderComparable) {
         const createdMs = request.created_at ? Date.parse(String(request.created_at)) : NaN
-        const recent = !Number.isFinite(createdMs) || (Date.now() - createdMs) < 2 * 60 * 1000
+        const recent = !Number.isFinite(createdMs) || (Date.now() - createdMs) < VERIFY_WINDOW_MS
         if (recent) return { status: 'pending', deposit_id: depositId, request_id: requestId }
         return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
       }
@@ -347,7 +441,7 @@ async function tryVerify(
             trx_id: trxId,
             amount,
             method_name: (request.method as string | null) ?? 'QR',
-            method_number: '',
+            method_number: opts?.methodNumber ?? '',
             sender_number: maskSender(sender),
             status: 'pending',
             kind: 'qr',
@@ -358,14 +452,14 @@ async function tryVerify(
         await sb.from('reader_requests').update({ deposit_id: depId, updated_at: new Date().toISOString() }).eq('id', requestId)
       }
       // Match confirmed above: credit first, approve tick after.
-      return await creditThenApprove(sb, depId, requestId, trxId, amount, maskSender(sender))
+      return await creditThenApprove(sb, depId, requestId, trxId, amount, maskSender(sender), acceptFor(depId))
     }
     if (request.status === 'not_found' || request.status === 'not_matched') {
       // NOT terminal yet: the payment SMS may land seconds after the
       // reader answered. Check the payment tables before saying wrong.
       const trxId = String(request.trx_id ?? deposit?.trx_id ?? '').toUpperCase() || null
       const createdMs = request.created_at ? Date.parse(String(request.created_at)) : NaN
-      const recent = !Number.isFinite(createdMs) || (Date.now() - createdMs) < 2 * 60 * 1000
+      const recent = !Number.isFinite(createdMs) || (Date.now() - createdMs) < VERIFY_WINDOW_MS
       if (trxId) {
         // Auto: look the TrxID up directly.
         const pay = await findPaymentByTrxId(sb, trxId)
@@ -429,53 +523,70 @@ async function tryVerify(
     }
   }
 
-  // Still pending: check reader_payments directly (the payment may already
-  // have been ingested even if the reader app has not answered yet).
-  // Falls back to the guide's `payments` table (author's app, direct REST).
+  // DB-VERIFY-FIRST (Auto): verify from the ingested payment SMS.
+  // No reader row exists and none is created unless this credits.
   if (deposit && deposit.trx_id) {
     const trxId = String(deposit.trx_id)
     const pay = await findPaymentByTrxId(sb, trxId)
-    if (pay) {
-      // STRICT NUMBER RULE (William, 2026-12-12): a wrong number must
-      // ALWAYS show 'wrong' — never 'verified' and never
-      // 'already_used', even when the TrxID is real and already spent.
-      // The number check therefore comes BEFORE the used check. Only
-      // the correct number may ever see already_used.
-      if (enteredPhone && !senderMatches(pay.sender as string | null, enteredPhone)) {
-        return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
-      }
-      if (pay.used) {
-        return { status: 'already_used', deposit_id: depositId, request_id: requestId, message: 'This transaction has already been used.' }
-      }
-      // Found + unused + sender matches: credit now; DB status
-      // verified/found/used is written only after credit succeeds.
-      const amount = Number(pay.amount)
-      return await creditThenApprove(sb, depositId as string, requestId, trxId.toUpperCase(), amount, maskSender(pay.sender as string | null))
+    if (!pay) {
+      // SMS not ingested yet: pending inside the 90s window (the
+      // website polls), then 'wrong'. Nothing reaches the Reader.
+      const startIso = (deposit.updated_at as string | null) ?? (deposit.created_at as string | null)
+      if (withinWindow(startIso)) return { status: 'pending', deposit_id: depositId, request_id: requestId }
+      return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
     }
-    return { status: 'pending', deposit_id: depositId, request_id: requestId }
+    // STRICT NUMBER RULE + FAIL-CLOSED: sender must be comparable
+    // and match the entered number before anything else. Wrong
+    // number always shows 'wrong' — never 'verified', never
+    // 'already_used', and no reader row is ever created.
+    const senderComparable = digitsOnly(pay.sender as string | null).length >= 7
+      && digitsOnly(enteredPhone).length >= 7
+    if (!senderComparable || !senderMatches(pay.sender as string | null, enteredPhone)) {
+      return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
+    }
+    if (pay.used) {
+      return { status: 'already_used', deposit_id: depositId, request_id: requestId, message: 'This transaction has already been used.' }
+    }
+    // Match + unused: credit now; the accept-signal row for the
+    // Reader is created only after credit succeeds.
+    const amount = Number(pay.amount)
+    return await creditThenApprove(sb, depositId as string, requestId, trxId.toUpperCase(), amount, maskSender(pay.sender as string | null), acceptFor(depositId))
   }
 
-  // QR, no deposit yet: look for a payment by phone (first-3 + last-4).
-  // findPaymentByPhone returns only UNUSED payments, newest first.
-  if (request && request.phone) {
+  // DB-VERIFY-FIRST (QR): newest UNUSED payment by phone from the
+  // DB. No reader row, no placeholder deposit (trx_id is NOT NULL)
+  // — polling carries a signed token; the deposit is created only
+  // on a match, and the accept-signal row only after credit.
+  if (!deposit && request?.phone) {
+    const startIso = (request.created_at as string | null) ?? null
     const pay = await findPaymentByPhone(sb, String(request.phone))
-    if (!pay) return { status: 'pending', deposit_id: null, request_id: requestId }
-    // A payment whose deposit is already approved + verified is SPENT:
-    // never re-verify it as the user's new payment. Stay pending and
-    // wait for the reader app's answer — it has the newest payment from
-    // this number (verified), or already_used when there is none.
-    const payTrxId = String(pay.trx_id).toUpperCase()
-    const { data: payDep } = await sb.from('deposits').select('status, verified').eq('id', `dep-${payTrxId}`).maybeSingle()
-    if (payDep && payDep.status === 'approved' && payDep.verified === true) {
-      return { status: 'pending', deposit_id: null, request_id: requestId }
+    if (!pay) {
+      if (withinWindow(startIso)) return { status: 'pending', deposit_id: null, request_id: requestId }
+      return { status: 'wrong', deposit_id: null, request_id: requestId, message: 'This transaction is wrong.' }
     }
-    // Re-run as a synthetic verified request; DB row stays
-    // pending/found=false until credit succeeds.
-    return await tryVerify(sb, null, {
+    const payTrxId = String(pay.trx_id).toUpperCase()
+    const { data: payDep } = await sb.from('deposits').select('id, user_id, status, verified').eq('id', `dep-${payTrxId}`).maybeSingle()
+    if (payDep && payDep.status === 'approved' && payDep.verified === true) {
+      // Spent payment: never re-verifies. Wait out the window for a
+      // NEW payment from this number, then already_used.
+      if (withinWindow(startIso)) return { status: 'pending', deposit_id: null, request_id: requestId }
+      return { status: 'already_used', deposit_id: null, request_id: requestId, message: 'This transaction has already been used.' }
+    }
+    if (payDep && payDep.user_id !== request.user_id) {
+      // Someone else's pending deposit for this payment: never
+      // credit it here; wait for a newer payment, then wrong.
+      if (withinWindow(startIso)) return { status: 'pending', deposit_id: null, request_id: requestId }
+      return { status: 'wrong', deposit_id: null, request_id: requestId, message: 'This transaction is wrong.' }
+    }
+    // Synthetic verified request; sender match re-checked
+    // fail-closed in the verified branch before credit, and the
+    // accept-signal row is created only after credit.
+    return await tryVerify(sb, payDep ?? null, {
       ...request, status: 'verified', trx_id: pay.trx_id,
       amount: pay.amount, sender: maskSender(pay.sender as string | null),
       method: (pay.method as string | null) ?? (request.method as string | null),
-    })
+      deposit_id: payDep?.id ?? null,
+    }, opts)
   }
 
   return { status: 'pending', deposit_id: depositId, request_id: requestId }
@@ -507,6 +618,17 @@ Deno.serve(async (req) => {
       const { data } = await sb.from('deposits').select('*').eq('trx_id', pollTrxId).eq('user_id', userId).maybeSingle()
       deposit = data
     }
+    if (pollRequestId && pollRequestId.startsWith('qr1.')) {
+      // QR signed poll token: no DB row exists (nothing was sent
+      // to the Reader); re-run the DB check from the token data.
+      const t = await readQrToken(pollRequestId, userId)
+      if (!t) return json({ ok: false, error: 'not_found' }, 404)
+      const result = await tryVerify(sb, null, {
+        id: null, user_id: userId, phone: t.phone, method: t.method,
+        status: 'pending', created_at: new Date(t.iat).toISOString(),
+      }, { phone: t.phone, method: t.method, methodNumber: t.methodNumber })
+      return json({ ok: true, ...result, request_id: result.request_id ?? pollRequestId })
+    }
     if (pollRequestId) {
       const { data } = await sb.from('reader_requests').select('*').eq('id', pollRequestId).eq('user_id', userId).maybeSingle()
       request = data
@@ -534,81 +656,40 @@ Deno.serve(async (req) => {
       return json({ ok: false, error: 'invalid_trx_id' }, 400)
     }
     const depositId = `dep-${trxId}`
-    // Helper: create a fresh reader QUERY row. The Reader app sees
-    // it via reader-poll, looks the TrxID up, and answers with the
-    // correct TrxID + sender number + amount. Status stays
-    // 'pending', found=false, used=false — a query, never a
-    // confirmation. Confirmation/verified is written only after
-    // match + credit (markUsedAfterCredit).
-    const createReaderQuery = async () => {
-      const { data: reqRow, error: reqErr } = await sb.from('reader_requests').insert({
-        user_id: userId,
-        trx_id: trxId,
-        phone,
-        last4: phone.slice(-4),
-        sender: maskSender(phone),
-        method: methodName,
-        status: 'pending',
-        found: false,
-        used: false,
-        deposit_id: depositId,
-      }).select('*').single()
-      if (reqErr) throw new Error(reqErr.message)
-      return reqRow
-    }
-    // A deposit for this TrxID already exists.
+    // DB-VERIFY-FIRST: NO reader_requests row is created here.
+    // Nothing goes to the Reader app until match + credit; only
+    // then is the accept-signal row created (markUsedAfterCredit).
     const { data: existing } = await sb.from('deposits').select('*').eq('id', depositId).maybeSingle()
     if (existing) {
       if (existing.status === 'approved' && existing.verified === true) {
-        // STRICT NUMBER RULE (William, 2026-12-12): wrong number
-        // always shows 'wrong' — never already_used, never
-        // verified. Only the number that made the payment may see
-        // its real status.
+        // STRICT NUMBER RULE: wrong number always 'wrong' — never
+        // already_used, never verified.
         if (!senderMatches(existing.sender_number as string | null, phone)) {
           return json({ ok: true, status: 'wrong', message: 'This transaction is wrong.' })
         }
         return json({ ok: true, status: 'already_used', amount: existing.amount, deposit_id: depositId, message: 'This transaction has already been used.' })
       }
       if (existing.user_id !== userId) {
-        // Another user's pending deposit for this TrxID: never
-        // re-query or credit it for someone else.
+        // Another user's pending deposit: never verify/credit it
+        // for someone else, and nothing reaches the Reader.
         if (!senderMatches(existing.sender_number as string | null, phone)) {
           return json({ ok: true, status: 'wrong', message: 'This transaction is wrong.' })
         }
         return json({ ok: true, status: 'already_used', message: 'This transaction has already been used.' })
       }
-      // Existing PENDING deposit (same user retrying): RE-QUERY the
-      // Reader app with a fresh request — unless a pending query
-      // less than 30s old already exists (Reader may still be
-      // answering that one; don't spam it with duplicates).
-      const { data: latestReq } = await sb.from('reader_requests').select('*').eq('deposit_id', depositId).order('created_at', { ascending: false }).limit(1).maybeSingle()
-      const latestAgeMs = latestReq?.created_at ? Date.now() - Date.parse(String(latestReq.created_at)) : Infinity
-      let req = latestReq
-      const reuseLatest = latestReq && (
-        latestReq.status === 'verified'
-        || (latestReq.status === 'pending' && latestAgeMs < 30 * 1000 && latestReq.phone === phone)
-      )
-      if (!reuseLatest) {
-        // Keep the deposit's entered number current (user may have
-        // corrected it on retry); the fresh query carries it too.
-        await sb.from('deposits').update({ sender_number: maskSender(phone), updated_at: new Date().toISOString() }).eq('id', depositId)
-        try {
-          req = await createReaderQuery()
-        } catch (e) {
-          return json({ ok: false, error: (e as Error).message }, 500)
-        }
-      }
-      const result = await tryVerify(sb, existing, req)
-      return json({ ok: true, ...result, request_id: (req?.id as string | null) ?? result.request_id ?? null })
+      // Existing PENDING deposit (same user retrying): update the
+      // entered number and restart the 90s window, then re-run
+      // the DB verify. Still no reader row.
+      await sb.from('deposits').update({ sender_number: maskSender(phone), updated_at: new Date().toISOString() }).eq('id', depositId)
+      const { data: dep } = await sb.from('deposits').select('*').eq('id', depositId).maybeSingle()
+      // Honour a legacy pending request if one exists (pre-rule);
+      // its answer still must pass the website sender match.
+      const { data: legacyReq } = await sb.from('reader_requests').select('*').eq('deposit_id', depositId).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      const result = await tryVerify(sb, dep, legacyReq ?? null, { phone, method: methodName, methodNumber })
+      return json({ ok: true, ...result })
     }
-    // READER-FIRST: no DB-first gate, no wait-for-ingest. Create
-    // the pending deposit (placeholder amount until the Reader
-    // answers with the real one) + the reader query IMMEDIATELY.
-    // The payment does not need to be in our DB first — the
-    // Reader app is the source we query. We match the sender it
-    // returns against the entered number ourselves (tryVerify /
-    // reader-verify, fail-closed); wrong number = only 'wrong',
-    // no credit, no confirmation in the Reader.
+    // New deposit: pending only (placeholder amount until the
+    // ingested payment gives the real one). Verify from the DB.
     const { error: depErr } = await sb.from('deposits').insert({
       id: depositId,
       user_id: userId,
@@ -622,53 +703,28 @@ Deno.serve(async (req) => {
       verified: false,
     })
     if (depErr) return json({ ok: false, error: depErr.message }, 500)
-    let reqRow
-    try {
-      reqRow = await createReaderQuery()
-    } catch (e) {
-      return json({ ok: false, error: (e as Error).message }, 500)
-    }
     const { data: dep } = await sb.from('deposits').select('*').eq('id', depositId).maybeSingle()
-    // Immediate check is only the DB fallback (payment already
-    // ingested); otherwise this returns 'pending' and the website
-    // polls while the Reader answers the query.
-    const result = await tryVerify(sb, dep, reqRow)
-    if (result.status === 'wrong' || result.status === 'already_used') {
-      // DB fallback already settled it terminally: close the query
-      // row so it does not linger as a pending confirmation-like
-      // entry in the Reader. found/used stay false — no tick.
-      await sb.from('reader_requests').update({
-        status: result.status === 'wrong' ? 'not_matched' : 'already_used',
-        found: false,
-        used: false,
-        message: result.status === 'wrong' ? 'sender_mismatch' : 'already_used',
-        updated_at: new Date().toISOString(),
-      }).eq('id', reqRow.id)
-    }
-    return json({ ok: true, ...result, request_id: reqRow?.id ?? null })
+    const result = await tryVerify(sb, dep, null, { phone, method: methodName, methodNumber })
+    return json({ ok: true, ...result })
   }
 
-  // ---- CREATE (QR): reader-first query, same as Auto. ----
-  // Always create the reader request IMMEDIATELY (no DB-first
-  // wait/pre-check): we ASK the Reader app for the newest payment
-  // from the user's number, it answers with TrxID + sender +
-  // amount, and we match the sender ourselves before crediting.
-  // QR second-payment rule (William, 2026-12-11): the same number
-  // paying again must NEVER show "already used" for the new
-  // payment; a spent/credited payment never re-verifies — only a
-  // NEW payment does. Spent-payment guards live in tryVerify and
-  // reader-verify. The query row is 'pending', found=false,
-  // used=false — visible in the Reader as a query (expected);
-  // confirmation/verified only after match + credit.
-  const { data: reqRow, error: reqErr } = await sb.from('reader_requests').insert({
-    user_id: userId,
-    phone,
-    last4: phone.slice(-4),
-    method: methodName,
-    status: 'pending',
-    found: false,
-    used: false,
-  }).select('id').single()
-  if (reqErr) return json({ ok: false, error: reqErr.message }, 500)
-  return json({ ok: true, status: 'pending', deposit_id: null, request_id: reqRow?.id ?? null, message: 'Waiting for the reader to verify your payment.' })
+  // ---- CREATE (QR): DB-VERIFY-FIRST, same final rule. ----
+  // No reader row and no placeholder deposit (deposits.trx_id is
+  // NOT NULL with id = 'dep-' || trx_id). Verify the newest
+  // UNUSED payment by phone from the DB now; if the SMS has not
+  // landed yet, return pending with a signed poll token — the
+  // website polls for 90s and each poll re-checks the DB.
+  // Nothing reaches the Reader app until match + credit, when
+  // the accept-signal row is created. A spent payment never
+  // re-verifies; only a NEW payment from the same number does.
+  const qrRequest = {
+    id: null, user_id: userId, phone, method: methodName,
+    status: 'pending', created_at: new Date().toISOString(),
+  }
+  const result = await tryVerify(sb, null, qrRequest, { phone, method: methodName, methodNumber })
+  if (result.status !== 'pending') return json({ ok: true, ...result })
+  const token = await makeQrToken({
+    uid: userId, phone, method: methodName, methodNumber, iat: Date.now(),
+  })
+  return json({ ok: true, status: 'pending', deposit_id: null, request_id: token, message: 'Waiting for your payment to arrive.' })
 })
