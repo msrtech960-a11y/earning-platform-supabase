@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import type { PublicWithdrawal } from '../lib/types'
 import { Button, Card, formatDate, formatTaka, Icon3D, VerifiedBadge } from '../components/ui'
+import { isNativeApp } from '../services/admob.service'
 
 const STEPS: { num: string; img: string; alt: string; title: string; body: string }[] = [
   {
@@ -63,6 +64,8 @@ export function LandingPage() {
 
   if (loading) return null
   if (user) return <Navigate to={isAdmin ? '/admin' : '/home'} replace />
+  // Native app: no landing page — straight to Login until signed in.
+  if (isNativeApp()) return <Navigate to="/login" replace />
 
   return (
     <div className="landing">

@@ -5,6 +5,7 @@
 // Professional 3D design: navy gradient hero with a gold 3D icon, a
 // floating form card, icon inputs with show/hide password, trust row.
 // ---------------------------------------------------------------------------
+import { isNativeApp } from '../services/admob.service'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
@@ -212,9 +213,11 @@ export function LoginPage() {
             <p className="auth-switch">
               No account yet? <Link to="/register">Create a free account</Link>
             </p>
-            <Link to="/" className="auth-back">
-              ← Back to the website
-            </Link>
+            {!isNativeApp() ? (
+              <Link to="/" className="auth-back">
+                ← Back to the website
+              </Link>
+            ) : null}
           </div>
 
           <div className="auth-trust">

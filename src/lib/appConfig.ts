@@ -3,7 +3,7 @@
 //
 // The owner edits `app-config.json` at the repo root on the GitHub
 // website (feature on/off, AdMob banner unit IDs, app version,
-// maintenance banner) and every app picks it up within ~5 minutes.
+// maintenance banner) and every app picks it up on next open (and within ~5 minutes while open).
 // No APK rebuild is needed for config changes. See app-config.README.md.
 //
 // Safety: built-in defaults below are identical to the file. If the
@@ -47,14 +47,14 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   maintenance: { enabled: false, message: '' },
   admob: {
     enabled: true,
-    testMode: true,
+    testMode: false,
     appId: 'ca-app-pub-4847935678614446~6678638033',
-    bannerTopUnitId: 'ca-app-pub-3940256099942544/6300978111',
-    bannerBottomUnitId: 'ca-app-pub-3940256099942544/6300978111',
+    bannerTopUnitId: 'ca-app-pub-4847935678614446/2568323430',
+    bannerBottomUnitId: 'ca-app-pub-4847935678614446/2568323430',
     interstitialEnabled: true,
-    interstitialUnitId: 'ca-app-pub-3940256099942544/1033173712',
+    interstitialUnitId: 'ca-app-pub-4847935678614446/5037032111',
     rewardedEnabled: false,
-    rewardedUnitId: 'ca-app-pub-3940256099942544/5224354917',
+    rewardedUnitId: 'ca-app-pub-4847935678614446/7290167070',
   },
   features: {
     videos: true,
@@ -148,31 +148,46 @@ function publish(cfg: AppConfig) {
 }
 
 /**
- * Fetch the GitHub control file once per app start. Cache-bust bucketed
- * to 5 minutes so edits appear quickly without hammering GitHub.
- * Never throws and never blocks the app: failures keep cache/defaults.
+ * Fetch the GitHub control file FRESH on every app start (per-load
+ * cache-bust, no bucket) so owner edits — e.g. testMode true -> false —
+ * apply on the next open, not minutes later. localStorage is only an
+ * offline fallback; a successful fetch always wins. Never throws and
+ * never blocks the app: failures keep cache/defaults.
  */
-export function loadAppConfig(): Promise<AppConfig> {
-  if (!loadPromise) {
-    loadPromise = (async () => {
-      try {
-        const bucket = Math.floor(Date.now() / (5 * 60 * 1000))
-        const res = await fetch(`${CONFIG_URL}?t=${bucket}`, { cache: 'no-store' })
-        if (!res.ok) return current
-        const cfg = mergeAppConfig(await res.json())
-        try {
-          localStorage.setItem(CACHE_KEY, JSON.stringify(cfg))
-        } catch {
-          // Cache write is best-effort only.
-        }
-        publish(cfg)
-        return cfg
-      } catch {
-        return current
-      }
-    })()
+async function fetchAppConfig(): Promise<AppConfig> {
+  try {
+    const res = await fetch(`${CONFIG_URL}?t=${Date.now()}`, { cache: 'no-store' })
+    if (!res.ok) return current
+    const cfg = mergeAppConfig(await res.json())
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cfg))
+    } catch {
+      // Cache write is best-effort only.
+    }
+    publish(cfg)
+    return cfg
+  } catch {
+    return current
   }
+}
+
+export function loadAppConfig(): Promise<AppConfig> {
+  if (!loadPromise) loadPromise = fetchAppConfig()
   return loadPromise
+}
+
+/** Force a fresh fetch (e.g. periodic refresh while the app stays open). */
+export function refreshAppConfig(): Promise<AppConfig> {
+  loadPromise = fetchAppConfig()
+  return loadPromise
+}
+
+/** Subscribe to config changes. Returns an unsubscribe function. */
+export function subscribeAppConfig(fn: (cfg: AppConfig) => void): () => void {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
 }
 
 /** React hook: current config, re-renders when the GitHub file loads. */

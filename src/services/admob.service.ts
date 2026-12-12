@@ -23,7 +23,8 @@ import {
   BannerAdSize,
   RewardAdPluginEvents,
 } from '@capacitor-community/admob'
-import { getAppConfig, loadAppConfig } from '../lib/appConfig'
+import { getAppConfig, loadAppConfig, subscribeAppConfig } from '../lib/appConfig'
+import type { AppConfig } from '../lib/appConfig'
 
 // The owner's real AdMob App ID (manifest, baked in at APK build by
 // scripts/inject-admob-manifest.cjs). Ad UNIT IDs (with `/`) come from
@@ -52,6 +53,9 @@ function spotForRoute(path: string): BannerSpot {
   return 'bottom'
 }
 
+let lastRoute = '/'
+let appliedAdmobKey = ''
+let watchingConfig = false
 let initialized = false
 let initializedForTesting: boolean | null = null
 let currentSpot: BannerSpot = 'none'
@@ -98,11 +102,47 @@ async function showSpot(spot: BannerSpot) {
   applyBodyClass(spot)
 }
 
+function admobKey(cfg: AppConfig): string {
+  const a = cfg.admob
+  return [a.enabled, a.testMode, a.bannerTopUnitId, a.bannerBottomUnitId].join('|')
+}
+
+/**
+ * Re-apply ads when the GitHub config changes under us (testMode flip,
+ * new unit IDs, enabled toggle): re-initialise AdMob and re-show the
+ * current route's banner with the NEW values, no navigation needed.
+ */
+export async function refreshAds(): Promise<void> {
+  if (!isNativeApp()) return
+  const cfg = getAppConfig()
+  if (admobKey(cfg) === appliedAdmobKey) return
+  appliedAdmobKey = admobKey(cfg)
+  if (!cfg.admob.enabled) {
+    if (currentSpot !== 'none') await hideBanners()
+    return
+  }
+  await AdMob.initialize({ initializeForTesting: cfg.admob.testMode })
+  initialized = true
+  initializedForTesting = cfg.admob.testMode
+  currentKey = '' // force re-show with new unit/testMode
+  await showSpot(spotForRoute(lastRoute))
+}
+
+/** Watch config for changes (idempotent; call once at app start). */
+export function watchConfigForAds(): void {
+  if (watchingConfig || !isNativeApp()) return
+  watchingConfig = true
+  subscribeAppConfig(() => {
+    void refreshAds().catch(() => {})
+  })
+}
+
 /** Initialise AdMob once (native app only), then show the banner for the
  *  current route. Waits for the GitHub app-config first so the owner's
  *  enabled/testMode/unit IDs apply from the very first banner. Safe to
  *  call repeatedly — it no-ops after the first run. */
 export function initAds(path: string): Promise<void> {
+  lastRoute = path
   if (!isNativeApp()) return Promise.resolve()
   if (!initPromise) {
     initPromise = (async () => {
@@ -111,6 +151,7 @@ export function initAds(path: string): Promise<void> {
       await AdMob.initialize({ initializeForTesting: cfg.admob.testMode })
       initialized = true
       initializedForTesting = cfg.admob.testMode
+      appliedAdmobKey = admobKey(cfg)
       await showSpot(spotForRoute(path))
     })().catch(() => {
       initPromise = null
@@ -123,8 +164,13 @@ export function initAds(path: string): Promise<void> {
  *  loaded config each time, so disabling ads / changing unit IDs in
  *  app-config.json takes effect on the next navigation. */
 export async function updateAdsForRoute(path: string): Promise<void> {
+  lastRoute = path
   if (!isNativeApp()) return
   const cfg = await loadAppConfig()
+  if (initialized && admobKey(cfg) !== appliedAdmobKey) {
+    await refreshAds()
+    return
+  }
   if (!cfg.admob.enabled) {
     if (currentSpot !== 'none') await hideBanners()
     return

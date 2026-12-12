@@ -7,8 +7,8 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { initAds, updateAdsForRoute, isNativeApp } from './services/admob.service'
-import { isVersionBelow, loadAppConfig, useAppConfig } from './lib/appConfig'
+import { initAds, updateAdsForRoute, isNativeApp, watchConfigForAds } from './services/admob.service'
+import { isVersionBelow, loadAppConfig, refreshAppConfig, useAppConfig } from './lib/appConfig'
 import { AuthProvider, useAuth } from './lib/auth'
 import { AdminLayout, UserLayout } from './components/Layout'
 import { LandingPage } from './pages/LandingPage'
@@ -84,6 +84,20 @@ function RequireAdmin({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+/**
+ * Route "/" — website visitors get the landing page exactly as before.
+ * Inside the native app there is NO landing page: open straight on
+ * Login (logged out) or Home/Admin (logged in), and stay on Login
+ * until the user signs in.
+ */
+function RootRoute() {
+  const { user, isAdmin, loading } = useAuth()
+  if (!isNativeApp()) return <LandingPage />
+  if (loading) return <Spinner />
+  if (!user) return <Navigate to="/login" replace />
+  return <Navigate to={isAdmin ? '/admin' : '/home'} replace />
+}
+
 function NotFound() {
   return (
     <div className="page">
@@ -106,8 +120,12 @@ function NotFound() {
 function AdBannerManager() {
   const { pathname } = useLocation()
   useEffect(() => {
+    watchConfigForAds()
     void loadAppConfig()
     void initAds(pathname)
+    // Pick up GitHub config edits (e.g. testMode flip) while app stays open.
+    const timer = setInterval(() => void refreshAppConfig(), 5 * 60 * 1000)
+    return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
@@ -191,7 +209,7 @@ export default function App() {
         <UpdateGate />
         <Routes>
           {/* Public pages */}
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={<RootRoute />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/terms" element={<TermsPage />} />
