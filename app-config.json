@@ -12,7 +12,7 @@
     "appId": "ca-app-pub-4847935678614446~6678638033",
     "bannerTopUnitId": "ca-app-pub-4847935678614446/2568323430",
     "bannerBottomUnitId": "ca-app-pub-4847935678614446/2568323430",
-    "interstitialEnabled": true,
+    "interstitialEnabled": false,
     "interstitialUnitId": "ca-app-pub-4847935678614446/5037032111",
     "rewardedEnabled": false,
     "rewardedUnitId": "ca-app-pub-4847935678614446/7290167070"
