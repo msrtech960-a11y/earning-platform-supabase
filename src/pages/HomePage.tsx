@@ -4,10 +4,10 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpFromLine, Check, CheckCircle2, Clock, Copy, Link2, ListChecks, Play, TrendingUp, Wallet as WalletIcon } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Clock, ListChecks, Play, TrendingUp, Wallet as WalletIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { fetchMyNotifications, fetchReferralCount, fetchWallet, referralLink } from '../lib/data'
+import { fetchMyNotifications, fetchWallet } from '../lib/data'
 import type { Notification, Wallet, WalletTransaction } from '../lib/types'
 import {
   Avatar,
@@ -34,10 +34,7 @@ export function HomePage() {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [tasksDone, setTasksDone] = useState(0)
   const [pendingWithdrawals, setPendingWithdrawals] = useState(0)
-  const [referralCount, setReferralCount] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [copiedLink, setCopiedLink] = useState(false)
-  const [copiedCode, setCopiedCode] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -69,7 +66,6 @@ export function HomePage() {
       setTxns((txRes.data ?? []) as WalletTransaction[])
       setTasksDone(subRes.count ?? 0)
       setPendingWithdrawals(wdRes.count ?? 0)
-      if (profile) setReferralCount(await fetchReferralCount(profile))
       setLoading(false)
     })()
     return () => {
@@ -82,28 +78,6 @@ export function HomePage() {
     if (n.read) return
     setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)))
     await supabase.from('notifications').update({ read: true }).eq('id', n.id)
-  }
-
-  const copyCode = async () => {
-    if (!profile?.referral_code) return
-    try {
-      await navigator.clipboard.writeText(profile.referral_code)
-      setCopiedCode(true)
-      window.setTimeout(() => setCopiedCode(false), 2000)
-    } catch {
-      // Clipboard unavailable — the code is shown in full above.
-    }
-  }
-
-  const copyLink = async () => {
-    if (!profile?.referral_code) return
-    try {
-      await navigator.clipboard.writeText(referralLink(profile.referral_code))
-      setCopiedLink(true)
-      window.setTimeout(() => setCopiedLink(false), 2000)
-    } catch {
-      // Clipboard unavailable — the link is shown in full above.
-    }
   }
 
   if (loading) return <Spinner />
@@ -194,39 +168,6 @@ export function HomePage() {
         <StatCard label="⏳ Pending withdrawals" value={String(pendingWithdrawals)} icon={<Icon3D icon={Clock} tone="gold" size="sm" />} />
       </div>
 
-      <Card className="mt">
-        <div className="account-section-head">
-          <div>
-            <h3>🎁 Invite friends</h3>
-            <p>Share your referral link — you earn a commission on their verified deposits.</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          className={`ref-link-box${copiedLink ? ' copied' : ''}`}
-          onClick={() => void copyLink()}
-          title="Tap to copy your referral link"
-        >
-          <Link2 size={18} className="ref-link-ico" />
-          <span className="ref-link-text">
-            {profile?.referral_code ? referralLink(profile.referral_code) : '—'}
-          </span>
-          {copiedLink ? <Check size={18} className="ref-link-check" /> : <Copy size={18} className="ref-link-copy" />}
-        </button>
-        <p className="ref-link-hint">
-          {copiedLink ? 'Copied! Share it anywhere.' : 'Tap the link to copy it.'}
-        </p>
-        <div className="ref-code-row">
-          <span className="ref-code-label">Your code</span>
-          <span className="mono ref-code">{profile?.referral_code ?? '—'}</span>
-          <Button tone="ghost" className="btn-sm" onClick={() => void copyCode()}>
-            {copiedCode ? 'Copied!' : 'Copy code'}
-          </Button>
-        </div>
-        <p className="small">
-          {referralCount} {referralCount === 1 ? 'person has' : 'people have'} joined with your code.
-        </p>
-      </Card>
 
       <Card className="mt">
         <h3>🧾 Recent transactions</h3>
