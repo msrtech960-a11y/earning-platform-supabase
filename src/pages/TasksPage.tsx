@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom'
 import { ListChecks } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
+import { useAppConfig } from '../lib/appConfig'
 import type { Task, TaskSubmission } from '../lib/types'
 import { PlatformIcon } from '../components/VideoCampaigns'
 import {
@@ -59,7 +60,8 @@ function matchPlatform(raw: string | null | undefined): string | null {
 
 export function TasksPage() {
   const { user, mode } = useAuth()
-  const publisher = mode === 'publisher'
+  const { features } = useAppConfig()
+  const publisher = mode === 'publisher' && features.publisherMode
   const [tab, setTab] = useState<Tab>('tasks')
   const [tasks, setTasks] = useState<Task[]>([])
   const [myTasks, setMyTasks] = useState<Task[]>([])
@@ -112,6 +114,21 @@ export function TasksPage() {
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id])
+
+  // Feature flag from GitHub app-config.json.
+  if (!features.tasks) {
+    return (
+      <div className="page">
+        <PageHead title="Tasks" sub="Complete tasks and earn Taka." />
+        <Card>
+          <EmptyState
+            title="🎯 Coming soon"
+            body="Tasks are not available right now. Please check back later."
+          />
+        </Card>
+      </div>
+    )
+  }
 
   if (loading) return <Spinner />
 

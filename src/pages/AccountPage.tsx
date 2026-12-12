@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
+import { useAppConfig } from '../lib/appConfig'
 import { fetchMyNotifications, fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
 import type { AccountMode, Notification, Wallet as WalletData } from '../lib/types'
 import {
@@ -96,7 +97,17 @@ const CONFETTI = Array.from({ length: 16 }, (_, i) => {
 
 export function AccountPage() {
   const { user, profile, isAdmin, signOut, mode, setMode } = useAuth()
+  const appConfig = useAppConfig()
   const navigate = useNavigate()
+
+  // Publisher mode can be switched off from GitHub app-config.json —
+  // then everyone is forced back to Worker.
+  useEffect(() => {
+    if (!appConfig.features.publisherMode && mode === 'publisher') {
+      void setMode('worker')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appConfig.features.publisherMode, mode])
   const [wallet, setWallet] = useState<WalletData | null>(null)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [referralCount, setReferralCount] = useState(0)
@@ -349,6 +360,8 @@ export function AccountPage() {
 
       {avatarMsg ? <Notice tone="ok">{avatarMsg}</Notice> : null}
 
+      {appConfig.features.publisherMode ? (
+        <>
       {/* ---- Account type (Worker / Publisher) ---- */}
       <Card className="mt">
         <button
@@ -374,6 +387,9 @@ export function AccountPage() {
         {modeMsg ? <Notice tone="ok">{modeMsg}</Notice> : null}
       </Card>
 
+        </>
+      ) : null}
+
       {/* ---- Earnings stats ---- */}
       <div className="stat-grid mt">
         <StatCard
@@ -393,6 +409,8 @@ export function AccountPage() {
         />
       </div>
 
+      {appConfig.features.referrals ? (
+        <>
       {/* ---- Refer & earn ---- */}
       <Card className="mt">
         <div className="account-section-head">
@@ -433,6 +451,9 @@ export function AccountPage() {
           </div>
         </div>
       </Card>
+
+        </>
+      ) : null}
 
       {/* ---- Change password ---- */}
       <Card className="mt">
@@ -575,6 +596,8 @@ export function AccountPage() {
           <LogOut size={18} /> Log out
         </Button>
       </div>
+
+      <p className="app-version-footer">TazUp v{appConfig.appVersion}</p>
 
       {/* ---- Avatar picker sheet ---- */}
       {pickerOpen ? (

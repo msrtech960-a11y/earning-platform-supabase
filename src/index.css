@@ -1758,3 +1758,31 @@ html, body { overflow-y: auto; overflow-anchor: none; }
 .brand-with-logo { display: inline-flex; align-items: center; gap: 8px; }
 .brand-logo { width: 34px; height: 34px; border-radius: 9px; object-fit: cover; box-shadow: 0 4px 10px rgba(29,43,83,0.3); }
 .auth-logo { width: 150px; height: auto; border-radius: 20px; margin: 0 auto 14px; display: block; box-shadow: 0 12px 28px rgba(0,0,0,0.35); position: relative; z-index: 1; }
+
+/* App config: maintenance banner, update popup, version footer (2026-12-12) */
+.maintenance-banner {
+  position: sticky; top: 0; z-index: 95;
+  background: linear-gradient(145deg, #ffd968, #f5c542);
+  color: #4a3400; font-weight: 700; font-size: 14px;
+  text-align: center; padding: 10px 16px;
+  box-shadow: 0 6px 16px rgba(29, 43, 83, 0.18);
+}
+.update-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(13, 20, 48, 0.72);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.update-popup {
+  width: 100%; max-width: 380px; text-align: center;
+  background: var(--surface); border-radius: 24px; padding: 28px 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  animation: popupIn 380ms cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.update-popup-icon { font-size: 52px; line-height: 1; margin-bottom: 10px; }
+.update-popup h2 { margin: 0 0 8px; color: var(--navy); }
+.update-popup p { margin: 0 0 18px; color: var(--muted); }
+.app-version-footer {
+  text-align: center; color: var(--muted); font-size: 12.5px;
+  font-weight: 600; margin: 18px 0 4px;
+}

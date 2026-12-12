@@ -7,12 +7,29 @@
 // at the owner's request, 2026-12-12.)
 // ---------------------------------------------------------------------------
 import { useAuth } from '../lib/auth'
+import { useAppConfig } from '../lib/appConfig'
 import { VideoCampaigns } from '../components/VideoCampaigns'
-import { PageHead } from '../components/ui'
+import { Card, EmptyState, PageHead } from '../components/ui'
 
 export function VideosPage() {
   const { mode } = useAuth()
-  const publisher = mode === 'publisher'
+  const { features } = useAppConfig()
+  const publisher = mode === 'publisher' && features.publisherMode
+
+  // Feature flags from GitHub app-config.json.
+  if (!features.videos || !features.videoCampaigns) {
+    return (
+      <div className="page">
+        <PageHead title="Videos" sub="Video tasks from publishers." />
+        <Card>
+          <EmptyState
+            title="🎬 Coming soon"
+            body="Video tasks are not available right now. Please check back later."
+          />
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="page">

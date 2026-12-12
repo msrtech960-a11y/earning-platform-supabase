@@ -6,24 +6,28 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { ArrowDownToLine, ArrowUpFromLine, Banknote, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Play, Radio, Receipt, Rocket, ScrollText, Settings, Smartphone, UserRound, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../lib/auth'
+import { useAppConfig } from '../lib/appConfig'
 import { Button, Icon3D } from './ui'
 
-const NAV: { to: string; label: string; icon: LucideIcon }[] = [
+const NAV: { to: string; label: string; icon: LucideIcon; feature?: 'videos' | 'tasks' }[] = [
   { to: '/home', label: 'Home', icon: Home },
-  { to: '/tasks', label: 'Tasks', icon: ListChecks },
-  { to: '/videos', label: 'Videos', icon: Play },
+  { to: '/tasks', label: 'Tasks', icon: ListChecks, feature: 'tasks' },
+  { to: '/videos', label: 'Videos', icon: Play, feature: 'videos' },
   { to: '/wallet', label: 'Wallet', icon: Wallet },
   { to: '/account', label: 'Account', icon: UserRound },
 ]
 
 export function UserLayout() {
+  // Feature flags from GitHub app-config.json can hide nav tabs live.
+  const { features } = useAppConfig()
+  const nav = NAV.filter((n) => !n.feature || features[n.feature])
   return (
     <div className="app-shell">
       <main className="page-main">
         <Outlet />
       </main>
       <nav className="bottom-nav" aria-label="Main navigation">
-        {NAV.map((n) => (
+        {nav.map((n) => (
           <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'active' : '')}>
             {({ isActive }) => (
               <>

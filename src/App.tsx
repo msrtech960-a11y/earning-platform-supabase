@@ -5,9 +5,10 @@
 // lands on a user route is bounced to /admin.
 // ---------------------------------------------------------------------------
 import type { ReactNode } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { initAds, updateAdsForRoute } from './services/admob.service'
+import { initAds, updateAdsForRoute, isNativeApp } from './services/admob.service'
+import { isVersionBelow, loadAppConfig, useAppConfig } from './lib/appConfig'
 import { AuthProvider, useAuth } from './lib/auth'
 import { AdminLayout, UserLayout } from './components/Layout'
 import { LandingPage } from './pages/LandingPage'
@@ -105,6 +106,7 @@ function NotFound() {
 function AdBannerManager() {
   const { pathname } = useLocation()
   useEffect(() => {
+    void loadAppConfig()
     void initAds(pathname)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -114,11 +116,79 @@ function AdBannerManager() {
   return null
 }
 
+/**
+ * Maintenance banner from GitHub app-config.json — shown on top of every
+ * page when enabled. Never blocks login or anything else.
+ */
+function MaintenanceBanner() {
+  const { maintenance } = useAppConfig()
+  if (!maintenance.enabled) return null
+  return (
+    <div className="maintenance-banner" role="status">
+      🛠️ {maintenance.message || 'TazUp is under maintenance. Please check back soon.'}
+    </div>
+  )
+}
+
+/**
+ * Forced-update gate (native app only): if the installed app version is
+ * below app-config minVersion, block with an update popup. The native
+ * version comes from the Capacitor App plugin when present; if it is
+ * unavailable (website, older build) this silently does nothing.
+ */
+function UpdateGate() {
+  const cfg = useAppConfig()
+  const [nativeVersion, setNativeVersion] = useState<string | null>(null)
+  useEffect(() => {
+    if (!isNativeApp()) return
+    const app = (
+      window as unknown as {
+        Capacitor?: {
+          Plugins?: { App?: { getInfo?: () => Promise<{ version?: string }> } }
+        }
+      }
+    ).Capacitor?.Plugins?.App
+    app
+      ?.getInfo?.()
+      .then((info) => {
+        if (info?.version) setNativeVersion(info.version)
+      })
+      .catch(() => {})
+  }, [])
+  if (!nativeVersion || !isVersionBelow(nativeVersion, cfg.minVersion)) return null
+  return (
+    <div className="update-overlay" role="alertdialog" aria-modal="true" aria-label="Update required">
+      <div className="update-popup">
+        <div className="update-popup-icon" aria-hidden="true">🚀</div>
+        <h2>Update required</h2>
+        <p>
+          A new version of TazUp is available. Please update the app to continue.
+          <br />
+          <span className="small muted">
+            Your version v{nativeVersion} · Latest v{cfg.appVersion}
+          </span>
+        </p>
+        {cfg.updateUrl ? (
+          <Button
+            tone="gold"
+            block
+            onClick={() => window.open(cfg.updateUrl, '_blank', 'noopener')}
+          >
+            Update now
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <HashRouter>
         <AdBannerManager />
+        <MaintenanceBanner />
+        <UpdateGate />
         <Routes>
           {/* Public pages */}
           <Route path="/" element={<LandingPage />} />

@@ -1,0 +1,22 @@
+{
+  "appVersion": "1.0.0",
+  "minVersion": "1.0.0",
+  "updateUrl": "",
+  "maintenance": {
+    "enabled": false,
+    "message": ""
+  },
+  "admob": {
+    "enabled": true,
+    "testMode": true,
+    "bannerTopUnitId": "ca-app-pub-3940256099942544/6300978111",
+    "bannerBottomUnitId": "ca-app-pub-3940256099942544/6300978111"
+  },
+  "features": {
+    "videos": true,
+    "tasks": true,
+    "videoCampaigns": true,
+    "referrals": true,
+    "publisherMode": true
+  }
+}
