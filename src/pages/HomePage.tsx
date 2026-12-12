@@ -8,6 +8,8 @@ import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Clock, TrendingUp } fro
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchMyNotifications, fetchWallet } from '../lib/data'
+import { useAppConfig } from '../lib/appConfig'
+import { isNativeApp, showRewardedAd } from '../services/admob.service'
 import type { Boost, Notification, Task, UserVideo, Wallet, WalletTransaction } from '../lib/types'
 import {
   Avatar,
@@ -30,6 +32,9 @@ const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee'])
 
 export function HomePage() {
   const { user, profile, mode } = useAuth()
+  const appConfig = useAppConfig()
+  const [adBusy, setAdBusy] = useState(false)
+  const [adThanks, setAdThanks] = useState(false)
   const publisher = mode === 'publisher'
   const [wallet, setWallet] = useState<Wallet | null>(null)
   const [txns, setTxns] = useState<WalletTransaction[]>([])
@@ -201,6 +206,33 @@ export function HomePage() {
           <div className="level-progress-bar" style={{ width: `${Math.round(level.progress * 100)}%` }} />
         </div>
       </Card>
+
+      {!publisher && appConfig.admob.enabled && appConfig.admob.rewardedEnabled ? (
+        <Card className="mt">
+          <h3>🎁 Watch ad</h3>
+          <p className="small muted">
+            Watch a short ad to support TazUp. Thank you!
+          </p>
+          {adThanks ? <p className="small">✅ Thanks for watching!</p> : null}
+          <Button
+            tone="gold"
+            block
+            disabled={adBusy || !isNativeApp()}
+            onClick={() => {
+              setAdBusy(true)
+              setAdThanks(false)
+              void showRewardedAd()
+                .then((watched) => setAdThanks(watched))
+                .finally(() => setAdBusy(false))
+            }}
+          >
+            {adBusy ? 'Loading ad…' : '🎁 Watch ad'}
+          </Button>
+          {!isNativeApp() ? (
+            <p className="small muted">Ads are available in the TazUp app.</p>
+          ) : null}
+        </Card>
+      ) : null}
 
       {publisher ? (
         <>

@@ -7,6 +7,7 @@ import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
+import { showInterstitialAd } from '../services/admob.service'
 import type { Task, TaskSubmission } from '../lib/types'
 import {
   Badge,
@@ -128,6 +129,7 @@ export function TaskDetailPage() {
     }
     setSubmission(data as TaskSubmission)
     setMsg('Proof submitted. The admin will review it — approved work is paid to your wallet.')
+    showInterstitialAd()
   }
 
   return (

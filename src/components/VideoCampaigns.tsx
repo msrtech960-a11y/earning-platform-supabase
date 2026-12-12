@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { showInterstitialAd } from '../services/admob.service'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
 import type {
@@ -795,6 +796,7 @@ function WorkerCampaigns() {
     setOpenId('')
     setFiles([])
     setMsg('🎉 Proof submitted! The publisher will review it — you get paid on approval.')
+    showInterstitialAd()
     await load()
   }
 

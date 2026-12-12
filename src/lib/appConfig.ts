@@ -20,8 +20,16 @@ export interface AppConfig {
   admob: {
     enabled: boolean
     testMode: boolean
+    /** AdMob App ID (with `~`). Informational here — the real one is
+     *  baked into the Android manifest at build time; changing it in
+     *  this file alone does nothing until a new APK is built. */
+    appId: string
     bannerTopUnitId: string
     bannerBottomUnitId: string
+    interstitialEnabled: boolean
+    interstitialUnitId: string
+    rewardedEnabled: boolean
+    rewardedUnitId: string
   }
   features: {
     videos: boolean
@@ -40,8 +48,13 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   admob: {
     enabled: true,
     testMode: true,
+    appId: 'ca-app-pub-4847935678614446~6678638033',
     bannerTopUnitId: 'ca-app-pub-3940256099942544/6300978111',
     bannerBottomUnitId: 'ca-app-pub-3940256099942544/6300978111',
+    interstitialEnabled: true,
+    interstitialUnitId: 'ca-app-pub-3940256099942544/1033173712',
+    rewardedEnabled: false,
+    rewardedUnitId: 'ca-app-pub-3940256099942544/5224354917',
   },
   features: {
     videos: true,
@@ -87,8 +100,13 @@ export function mergeAppConfig(raw: unknown): AppConfig {
     admob: {
       enabled: bool(admob.enabled, d.admob.enabled),
       testMode: bool(admob.testMode, d.admob.testMode),
+      appId: str(admob.appId, d.admob.appId),
       bannerTopUnitId: str(admob.bannerTopUnitId, d.admob.bannerTopUnitId),
       bannerBottomUnitId: str(admob.bannerBottomUnitId, d.admob.bannerBottomUnitId),
+      interstitialEnabled: bool(admob.interstitialEnabled, d.admob.interstitialEnabled),
+      interstitialUnitId: str(admob.interstitialUnitId, d.admob.interstitialUnitId),
+      rewardedEnabled: bool(admob.rewardedEnabled, d.admob.rewardedEnabled),
+      rewardedUnitId: str(admob.rewardedUnitId, d.admob.rewardedUnitId),
     },
     features: {
       videos: bool(features.videos, d.features.videos),

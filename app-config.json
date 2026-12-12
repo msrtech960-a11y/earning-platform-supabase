@@ -9,8 +9,13 @@
   "admob": {
     "enabled": true,
     "testMode": true,
+    "appId": "ca-app-pub-4847935678614446~6678638033",
     "bannerTopUnitId": "ca-app-pub-3940256099942544/6300978111",
-    "bannerBottomUnitId": "ca-app-pub-3940256099942544/6300978111"
+    "bannerBottomUnitId": "ca-app-pub-3940256099942544/6300978111",
+    "interstitialEnabled": true,
+    "interstitialUnitId": "ca-app-pub-3940256099942544/1033173712",
+    "rewardedEnabled": false,
+    "rewardedUnitId": "ca-app-pub-3940256099942544/5224354917"
   },
   "features": {
     "videos": true,

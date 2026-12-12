@@ -17,12 +17,19 @@
 // This service does NOTHING on the website (only inside the native app).
 // Users are never paid for clicking ads — that would break AdMob policy.
 // ---------------------------------------------------------------------------
-import { AdMob, BannerAdPosition, BannerAdSize } from '@capacitor-community/admob'
+import {
+  AdMob,
+  BannerAdPosition,
+  BannerAdSize,
+  RewardAdPluginEvents,
+} from '@capacitor-community/admob'
 import { getAppConfig, loadAppConfig } from '../lib/appConfig'
 
-// Google's official test App ID (manifest) — banner unit IDs come from
-// app-config.json, whose defaults are Google's test banner ID.
-export const ADMOB_APP_ID = 'ca-app-pub-3940256099942544~3347511713'
+// The owner's real AdMob App ID (manifest, baked in at APK build by
+// scripts/inject-admob-manifest.cjs). Ad UNIT IDs (with `/`) come from
+// app-config.json on GitHub and change live; defaults are Google's
+// official TEST unit IDs until the owner pastes real ones + testMode false.
+export const ADMOB_APP_ID = 'ca-app-pub-4847935678614446~6678638033'
 export const ADMOB_BANNER_AD_UNIT_ID = 'ca-app-pub-3940256099942544/6300978111'
 
 export function isNativeApp(): boolean {
@@ -130,4 +137,112 @@ export async function updateAdsForRoute(path: string): Promise<void> {
     return
   }
   await showSpot(spotForRoute(path))
+}
+
+// ---------------------------------------------------------------------------
+// Interstitial (full-screen) + rewarded ads.
+//
+// Unit IDs + on/off switches come from app-config.json on GitHub
+// (admob.interstitialUnitId / interstitialEnabled, rewardedUnitId /
+// rewardedEnabled, testMode). Native app only; every failure is caught
+// so ads can NEVER break the app flow or block a submission.
+// ---------------------------------------------------------------------------
+
+const INTERSTITIAL_MIN_GAP_MS = 3 * 60 * 1000
+let lastInterstitialAt = 0
+let interstitialBusy = false
+
+/** Make sure AdMob is initialised (config loaded first). */
+async function ensureInitialized(): Promise<boolean> {
+  const cfg = await loadAppConfig()
+  if (!cfg.admob.enabled) return false
+  if (!initialized || initializedForTesting !== cfg.admob.testMode) {
+    await AdMob.initialize({ initializeForTesting: cfg.admob.testMode })
+    initialized = true
+    initializedForTesting = cfg.admob.testMode
+  }
+  return true
+}
+
+/**
+ * Show a full-screen interstitial, at most once per 3 minutes.
+ * Fire-and-forget: call AFTER a successful submission's UI feedback;
+ * it never throws and never blocks the caller.
+ */
+export function showInterstitialAd(): void {
+  if (!isNativeApp() || interstitialBusy) return
+  if (Date.now() - lastInterstitialAt < INTERSTITIAL_MIN_GAP_MS) return
+  interstitialBusy = true
+  void (async () => {
+    try {
+      const { admob } = await loadAppConfig()
+      if (!admob.enabled || !admob.interstitialEnabled) return
+      if (!(await ensureInitialized())) return
+      await AdMob.prepareInterstitial({
+        adId: admob.interstitialUnitId,
+        isTesting: admob.testMode,
+      })
+      await AdMob.showInterstitial()
+      lastInterstitialAt = Date.now()
+    } catch {
+      // No ad filled / offline / dismissed early — silently skip.
+    } finally {
+      interstitialBusy = false
+    }
+  })()
+}
+
+let rewardedBusy = false
+
+/**
+ * Show a rewarded ad. Resolves true if the user watched enough to earn
+ * the reward, false otherwise (closed early, no fill, disabled, web).
+ * NOTE: watching credits NO Taka by itself — any reward is a separate
+ * owner decision wired elsewhere.
+ */
+export async function showRewardedAd(): Promise<boolean> {
+  if (!isNativeApp() || rewardedBusy) return false
+  rewardedBusy = true
+  try {
+    const { admob } = await loadAppConfig()
+    if (!admob.enabled || !admob.rewardedEnabled) return false
+    if (!(await ensureInitialized())) return false
+    await AdMob.prepareRewardVideoAd({
+      adId: admob.rewardedUnitId,
+      isTesting: admob.testMode,
+    })
+    return await new Promise<boolean>((resolve) => {
+      let settled = false
+      const handles: { remove: () => Promise<void> }[] = []
+      const finish = (watched: boolean) => {
+        if (settled) return
+        settled = true
+        handles.forEach((h) => void h.remove().catch(() => {}))
+        resolve(watched)
+      }
+      const timer = setTimeout(() => finish(false), 180000)
+      void AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
+        clearTimeout(timer)
+        finish(true)
+      }).then((h) => handles.push(h))
+      void AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
+        clearTimeout(timer)
+        // Give a Rewarded event that fires just before dismiss a beat.
+        setTimeout(() => finish(false), 500)
+      }).then((h) => handles.push(h))
+      AdMob.showRewardVideoAd()
+        .then(() => {
+          clearTimeout(timer)
+          finish(true)
+        })
+        .catch(() => {
+          clearTimeout(timer)
+          finish(false)
+        })
+    })
+  } catch {
+    return false
+  } finally {
+    rewardedBusy = false
+  }
 }

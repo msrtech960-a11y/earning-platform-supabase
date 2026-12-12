@@ -29,10 +29,15 @@ will not apply until the file is fixed.
 | `updateUrl` | Download link for the new APK (e.g. the GitHub Release link). The update popup button opens this link. |
 | `maintenance.enabled` | `true` = show a maintenance banner on top of every page. `false` = hide it. |
 | `maintenance.message` | The banner text, e.g. `"We are updating TazUp. Back in 1 hour."` |
-| `admob.enabled` | `true` = AdMob banner ads ON in the app. `false` = ads completely OFF. |
-| `admob.testMode` | `true` = Google TEST ads (safe, no real money). Set `false` ONLY when real ad unit IDs are put in below. |
-| `admob.bannerTopUnitId` | AdMob banner ad unit ID for the TOP banner (Home page). |
-| `admob.bannerBottomUnitId` | AdMob banner ad unit ID for the BOTTOM banner (other pages). |
+| `admob.enabled` | `true` = ALL AdMob ads ON in the app. `false` = ads completely OFF. |
+| `admob.testMode` | `true` = Google TEST ads (safe, no real money). `false` = REAL ads. Set `false` ONLY after real ad unit IDs are put in below. |
+| `admob.appId` | Your AdMob **App ID** (with `~`). For reference only — see warning below. |
+| `admob.bannerTopUnitId` | Banner ad **unit ID** (with `/`) for the TOP banner (Home page). |
+| `admob.bannerBottomUnitId` | Banner ad **unit ID** (with `/`) for the BOTTOM banner (other pages). |
+| `admob.interstitialEnabled` | `true` = full-screen ad after a successful task/video submission (max once per 3 minutes). `false` = never show it. |
+| `admob.interstitialUnitId` | Interstitial ad **unit ID** (with `/`). |
+| `admob.rewardedEnabled` | `true` = show the "🎁 Watch ad" button on Home (Worker mode). `false` = button hidden. Watching gives no Taka by itself. |
+| `admob.rewardedUnitId` | Rewarded ad **unit ID** (with `/`). |
 | `features.videos` | `false` hides the Videos tab. |
 | `features.tasks` | `false` hides the Tasks tab. |
 | `features.videoCampaigns` | `false` hides video campaigns (Videos page shows "coming soon"). |
@@ -41,15 +46,46 @@ will not apply until the file is fixed.
 
 ## AdMob notes (গুরুত্বপূর্ণ)
 
-- The IDs in the file now are **Google's official TEST IDs** — they show
-  "Test Ad" banners and earn no money. Safe for testing.
-- When your real AdMob account is ready: paste your real **banner ad unit IDs**
-  into `bannerTopUnitId` / `bannerBottomUnitId` and set `"testMode": false`.
-  This works live, no rebuild.
-- ⚠️ The AdMob **App ID** (the one with `~`, like `ca-app-pub-xxxx~yyyy`) lives
-  inside the Android app manifest. Changing the App ID needs ONE new APK build.
-  Banner unit IDs (with `/`) change live from this file.
-- Never click your own ads — Google can ban the AdMob account.
+### App ID (`~`) vs Unit ID (`/`) — দুটো আলাদা জিনিস!
+
+- **App ID** has a `~` in the middle, e.g. `ca-app-pub-4847935678614446~6678638033`.
+  There is ONE App ID for the whole app. It is already set inside the app.
+- **Ad unit ID** has a `/` in the middle, e.g. `ca-app-pub-4847935678614446/1234567890`.
+  Each ad type (Banner, Interstitial, Rewarded) needs its OWN unit ID.
+- ⚠️ Do NOT paste the App ID (`~`) into the unit ID fields — ads will not load.
+  In AdMob, create ad units first: **Apps → TazUp → Ad units → Add ad unit**
+  (Banner / Interstitial / Rewarded), then copy each unit ID (with `/`).
+
+### Where to paste what (কোথায় কী বসাবেন)
+
+| AdMob gives you | Paste it in `app-config.json` |
+|---|---|
+| App ID (`~`) | `admob.appId` — reference only, see below |
+| Banner unit ID (`/`) | `admob.bannerTopUnitId` and `admob.bannerBottomUnitId` (same ID in both is OK, or two different units) |
+| Interstitial unit ID (`/`) | `admob.interstitialUnitId` |
+| Rewarded unit ID (`/`) | `admob.rewardedUnitId` |
+
+### Test ads vs real ads (টেস্ট অ্যাড / আসল অ্যাড)
+
+- `"testMode": true` → Google TEST ads everywhere (safe, earn no money).
+  Keep this ON while testing the app yourself.
+- `"testMode": false` → REAL ads. Do this ONLY after real unit IDs (with `/`)
+  are pasted above. Never click your own real ads — Google can ban the account.
+- The unit IDs in the file right now are **Google's official TEST unit IDs**.
+
+### On/off switches (true/false)
+
+- `"enabled": false` turns ALL ads off instantly.
+- `"interstitialEnabled": false` turns off only the full-screen ad.
+- `"rewardedEnabled": true` shows the "🎁 Watch ad" button on Home.
+  Watching it credits NO Taka — it only supports TazUp.
+
+### App ID change = new APK
+
+- ⚠️ The App ID (`~`) is baked into the Android app at build time.
+  Editing `admob.appId` in this file alone changes NOTHING in the app —
+  a new APK must be built for a new App ID. Unit IDs (`/`) and all
+  true/false switches change live from this file, no rebuild.
 
 ## Version notes
 
