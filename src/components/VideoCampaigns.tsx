@@ -748,6 +748,28 @@ function WorkerCampaigns() {
     setMsg('')
   }
 
+
+/** Shrink proof screenshots before upload (max 1080px, JPEG ~0.72) so
+ *  storage stays small even with many users. Falls back to original. */
+async function compressProof(file: File): Promise<File> {
+  try {
+    const bmp = await createImageBitmap(file)
+    const scale = Math.min(1, 1080 / Math.max(bmp.width, bmp.height))
+    if (scale >= 1 && file.size < 350_000) return file
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bmp.width * scale)
+    canvas.height = Math.round(bmp.height * scale)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return file
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.72))
+    if (!blob || blob.size >= file.size) return file
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
+  } catch {
+    return file
+  }
+}
+
   const submitProof = async (campaign: VideoCampaign) => {
     if (!user) return
     if (files.length !== campaign.proof_images || files.some((f) => !f)) {
@@ -761,7 +783,7 @@ function WorkerCampaigns() {
     setBusy(true)
     const urls: string[] = []
     for (let i = 0; i < files.length; i++) {
-      const file = files[i] as File
+      const file = await compressProof(files[i] as File)
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
       const path = `${user.id}/${campaign.id}-${i + 1}-${Date.now()}.${ext}`
       const { error: upErr } = await supabase.storage.from('proof-images').upload(path, file, {
