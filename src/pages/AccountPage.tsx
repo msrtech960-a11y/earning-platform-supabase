@@ -49,17 +49,20 @@ import {
   VerifiedBadge,
 } from '../components/ui'
 
-const AVATAR_EMOJIS = [
-  '😀', '😎', '🦁', '🐯', '🦅', '🚀', '💎', '👑',
-  '🔥', '⭐', '🎯', '🏆', '💰', '🤑', '🤖', '🦸',
-  '🧑‍💻', '🎮', '⚽', '🏏', '🌙', '☀️', '🍀', '🦋',
-]
-
-// Generated boy/girl avatar pictures (public storage, site-images bucket).
+// Generated avatar pictures (public storage, site-images bucket).
+// Avatar is a picture only — no emoji avatars (owner request).
 const AVATAR_IMAGE_BASE =
   'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/avatars'
-const AVATAR_BOYS = [1, 2, 3, 4].map((n) => `${AVATAR_IMAGE_BASE}/avatar-boy-${n}.png`)
-const AVATAR_GIRLS = [1, 2, 3, 4].map((n) => `${AVATAR_IMAGE_BASE}/avatar-girl-${n}.png`)
+const avatarPics = (kind: string) =>
+  [1, 2, 3, 4].map((n) => `${AVATAR_IMAGE_BASE}/avatar-${kind}-${n}.png`)
+const AVATAR_CATEGORIES: { title: string; label: string; pictures: string[] }[] = [
+  { title: '⭐ Featured', label: 'featured', pictures: ['/img/3d-avatar.png'] },
+  { title: '👦 Boys', label: 'boy', pictures: avatarPics('boy') },
+  { title: '👧 Girls', label: 'girl', pictures: avatarPics('girl') },
+  { title: '👨 Men', label: 'man', pictures: avatarPics('men') },
+  { title: '👩 Women', label: 'woman', pictures: avatarPics('women') },
+  { title: '👴👵 Elderly', label: 'elderly', pictures: avatarPics('elderly') },
+]
 
 export function AccountPage() {
   const { user, profile, isAdmin, signOut } = useAuth()
@@ -81,10 +84,9 @@ export function AccountPage() {
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedCode, setCopiedCode] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [savedAvatar, setSavedAvatar] = useState<{ image: string | null; emoji: string | null } | null>(null)
+  const [savedAvatar, setSavedAvatar] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
-  const [selectedEmoji, setSelectedEmoji] = useState<string | null>(null)
   const [avatarMsg, setAvatarMsg] = useState('')
   const [savingAvatar, setSavingAvatar] = useState(false)
 
@@ -186,40 +188,30 @@ export function AccountPage() {
     navigate('/login')
   }
 
-  // Current avatar: just-saved value wins, then the profile row, then
-  // the auth metadata mirror. A picture beats an emoji when both exist.
+  // Current avatar picture: just-saved value wins, then the profile row,
+  // then the auth metadata mirror. Avatar shows the default picture when
+  // none of these is set.
   const currentImage =
-    savedAvatar !== null
-      ? savedAvatar.image
-      : profile?.avatar_url ??
-        (user?.user_metadata?.avatar_url as string | undefined) ??
-        null
-  const currentEmoji =
-    savedAvatar !== null
-      ? savedAvatar.emoji
-      : profile?.avatar_emoji ??
-        (user?.user_metadata?.avatar_emoji as string | undefined) ??
-        null
+    savedAvatar ??
+    profile?.avatar_url ??
+    (user?.user_metadata?.avatar_url as string | undefined) ??
+    null
   const verified = isVerifiedProfile(profile)
 
   const openPicker = () => {
-    setSelectedImage(currentImage)
-    setSelectedEmoji(currentImage ? null : currentEmoji)
+    setSelectedImage(currentImage ?? '/img/3d-avatar.png')
     setAvatarMsg('')
     setPickerOpen(true)
   }
 
   const saveAvatar = async () => {
-    if (!user || savingAvatar) return
-    if (!selectedImage && !selectedEmoji) return
+    if (!user || savingAvatar || !selectedImage) return
     setSavingAvatar(true)
     setAvatarMsg('')
-    // Picture and emoji are mutually exclusive: saving one clears the
-    // other. Profile row first; auth metadata mirror as fallback so the
+    // Picture only: saving a picture clears any old emoji avatar.
+    // Profile row first; auth metadata mirror as fallback so the
     // choice sticks either way.
-    const patch = selectedImage
-      ? { avatar_url: selectedImage, avatar_emoji: null }
-      : { avatar_url: null, avatar_emoji: selectedEmoji }
+    const patch = { avatar_url: selectedImage, avatar_emoji: null }
     const { error: profileErr } = await supabase
       .from('profiles')
       .update(patch)
@@ -230,7 +222,7 @@ export function AccountPage() {
       setAvatarMsg('Could not save your avatar. Please try again.')
       return
     }
-    setSavedAvatar({ image: selectedImage, emoji: selectedEmoji })
+    setSavedAvatar(selectedImage)
     setPickerOpen(false)
     setAvatarMsg('Avatar saved ✅')
   }
@@ -253,7 +245,7 @@ export function AccountPage() {
             aria-label="Change avatar"
             title="Tap to change avatar"
           >
-            <Avatar name={profile?.name} emoji={currentEmoji} imageUrl={currentImage} size="xl" verified={verified} />
+            <Avatar name={profile?.name} imageUrl={currentImage} size="xl" verified={verified} />
             <span className="avatar-tap-cam" aria-hidden="true">📸</span>
           </button>
           <div className="profile-hero-info">
@@ -276,25 +268,7 @@ export function AccountPage() {
         </div>
       </div>
 
-      {/* ---- Avatar ---- */}
-      <Card className="mt">
-        <div className="account-section-head">
-          <span className="png-tile png-tile-sm">
-            <img src="/img/3d-avatar.png" alt="Profile avatar" />
-          </span>
-          <div>
-            <h3>😊 Your avatar</h3>
-            <p>Pick a boy/girl picture or an emoji — it shows on your profile everywhere.</p>
-          </div>
-        </div>
-        {avatarMsg ? <Notice tone="ok">{avatarMsg}</Notice> : null}
-        <div className="avatar-current-row">
-          <Avatar name={profile?.name} emoji={currentEmoji} imageUrl={currentImage} size="lg" verified={verified} />
-          <Button tone="gold" onClick={openPicker}>
-            Change avatar 📸
-          </Button>
-        </div>
-      </Card>
+      {avatarMsg ? <Notice tone="ok">{avatarMsg}</Notice> : null}
 
       {/* ---- Earnings stats ---- */}
       <div className="stat-grid mt">
@@ -516,73 +490,37 @@ export function AccountPage() {
             <div className="sheet-preview">
               <Avatar
                 name={profile?.name}
-                emoji={selectedEmoji}
                 imageUrl={selectedImage}
                 size="xl"
                 verified={verified}
               />
               <p className="small muted">Preview — tap Save to use this avatar.</p>
             </div>
-            <h4 className="sheet-section">👦 Boys</h4>
-            <div className="avatar-img-grid">
-              {AVATAR_BOYS.map((url) => (
-                <button
-                  key={url}
-                  type="button"
-                  className={`avatar-img-btn${selectedImage === url ? ' selected' : ''}`}
-                  onClick={() => {
-                    setSelectedImage(url)
-                    setSelectedEmoji(null)
-                  }}
-                  aria-label="Choose this boy avatar"
-                  aria-pressed={selectedImage === url}
-                >
-                  <img src={url} alt="" loading="lazy" />
-                </button>
-              ))}
-            </div>
-            <h4 className="sheet-section">👧 Girls</h4>
-            <div className="avatar-img-grid">
-              {AVATAR_GIRLS.map((url) => (
-                <button
-                  key={url}
-                  type="button"
-                  className={`avatar-img-btn${selectedImage === url ? ' selected' : ''}`}
-                  onClick={() => {
-                    setSelectedImage(url)
-                    setSelectedEmoji(null)
-                  }}
-                  aria-label="Choose this girl avatar"
-                  aria-pressed={selectedImage === url}
-                >
-                  <img src={url} alt="" loading="lazy" />
-                </button>
-              ))}
-            </div>
-            <h4 className="sheet-section">😊 Emojis</h4>
-            <div className="emoji-picker">
-              {AVATAR_EMOJIS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  className={`emoji-picker-btn${selectedEmoji === emoji ? ' selected' : ''}`}
-                  onClick={() => {
-                    setSelectedEmoji(emoji)
-                    setSelectedImage(null)
-                  }}
-                  aria-label={`Use ${emoji} as avatar`}
-                  aria-pressed={selectedEmoji === emoji}
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
+            {AVATAR_CATEGORIES.map((cat) => (
+              <div key={cat.title}>
+                <h4 className="sheet-section">{cat.title}</h4>
+                <div className="avatar-img-grid">
+                  {cat.pictures.map((url) => (
+                    <button
+                      key={url}
+                      type="button"
+                      className={`avatar-img-btn${selectedImage === url ? ' selected' : ''}`}
+                      onClick={() => setSelectedImage(url)}
+                      aria-label={`Choose this ${cat.label} avatar`}
+                      aria-pressed={selectedImage === url}
+                    >
+                      <img src={url} alt="" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
             <div className="sheet-actions">
               <Button
                 tone="gold"
                 block
                 onClick={() => void saveAvatar()}
-                disabled={savingAvatar || (!selectedImage && !selectedEmoji)}
+                disabled={savingAvatar || !selectedImage}
               >
                 {savingAvatar ? 'Saving…' : 'Save 💾'}
               </Button>

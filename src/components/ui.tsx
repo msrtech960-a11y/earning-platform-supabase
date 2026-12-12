@@ -2,6 +2,7 @@
 // Shared UI primitives — navy/gold professional 3D design (matches the
 // live Firebase app). Keep class names stable: pages use them directly.
 // ---------------------------------------------------------------------------
+import { useState } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import type { Profile } from '../lib/types'
@@ -212,34 +213,41 @@ function initialsOf(name: string | null | undefined): string {
   return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase()
 }
 
+/** Default profile picture shown until the user picks their own. */
+export const DEFAULT_AVATAR_URL = '/img/3d-avatar.png'
+
 /**
- * Circular profile avatar with a gold ring. Shows the user's chosen
- * avatar picture when set, else their chosen emoji on a soft gradient,
- * else their initials on a navy/gold gradient. A small verified badge
- * overlaps the bottom-right when verified.
+ * Circular profile avatar with a gold ring. Always a PICTURE: the user's
+ * chosen avatar image, or the default 3D avatar picture when they have
+ * not picked one yet. Initials appear only as a last resort if the image
+ * fails to load. A small verified badge overlaps the bottom-right when
+ * verified.
  */
 export function Avatar({
   name,
-  emoji,
   imageUrl,
   size = 'md',
   verified = false,
 }: {
   name?: string | null
-  emoji?: string | null
   imageUrl?: string | null
   size?: 'sm' | 'md' | 'lg' | 'xl'
   verified?: boolean
 }) {
+  const [imgFailed, setImgFailed] = useState(false)
+  const src = imageUrl || DEFAULT_AVATAR_URL
   return (
-    <span
-      className={`avatar avatar-${size}${emoji && !imageUrl ? ' avatar-emoji' : ''}${imageUrl ? ' avatar-has-img' : ''}`}
-      aria-hidden="true"
-    >
-      {imageUrl ? (
-        <img className="avatar-img" src={imageUrl} alt="" loading="lazy" />
+    <span className={`avatar avatar-${size} avatar-has-img`} aria-hidden="true">
+      {!imgFailed ? (
+        <img
+          className="avatar-img"
+          src={src}
+          alt=""
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+        />
       ) : (
-        <span className="avatar-face">{emoji || initialsOf(name)}</span>
+        <span className="avatar-face">{initialsOf(name)}</span>
       )}
       {verified ? (
         <span className="avatar-badge">

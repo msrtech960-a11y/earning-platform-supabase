@@ -1200,3 +1200,37 @@ body.has-ad-bottom .page-main { padding-bottom: calc(154px + env(safe-area-inset
   .sheet-overlay, .sheet { animation: none; }
   .avatar-img-btn { transition: none; }
 }
+
+/* ===========================================================================
+   BOTTOM NAV FLUSH TO THE VERY BOTTOM (2026-12-12, owner request)
+   The bar sits at the absolute bottom edge with a fully opaque solid
+   background — no gap, no transparency — so page content can never be
+   seen below or through the buttons while scrolling. Safe-area inset is
+   padding INSIDE the bar, so the solid background covers it too.
+   =========================================================================== */
+html, body { overscroll-behavior-y: none; }
+.bottom-nav {
+  bottom: 0;
+  margin: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 24px rgba(29, 43, 83, 0.14);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 80;
+}
+/* In the app the AdMob banner occupies the bottom 50px: keep the bar
+   flush to the bottom edge and lift the buttons above the banner with
+   padding, so the solid bar background still reaches the very bottom
+   and nothing shows underneath. */
+body.has-ad-bottom .bottom-nav {
+  bottom: 0;
+  padding-bottom: calc(50px + env(safe-area-inset-bottom));
+}
+
+/* Camera button on the profile hero avatar: gold so it reads clearly
+   as the "change picture" button sitting on the photo. */
+.avatar-tap-cam {
+  background: var(--gold);
+  border: 2px solid #fff;
+  box-shadow: 0 3px 10px rgba(23, 26, 38, 0.3);
+}
