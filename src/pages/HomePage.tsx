@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Clock, ListChecks, Play, TrendingUp, Wallet as WalletIcon } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Clock, TrendingUp } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchMyNotifications, fetchWallet } from '../lib/data'
@@ -220,23 +220,6 @@ export function HomePage() {
         )}
       </Card>
 
-      <div className="quick-actions mt">
-        <Link to="/tasks">
-          <Button tone="navy" block>
-            <ListChecks size={18} /> Tasks
-          </Button>
-        </Link>
-        <Link to="/videos">
-          <Button tone="navy" block>
-            <Play size={18} /> Videos
-          </Button>
-        </Link>
-        <Link to="/wallet">
-          <Button tone="ghost" block>
-            <WalletIcon size={18} /> Wallet
-          </Button>
-        </Link>
-      </div>
     </div>
   )
 }
