@@ -196,7 +196,6 @@ export function HomePage() {
 
       <Card className="mt">
         <div className="account-section-head">
-          <img className="account-section-img" src="/img/3d-gift-coins.png" alt="Gift box with gold coins" />
           <div>
             <h3>🎁 Invite friends</h3>
             <p>Share your referral link — you earn a commission on their verified deposits.</p>

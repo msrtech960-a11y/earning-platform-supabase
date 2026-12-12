@@ -1239,5 +1239,9 @@ body.has-ad-bottom .bottom-nav {
    scrolling feel stuck sometimes; dvh sizing; stable image boxes. */
 html, body { overscroll-behavior-y: auto; }
 .app-shell { min-height: 100vh; min-height: 100dvh; }
-.png-tile img, .hero-strip img, .account-section-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.png-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.hero-strip img { object-fit: contain; }
+.account-section-img { width: 48px; height: 48px; }
 img { max-width: 100%; }
+/* App-like after login (2026-12-12): no pinch zoom / double-tap zoom. */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
