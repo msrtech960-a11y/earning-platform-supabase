@@ -22,9 +22,15 @@ export const ADMOB_APP_ID = 'ca-app-pub-3940256099942544~3347511713'
 export const ADMOB_BANNER_AD_UNIT_ID = 'ca-app-pub-3940256099942544/6300978111'
 
 export function isNativeApp(): boolean {
-  return (
-    typeof (window as unknown as { Capacitor?: unknown }).Capacitor !== 'undefined'
-  )
+  // NOTE: window.Capacitor exists on the WEBSITE too (the bundled
+  // @capacitor/core registers it), so presence alone is not enough —
+  // isNativePlatform() is only true inside the real Android/iOS app.
+  const cap = (
+    window as unknown as {
+      Capacitor?: { isNativePlatform?: () => boolean }
+    }
+  ).Capacitor
+  return cap?.isNativePlatform?.() === true
 }
 
 type BannerSpot = 'none' | 'top' | 'bottom'
