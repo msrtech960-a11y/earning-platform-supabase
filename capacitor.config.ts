@@ -15,14 +15,16 @@ import type { CapacitorConfig } from '@capacitor/cli'
 const config: CapacitorConfig = {
   appId: 'com.tazup.app',
   appName: 'TazUp',
-  webDir: 'dist',
+  // Bundled shell: checks internet FIRST. Offline = straight to the
+  // "No Internet Connection" page (website link never flashes).
+  // Online = opens the live website inside the app.
+  webDir: 'app-shell',
   server: {
-    url: 'https://earning-platform-supabase.pages.dev/',
     cleartext: false,
-    // No internet: show the bundled offline page instead of the
-    // browser error screen (which would expose the website link).
-    // The offline page asks the user to connect and retries; it
-    // also auto-opens the app when connectivity returns.
+    allowNavigation: [
+      'earning-platform-supabase.pages.dev',
+      'earning-platform.pages.dev',
+    ],
     errorPath: 'offline.html',
   },
   plugins: {
