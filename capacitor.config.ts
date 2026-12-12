@@ -13,7 +13,7 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'com.earningplatform.app',
+  appId: 'com.tazup.app',
   appName: 'TazUp',
   webDir: 'dist',
   server: {
