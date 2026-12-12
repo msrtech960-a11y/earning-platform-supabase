@@ -25,6 +25,9 @@ export interface AuthState {
   signIn: (email: string, password: string) => Promise<{ error: string | null }>
   signOut: () => Promise<void>
   resetPassword: (email: string) => Promise<{ error: string | null }>
+  /** True after the user arrives from a password-reset email link. */
+  recoveryMode: boolean
+  setNewPassword: (password: string) => Promise<{ error: string | null }>
   refreshProfile: () => Promise<void>
 }
 
@@ -80,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [recoveryMode, setRecoveryMode] = useState(false)
 
   const refreshProfile = async () => {
     const {
@@ -100,12 +104,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true
     ;(async () => {
+      // Password-reset email links land here with tokens in the URL hash.
+      // With HashRouter the hash looks like "#/login#access_token=...&type=recovery",
+      // which supabase-js cannot parse on its own — extract the tokens,
+      // start the recovery session, and clean the URL back to "#/login".
+      const hash = window.location.hash
+      const tokenStart = hash.indexOf('access_token=')
+      if (tokenStart !== -1) {
+        const params = new URLSearchParams(hash.slice(tokenStart))
+        const accessToken = params.get('access_token')
+        const refreshToken = params.get('refresh_token')
+        if (params.get('type') === 'recovery' && accessToken && refreshToken) {
+          const { error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          })
+          if (!error && alive) setRecoveryMode(true)
+          window.history.replaceState(null, '', `${window.location.pathname}#/login`)
+        }
+      }
       await refreshProfile()
       if (alive) setLoading(false)
     })()
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setRecoveryMode(true)
       void (async () => {
         const u = session?.user ?? null
         setUser(u)
@@ -157,6 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
     setProfile(null)
     setIsAdmin(false)
+    setRecoveryMode(false)
   }
 
   const resetPassword = async (email: string) => {
@@ -167,9 +192,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: null }
   }
 
+  /** Set a new password from the recovery session (reset email link). */
+  const setNewPassword = async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) return { error: error.message }
+    setRecoveryMode(false)
+    await refreshProfile()
+    return { error: null }
+  }
+
   return (
     <AuthContext.Provider
-      value={{ user, profile, isAdmin, loading, signUp, signIn, signOut, resetPassword, refreshProfile }}
+      value={{ user, profile, isAdmin, loading, signUp, signIn, signOut, resetPassword, recoveryMode, setNewPassword, refreshProfile }}
     >
       {children}
     </AuthContext.Provider>

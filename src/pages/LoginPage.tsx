@@ -13,7 +13,7 @@ import { useAuth } from '../lib/auth'
 import { Button, Icon3D, Notice, TextInput } from '../components/ui'
 
 export function LoginPage() {
-  const { user, isAdmin, loading, signIn, resetPassword } = useAuth()
+  const { user, isAdmin, loading, signIn, resetPassword, recoveryMode, setNewPassword } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -21,8 +21,28 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false)
   const [showReset, setShowReset] = useState(false)
   const [resetMsg, setResetMsg] = useState('')
+  const [newPassword, setNewPasswordValue] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
 
-  if (!loading && user) return <Navigate to={isAdmin ? '/admin' : '/home'} replace />
+  if (!loading && user && !recoveryMode) return <Navigate to={isAdmin ? '/admin' : '/home'} replace />
+
+  const onSetNewPassword = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    if (newPassword.length < 6) {
+      setError('Password must be at least 6 characters.')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setError('The two passwords do not match.')
+      return
+    }
+    setBusy(true)
+    const res = await setNewPassword(newPassword)
+    setBusy(false)
+    if (res.error) setError(res.error)
+    // On success recoveryMode clears and the redirect above takes over.
+  }
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -40,6 +60,70 @@ export function LoginPage() {
     const res = await resetPassword(email.trim())
     if (res.error) setError(res.error)
     else setResetMsg('Password reset link sent — check your email inbox.')
+  }
+
+  // Arrived from a password-reset email link: set the new password first.
+  if (recoveryMode) {
+    return (
+      <div className="app-shell">
+        <main className="page-main">
+          <div className="page auth-page">
+            <div className="auth-hero">
+              <div className="auth-brand">Earning Platform</div>
+              <div className="auth-hero-ico">
+                <img className="profile-avatar" src="/img/3d-shield-lock.png" alt="Shield with a gold padlock" />
+              </div>
+              <h1>Set a new password</h1>
+              <p>Choose a new password for your account.</p>
+            </div>
+            <div className="auth-card">
+              {error ? <Notice tone="error">{error}</Notice> : null}
+              <form onSubmit={onSetNewPassword}>
+                <span className="auth-field-label">New password</span>
+                <div className="auth-field has-eye">
+                  <span className="auth-field-ico" aria-hidden="true">
+                    <Lock size={18} />
+                  </span>
+                  <TextInput
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={newPassword}
+                    onChange={(e) => setNewPasswordValue(e.target.value)}
+                    placeholder="At least 6 characters"
+                    autoComplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    className="auth-eye"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+                <span className="auth-field-label">Confirm new password</span>
+                <div className="auth-field">
+                  <span className="auth-field-ico" aria-hidden="true">
+                    <Lock size={18} />
+                  </span>
+                  <TextInput
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Type it again"
+                    autoComplete="new-password"
+                  />
+                </div>
+                <Button tone="gold" block disabled={busy} type="submit" className="auth-btn">
+                  <KeyRound size={18} /> {busy ? 'Saving…' : 'Save new password'}
+                </Button>
+              </form>
+            </div>
+          </div>
+        </main>
+      </div>
+    )
   }
 
   return (
