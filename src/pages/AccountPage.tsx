@@ -7,8 +7,8 @@
 // + confirmation. The referral link box is click-to-copy — tap anywhere
 // on it and the link is copied.
 // ---------------------------------------------------------------------------
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowDownToLine,
@@ -28,7 +28,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchMyNotifications, fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
-import type { Notification, Wallet as WalletData } from '../lib/types'
+import type { AccountMode, Notification, Wallet as WalletData } from '../lib/types'
 import {
   Avatar,
   Badge,
@@ -64,6 +64,36 @@ const AVATAR_CATEGORIES: { title: string; label: string; pictures: string[] }[] 
   { title: '👴👵 Elderly', label: 'elderly', pictures: avatarPics('elderly') },
 ]
 
+const MODE_META: Record<
+  AccountMode,
+  { emoji: string; title: string; sub: string; features: string[] }
+> = {
+  worker: {
+    emoji: '👷',
+    title: 'Worker',
+    sub: 'Earn by tasks & videos',
+    features: ['🎯 Complete tasks & earn', '🎬 Watch videos & earn', '💸 Withdraw your money'],
+  },
+  publisher: {
+    emoji: '📢',
+    title: 'Publisher',
+    sub: 'Boost links & videos',
+    features: ['🚀 Boost links & videos', '📊 Analytics on Home', '💳 Deposit for boosting'],
+  },
+}
+
+// Deterministic CSS-confetti pieces for the mode-switch celebration.
+const CONFETTI = Array.from({ length: 16 }, (_, i) => {
+  const angle = (i / 16) * Math.PI * 2
+  const dist = 74 + (i % 4) * 22
+  return {
+    x: Math.round(Math.cos(angle) * dist),
+    y: Math.round(Math.sin(angle) * dist - 26),
+    r: (i * 67) % 360,
+    d: (i % 5) * 36,
+  }
+})
+
 export function AccountPage() {
   const { user, profile, isAdmin, signOut, mode, setMode } = useAuth()
   const navigate = useNavigate()
@@ -90,16 +120,54 @@ export function AccountPage() {
   const [avatarMsg, setAvatarMsg] = useState('')
   const [savingAvatar, setSavingAvatar] = useState(false)
   const [modeMsg, setModeMsg] = useState('')
+  const [modePopupOpen, setModePopupOpen] = useState(false)
+  const [selectedMode, setSelectedMode] = useState<AccountMode>('worker')
+  const [modeSuccess, setModeSuccess] = useState<AccountMode | null>(null)
+  const [modeBusy, setModeBusy] = useState(false)
+  const successTimer = useRef<number | null>(null)
 
-  const switchMode = async (next: 'worker' | 'publisher') => {
-    if (next === mode) return
-    await setMode(next)
+  // Tapping a tile only opens the popup (preselecting the current mode);
+  // the mode changes after the user selects + confirms inside it.
+  const openModePopup = () => {
+    setSelectedMode(mode)
+    setModeSuccess(null)
+    setModePopupOpen(true)
+  }
+
+  const closeModePopup = () => {
+    if (successTimer.current) window.clearTimeout(successTimer.current)
+    successTimer.current = null
+    setModePopupOpen(false)
+    setModeSuccess(null)
+  }
+
+  const confirmMode = async () => {
+    if (modeBusy) return
+    if (selectedMode === mode) {
+      closeModePopup()
+      return
+    }
+    setModeBusy(true)
+    await setMode(selectedMode)
+    setModeBusy(false)
     setModeMsg(
-      next === 'publisher'
+      selectedMode === 'publisher'
         ? '📢 Publisher mode on — deposit money and boost your links & videos.'
         : '👷 Worker mode on — complete tasks & watch videos to earn.',
     )
+    setModeSuccess(selectedMode)
+    successTimer.current = window.setTimeout(closeModePopup, 1600)
   }
+
+  useEffect(() => {
+    if (!modePopupOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeModePopup()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modePopupOpen])
 
   useEffect(() => {
     if (!user) return
@@ -289,26 +357,28 @@ export function AccountPage() {
           and boosts links &amp; videos. Switch any time — your balance stays the same.
         </p>
         <div className="mode-switch" role="group" aria-label="Account mode">
-          <button
-            type="button"
-            className={`mode-option${mode === 'worker' ? ' active' : ''}`}
-            onClick={() => void switchMode('worker')}
-            aria-pressed={mode === 'worker'}
-          >
-            <span className="mode-option-emoji" aria-hidden="true">👷</span>
-            <span className="mode-option-title">Worker</span>
-            <span className="mode-option-sub">Earn by tasks &amp; videos · Withdraw</span>
-          </button>
-          <button
-            type="button"
-            className={`mode-option${mode === 'publisher' ? ' active' : ''}`}
-            onClick={() => void switchMode('publisher')}
-            aria-pressed={mode === 'publisher'}
-          >
-            <span className="mode-option-emoji" aria-hidden="true">📢</span>
-            <span className="mode-option-title">Publisher</span>
-            <span className="mode-option-sub">Boost your links &amp; videos · Deposit</span>
-          </button>
+          {(['worker', 'publisher'] as AccountMode[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              className={`mode-option mode-option-${m}${mode === m ? ' active' : ''}`}
+              onClick={openModePopup}
+              aria-pressed={mode === m}
+              aria-haspopup="dialog"
+            >
+              {mode === m ? (
+                <span className="mode-option-check" aria-hidden="true">✓</span>
+              ) : null}
+              <span className="mode-option-icon" aria-hidden="true">
+                <span className="mode-option-emoji">{MODE_META[m].emoji}</span>
+              </span>
+              <span className="mode-option-title">{MODE_META[m].title}</span>
+              <span className="mode-option-sub">{MODE_META[m].sub}</span>
+              <span className="mode-option-state">
+                {mode === m ? '● Active now' : 'Tap to switch'}
+              </span>
+            </button>
+          ))}
         </div>
         {modeMsg ? <Notice tone="ok">{modeMsg}</Notice> : null}
       </Card>
@@ -571,6 +641,111 @@ export function AccountPage() {
                 Cancel
               </Button>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ---- Worker / Publisher switch popup ---- */}
+      {modePopupOpen ? (
+        <div
+          className="mode-popup-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Switch account mode"
+          onClick={modeSuccess ? closeModePopup : undefined}
+        >
+          <div className="mode-popup" onClick={(e) => e.stopPropagation()}>
+            {modeSuccess ? (
+              <div className="mode-success" onClick={closeModePopup}>
+                <div className="mode-success-stage" aria-hidden="true">
+                  <span className="mode-success-ring" />
+                  <span className="mode-success-icon">{MODE_META[modeSuccess].emoji}</span>
+                  {CONFETTI.map((c, i) => (
+                    <span
+                      key={i}
+                      className="mode-confetti"
+                      style={
+                        {
+                          '--cx': `${c.x}px`,
+                          '--cy': `${c.y}px`,
+                          '--cr': `${c.r}deg`,
+                          animationDelay: `${c.d}ms`,
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                </div>
+                <h3 className="mode-success-title">
+                  You are now a {MODE_META[modeSuccess].title} {MODE_META[modeSuccess].emoji}
+                </h3>
+                <p className="small muted">{MODE_META[modeSuccess].sub} — enjoy!</p>
+              </div>
+            ) : (
+              <>
+                <div className="mode-popup-head">
+                  <h3>🔀 Switch account mode</h3>
+                  <button
+                    type="button"
+                    className="sheet-close"
+                    onClick={closeModePopup}
+                    aria-label="Close"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <p className="small muted mode-popup-sub">
+                  Choose how you want to use your account. Your balance stays the same.
+                </p>
+                <div className="mode-popup-options" role="radiogroup" aria-label="Account mode">
+                  {(['worker', 'publisher'] as AccountMode[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      aria-checked={selectedMode === m}
+                      className={`mode-popup-option mode-popup-option-${m}${
+                        selectedMode === m ? ' selected' : ''
+                      }`}
+                      onClick={() => setSelectedMode(m)}
+                    >
+                      <span className="mode-popup-option-icon" aria-hidden="true">
+                        {MODE_META[m].emoji}
+                      </span>
+                      <span className="mode-popup-option-main">
+                        <span className="mode-popup-option-title">
+                          {MODE_META[m].title}
+                          {mode === m ? <span className="mode-current-badge">Current</span> : null}
+                        </span>
+                        {MODE_META[m].features.map((f) => (
+                          <span key={f} className="mode-popup-feature">{f}</span>
+                        ))}
+                      </span>
+                      <span
+                        className={`mode-radio${selectedMode === m ? ' on' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
+                </div>
+                <div className="mode-popup-actions">
+                  <Button tone="ghost" block onClick={closeModePopup} disabled={modeBusy}>
+                    Cancel
+                  </Button>
+                  <Button
+                    tone="gold"
+                    block
+                    onClick={() => void confirmMode()}
+                    disabled={modeBusy || selectedMode === mode}
+                  >
+                    {modeBusy
+                      ? 'Switching…'
+                      : selectedMode === mode
+                        ? `Already ${MODE_META[mode].title} ✓`
+                        : `Confirm — become ${MODE_META[selectedMode].title} ${MODE_META[selectedMode].emoji}`}
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       ) : null}
