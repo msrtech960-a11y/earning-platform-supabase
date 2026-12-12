@@ -16,7 +16,7 @@ import {
   formatTaka,
   statusBadge,
 } from '../components/ui'
-import type { AdminVideo, Profile, UserVideo } from '../lib/types'
+import type { AdminVideo, Profile, UserVideo, VideoCampaign } from '../lib/types'
 
 const MONEY_NOTICE =
   'Money move pending — the wallet credit/debit runs in the money Edge Function (next phase). Approve only after you have actually sent or verified the payment.'
@@ -46,6 +46,8 @@ export function AdminVideos() {
   const [adminVideos, setAdminVideos] = useState<AdminVideo[]>([])
   const [emails, setEmails] = useState<Record<string, string>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [proofPrice, setProofPrice] = useState('')
+  const [campaigns, setCampaigns] = useState<VideoCampaign[]>([])
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -80,7 +82,21 @@ export function AdminVideos() {
     const uvList = (uvData ?? []) as UserVideo[]
     setUserVideos(uvList)
     setAdminVideos((avData ?? []) as AdminVideo[])
-    const ids = [...new Set(uvList.map((v) => v.user_id))]
+    const { data: settingData } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', 'proof_image_price')
+      .maybeSingle()
+    const priceNum = Number((settingData as { value?: unknown } | null)?.value)
+    setProofPrice(Number.isFinite(priceNum) ? String(priceNum) : '0.5')
+    const { data: campData } = await supabase
+      .from('video_campaigns')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100)
+    const campList = (campData ?? []) as VideoCampaign[]
+    setCampaigns(campList)
+    const ids = [...new Set([...uvList.map((v) => v.user_id), ...campList.map((c) => c.publisher_id)])]
     if (ids.length > 0) {
       const { data: profData } = await supabase.from('profiles').select('id, email').in('id', ids)
       const map: Record<string, string> = {}
@@ -166,6 +182,30 @@ export function AdminVideos() {
     setBusyId(null)
   }
 
+  async function saveProofPrice() {
+    setError('')
+    setNotice('')
+    const price = Number(proofPrice)
+    if (!Number.isFinite(price) || price < 0 || price > 1000) {
+      setError('Proof image price must be between 0 and 1000 Tk.')
+      return
+    }
+    setBusyId('proof-price')
+    const { error: err } = await supabase.from('platform_settings').upsert(
+      { key: 'proof_image_price', value: Math.round(price * 100) / 100, updated_by: user?.id ?? null },
+      { onConflict: 'key' },
+    )
+    setBusyId(null)
+    if (err) {
+      setError(err.message)
+      return
+    }
+    setNotice(
+      `🖼 Proof image price saved: ${formatTaka(price)} per image. New video campaigns will use this price (existing campaigns keep their snapshot).`,
+    )
+    await audit(user?.id, profile?.role ?? 'admin', 'proof_image_price_update', 'platform_setting', 'proof_image_price', String(price))
+  }
+
   const pending = userVideos.filter((v) => v.status === 'pending')
   const reviewed = userVideos.filter((v) => v.status !== 'pending')
 
@@ -245,6 +285,74 @@ export function AdminVideos() {
                     <td>{formatTaka(Number(v.fee))}</td>
                     <td>{statusBadge(v.status)}</td>
                     <td className="small">{formatDate(v.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <h2>🖼 Proof image price (video campaigns)</h2>
+        <p className="muted small">
+          Publishers pay this much per proof image per completion, on top of worker rewards
+          (e.g. 0.50 Tk = 50 paisa; 100 views with 2 images = 100 Tk proof charge). It is a
+          platform fee, not paid to the worker.
+        </p>
+        <Field label="Proof image price (Tk per image)">
+          <TextInput
+            type="number"
+            min="0"
+            step="0.01"
+            value={proofPrice}
+            onChange={(e) => setProofPrice(e.target.value)}
+            placeholder="0.50"
+          />
+        </Field>
+        <div className="mt">
+          <Button tone="gold" disabled={busyId === 'proof-price'} onClick={() => void saveProofPrice()}>
+            {busyId === 'proof-price' ? 'Saving…' : 'Save proof image price'}
+          </Button>
+        </div>
+      </Card>
+
+      <Card>
+        <h2>🚀 Video campaigns ({campaigns.length})</h2>
+        {campaigns.length === 0 ? (
+          <EmptyState title="No video campaigns yet" />
+        ) : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Platform</th>
+                  <th>Publisher</th>
+                  <th>Actions</th>
+                  <th>Proof</th>
+                  <th>Total cost</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {campaigns.map((c) => (
+                  <tr key={c.id}>
+                    <td>{c.title}</td>
+                    <td>{c.platform}</td>
+                    <td className="mono small">{emails[c.publisher_id] ?? c.publisher_id}</td>
+                    <td className="small">
+                      {(c.actions ?? [])
+                        .map((a) => `${a.type} ${a.completed}/${a.quantity} @ ${formatTaka(a.reward)}`)
+                        .join(' · ')}
+                    </td>
+                    <td className="small">
+                      {c.proof_images} img · {formatTaka(c.proof_charge)}
+                    </td>
+                    <td>{formatTaka(c.total_cost)}</td>
+                    <td>{statusBadge(c.status)}</td>
+                    <td className="small">{formatDate(c.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

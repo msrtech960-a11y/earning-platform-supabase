@@ -350,3 +350,65 @@ export interface Referral {
   reward_paid: number
   created_at: string
 }
+
+// ---------------------------------------------------------------------------
+// Publisher Video Campaigns (migration 0009)
+// ---------------------------------------------------------------------------
+
+export type VideoCampaignPlatform =
+  | 'YouTube'
+  | 'Facebook'
+  | 'TikTok'
+  | 'Instagram'
+  | 'X (Twitter)'
+  | 'Telegram'
+  | 'WhatsApp'
+  | 'Snapchat'
+  | 'LinkedIn'
+  | 'Pinterest'
+  | 'Website'
+  | 'Other'
+
+export type VideoCampaignActionType = 'view' | 'like' | 'comment' | 'share'
+
+export interface VideoCampaignAction {
+  type: VideoCampaignActionType
+  /** Tk paid to the worker per approved completion. */
+  reward: number
+  quantity: number
+  completed: number
+}
+
+export type VideoCampaignStatus = 'active' | 'completed' | 'cancelled'
+
+export interface VideoCampaign {
+  id: string
+  publisher_id: string
+  platform: VideoCampaignPlatform | string
+  title: string
+  link: string
+  actions: VideoCampaignAction[]
+  proof_images: number
+  /** Snapshot of platform_settings.proof_image_price at creation. */
+  proof_price: number
+  proof_charge: number
+  total_cost: number
+  status: VideoCampaignStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface VideoCampaignSubmission {
+  id: string
+  campaign_id: string
+  worker_id: string
+  worker_email: string | null
+  action_type: VideoCampaignActionType
+  reward: number
+  proof_urls: string[]
+  status: SubmissionStatus
+  reviewed_by: string | null
+  reviewed_at: string | null
+  created_at: string
+  updated_at: string
+}

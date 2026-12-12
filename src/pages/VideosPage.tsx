@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchSettings, settingNum } from '../lib/data'
 import type { AdminVideo, UserVideo } from '../lib/types'
+import { VideoCampaigns } from '../components/VideoCampaigns'
 import {
   Button,
   Card,
@@ -164,6 +165,8 @@ export function VideosPage() {
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
+
+      <VideoCampaigns publisher={publisher} />
 
       {publisher ? (
       <Button tone="gold" block onClick={() => setShowForm((v) => !v)}>
