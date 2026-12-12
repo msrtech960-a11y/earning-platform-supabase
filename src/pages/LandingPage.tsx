@@ -67,7 +67,7 @@ export function LandingPage() {
   return (
     <div className="landing">
       <nav className="landing-nav">
-        <span className="brand-name">Earning Platform</span>
+        <span className="brand-name">TazUp</span>
         <span className="landing-nav-links">
           <Link to="/about">About</Link>
           <Link to="/how-it-works">How It Works</Link>
@@ -79,7 +79,7 @@ export function LandingPage() {
         <img className="landing-hero-img" src="/img/3d-gift-coins.png" alt="Gift box with gold coins" />
         <h1>💰 Earn Real Taka Online</h1>
         <p>
-          Earning Platform is a place where you earn real Taka by completing tasks, watching
+          TazUp is a place where you earn real Taka by completing tasks, watching
           videos and boosting links — then withdraw it to your bKash or Nagad number.
         </p>
         <Link to="/register">
@@ -91,7 +91,7 @@ export function LandingPage() {
       </section>
 
       <section className="landing-section">
-        <h2>💡 What is Earning Platform?</h2>
+        <h2>💡 What is TazUp?</h2>
         <p>A simple earning website for everyone.</p>
         <div className="mt">
           <Card>

@@ -69,7 +69,7 @@ export function LoginPage() {
         <main className="page-main">
           <div className="page auth-page">
             <div className="auth-hero">
-              <div className="auth-brand">Earning Platform</div>
+              <div className="auth-brand">TazUp</div>
               <div className="auth-hero-ico">
                 <img className="profile-avatar" src="/img/3d-shield-lock.png" alt="Shield with a gold padlock" />
               </div>
@@ -131,7 +131,7 @@ export function LoginPage() {
       <main className="page-main">
         <div className="page auth-page">
           <div className="auth-hero">
-            <div className="auth-brand">Earning Platform</div>
+            <div className="auth-brand">TazUp</div>
             <div className="auth-hero-ico">
               <img className="profile-avatar" src="/img/3d-shield-lock.png" alt="Shield with a gold padlock" />
             </div>

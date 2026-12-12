@@ -7,7 +7,7 @@ import { Button, Card } from '../components/ui'
 function PublicNav() {
   return (
     <nav className="landing-nav">
-      <span className="brand-name">Earning Platform</span>
+      <span className="brand-name">TazUp</span>
       <span className="landing-nav-links">
         <Link to="/">Home</Link>
         <Link to="/about">About</Link>
@@ -32,7 +32,7 @@ export function PrivacyPage() {
         <h2>What data is collected</h2>
         <div className="mt">
           <Card>
-            <p>When you use Earning Platform, we collect:</p>
+            <p>When you use TazUp, we collect:</p>
             <p>
               <strong>Account details</strong> — your email address, name, and password
               (stored securely by the authentication service; the platform never sees your

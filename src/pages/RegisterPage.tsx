@@ -62,7 +62,7 @@ export function RegisterPage() {
       <main className="page-main">
         <div className="page auth-page">
           <div className="auth-hero">
-            <div className="auth-brand">Earning Platform</div>
+            <div className="auth-brand">TazUp</div>
             <div className="auth-hero-ico">
               <img className="profile-avatar" src="/img/3d-avatar.png" alt="Your new profile avatar" />
             </div>

@@ -161,7 +161,7 @@ export function AdminGateway() {
     // still work); it only breaks Strict Verify until the sync succeeds.
     const { error: rsErr } = await supabase.from('reader_settings').upsert({
       reader_key: hash,
-      site_name: 'Earning Platform',
+      site_name: 'TazUp',
       active: true,
     })
     if (rsErr) {

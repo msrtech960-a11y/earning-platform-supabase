@@ -32,7 +32,7 @@ export function AdminSettings() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const [appName, setAppName] = useState('Earning Platform')
+  const [appName, setAppName] = useState('TazUp')
   const [welcomeBonus, setWelcomeBonus] = useState('100')
   const [minWithdrawal, setMinWithdrawal] = useState('100')
   const [coinRate, setCoinRate] = useState('100')
@@ -50,7 +50,7 @@ export function AdminSettings() {
     setError('')
     const settings = await fetchSettings()
     const appNameVal = settings['app_name']
-    setAppName(typeof appNameVal === 'string' ? appNameVal : 'Earning Platform')
+    setAppName(typeof appNameVal === 'string' ? appNameVal : 'TazUp')
     setWelcomeBonus(String(settingNum(settings, 'welcome_bonus', 100)))
     setMinWithdrawal(String(settingNum(settings, 'min_withdrawal', 100)))
     setCoinRate(String(settingNum(settings, 'coin_rate', 100)))
@@ -65,7 +65,7 @@ export function AdminSettings() {
     setError('')
     setNotice('')
     const entries: Array<[string, unknown]> = [
-      ['app_name', appName.trim() || 'Earning Platform'],
+      ['app_name', appName.trim() || 'TazUp'],
       ['welcome_bonus', Number(welcomeBonus)],
       ['min_withdrawal', Number(minWithdrawal)],
       ['coin_rate', Number(coinRate)],

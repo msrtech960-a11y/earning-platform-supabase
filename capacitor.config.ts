@@ -14,7 +14,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'com.earningplatform.app',
-  appName: 'Earning Platform',
+  appName: 'TazUp',
   webDir: 'dist',
   server: {
     url: 'https://earning-platform-supabase.pages.dev/',

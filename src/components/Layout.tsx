@@ -65,7 +65,7 @@ export function AdminLayout() {
   return (
     <div className="admin-body">
       <aside className="admin-sidebar">
-        <div className="brand-name">Earning Platform</div>
+        <div className="brand-name">TazUp</div>
         <div className="admin-sub">Admin Panel · {profile?.email ?? ''}</div>
         {ADMIN_NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'active' : '')}>

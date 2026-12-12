@@ -7,7 +7,7 @@ import { Button, Card } from '../components/ui'
 function PublicNav() {
   return (
     <nav className="landing-nav">
-      <span className="brand-name">Earning Platform</span>
+      <span className="brand-name">TazUp</span>
       <span className="landing-nav-links">
         <Link to="/">Home</Link>
         <Link to="/about">About</Link>
@@ -25,7 +25,7 @@ export function TermsPage() {
 
       <section className="landing-hero">
         <h1>Terms of Use</h1>
-        <p>Please read these terms before using Earning Platform.</p>
+        <p>Please read these terms before using TazUp.</p>
       </section>
 
       <section className="landing-section">

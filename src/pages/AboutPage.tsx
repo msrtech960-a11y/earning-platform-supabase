@@ -7,7 +7,7 @@ import { Button, Card } from '../components/ui'
 function PublicNav() {
   return (
     <nav className="landing-nav">
-      <span className="brand-name">Earning Platform</span>
+      <span className="brand-name">TazUp</span>
       <span className="landing-nav-links">
         <Link to="/">Home</Link>
         <Link to="/about">About</Link>
@@ -24,7 +24,7 @@ export function AboutPage() {
       <PublicNav />
 
       <section className="landing-hero">
-        <h1>About Earning Platform</h1>
+        <h1>About TazUp</h1>
         <p>
           A simple, honest place to earn real Taka online — by doing small tasks, watching
           videos and boosting links.
@@ -36,7 +36,7 @@ export function AboutPage() {
         <div className="mt">
           <Card>
             <p>
-              Earning Platform is a website where anyone can earn real Taka. You complete small
+              TazUp is a website where anyone can earn real Taka. You complete small
               online jobs — watch a video, follow a page, like or comment, visit a website —
               and every approved job adds Taka to your wallet. You can also boost your own
               links so other people watch them, and post your own videos for others to watch.
