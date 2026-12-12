@@ -4,12 +4,17 @@
 never break again in a later update. If any item fails, do not deploy
 until it passes.**
 
-Owner's flow (William, 2026-12-12): user gives TrxID + number →
-website asks the Reader app for that TrxID's sender number → Reader
-returns it → **website matches the numbers itself** → only on a match:
-verify + credit Taka → only then the tick/approve (`used=true`) so the
-Reader accepts the payment as spent. Wrong number: no verify, no
-credit, no approve tick in the Reader — only "wrong".
+Owner's flow (William, 2026-12-12, clarified 19:11 — READER-FIRST
+QUERY): user gives TrxID + number → website **asks the Reader app**
+for that TrxID (the payment does NOT need to be in our database
+first; the Reader app is the source we query) → Reader looks it up
+and sends back the correct TrxID + sender number + amount →
+**website matches the sender against the entered number itself** →
+only on a match: verify + credit Taka → only then confirm/tick
+(`used=true`) back to the Reader. Wrong number: no verify, no
+credit, no confirmation in the Reader — only "wrong". The query
+row being visible in the Reader app is expected/correct;
+confirmation/verified status appears only after credit.
 
 ## Auto payment (TrxID + number)
 
@@ -18,12 +23,18 @@ credit, no approve tick in the Reader — only "wrong".
 - [ ] Correct TrxID + **wrong number** → shows only "wrong". No credit,
       no deposit approval, **no approve/tick in the Reader app**
       (`used` stays false). Never shows "verified" or "already used".
-- [ ] **No confirmation before verify** (William, 2026-12-12): wrong
-      number → the Reader app / database shows NO confirmation at all
-      (no reader request created when the payment SMS lands within
-      the ~6s wait and the sender mismatches). Confirmation /
-      verified / active status appears in the Reader **only after**
-      match + credit. Same for QR.
+- [ ] **Reader-first query** (William, 2026-12-12 19:11): Verify
+      immediately creates the pending deposit + reader query row
+      (status `pending`, `found=false`, `used=false`) and asks the
+      Reader app — no DB-first gate, no wait-for-ingest, payment
+      need not be in our DB first. The query being visible in the
+      Reader app is expected; **confirmation / verified / active
+      status appears in the Reader only after match + credit**.
+      Wrong number → Reader shows no confirmation (query closes as
+      not_matched, `used` stays false). Same for QR.
+- [ ] Retry Verify on an existing pending deposit → a **fresh**
+      reader query is sent (re-query), unless a pending query
+      <30s old already exists.
 - [ ] Wrong/fake TrxID + any number → "wrong", no credit, no tick.
 - [ ] Repeat the same TrxID with the **correct** number after credit →
       "already used", no second credit.
