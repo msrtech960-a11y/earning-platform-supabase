@@ -53,6 +53,8 @@ export interface Profile {
 export interface Wallet {
   user_id: string
   balance: number
+  /** Publisher balance (migration 0013; may be absent before it runs). */
+  publisher_balance?: number
   total_earned: number
   total_withdrawn: number
   updated_at: string

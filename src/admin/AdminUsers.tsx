@@ -250,7 +250,8 @@ export function AdminUsers() {
                           <div className="kv mt">
                             {wallet ? (
                               <>
-                                <div>Balance: <strong>{formatTaka(Number(wallet.balance))}</strong></div>
+                                <div>Worker balance: <strong>{formatTaka(Number(wallet.balance))}</strong></div>
+                                <div>Publisher balance: <strong>{formatTaka(Number(wallet.publisher_balance ?? 0))}</strong></div>
                                 <div>Total earned: {formatTaka(Number(wallet.total_earned))}</div>
                                 <div>Total withdrawn: {formatTaka(Number(wallet.total_withdrawn))}</div>
                               </>

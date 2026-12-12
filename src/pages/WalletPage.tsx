@@ -77,15 +77,17 @@ export function WalletPage() {
       <div className="balance-card">
         <div className="balance-head">
           <div>
-            <div className="balance-label">💰 Available balance</div>
-            <div className="balance-value">{formatTaka(wallet?.balance ?? 0)}</div>
+            <div className="balance-label">{publisher ? '📣 Publisher balance' : '💰 Worker balance'}</div>
+            <div className="balance-value">{formatTaka(publisher ? (wallet?.publisher_balance ?? 0) : (wallet?.balance ?? 0))}</div>
           </div>
           <span className="png-tile png-tile-md">
             <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-wallet.png" alt="Wallet with gold coins" />
           </span>
         </div>
         <div className="balance-sub">
-          Earned {formatTaka(wallet?.total_earned ?? 0)} · Withdrawn {formatTaka(wallet?.total_withdrawn ?? 0)}
+          {publisher
+            ? `Deposits land here · campaigns deduct from here · Worker balance ${formatTaka(wallet?.balance ?? 0)}`
+            : `Earned ${formatTaka(wallet?.total_earned ?? 0)} · Withdrawn ${formatTaka(wallet?.total_withdrawn ?? 0)}`}
         </div>
       </div>
 

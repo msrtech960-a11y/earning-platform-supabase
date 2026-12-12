@@ -212,7 +212,7 @@ function PublisherCampaigns() {
         .eq('publisher_id', user.id)
         .order('created_at', { ascending: false }),
     ])
-    setBalance(Number(wallet?.balance ?? 0))
+    setBalance(Number(wallet?.publisher_balance ?? wallet?.balance ?? 0))
     if (campRes.error) {
       setError(campRes.error.message)
       setLoading(false)

@@ -353,7 +353,7 @@ export function AccountPage() {
         <div className="profile-hero-foot">
           <Badge tone={isAdmin ? 'gold' : 'navy'}>{isAdmin ? '👑 Admin' : '⭐ Member'}</Badge>
           <span className="profile-balance">
-            <Wallet size={15} /> {formatTaka(wallet?.balance ?? 0)}
+            <Wallet size={15} /> {formatTaka(mode === 'publisher' ? (wallet?.publisher_balance ?? 0) : (wallet?.balance ?? 0))}
           </span>
         </div>
       </div>
@@ -394,8 +394,8 @@ export function AccountPage() {
       {/* ---- Earnings stats ---- */}
       <div className="stat-grid mt">
         <StatCard
-          label="💰 Balance"
-          value={formatTaka(wallet?.balance ?? 0)}
+          label={mode === 'publisher' ? '📣 Publisher balance' : '💰 Worker balance'}
+          value={formatTaka(mode === 'publisher' ? (wallet?.publisher_balance ?? 0) : (wallet?.balance ?? 0))}
           icon={<Icon3D icon={Wallet} tone="gold" size="sm" />}
         />
         <StatCard

@@ -136,7 +136,9 @@ export function HomePage() {
 
   if (loading) return <Spinner />
 
-  const balance = Number(wallet?.balance ?? 0)
+  const workerBalance = Number(wallet?.balance ?? 0)
+  const publisherBalance = Number(wallet?.publisher_balance ?? 0)
+  const balance = publisher ? publisherBalance : workerBalance
   const totalEarned = Number(wallet?.total_earned ?? 0)
   const totalWithdrawn = Number(wallet?.total_withdrawn ?? 0)
   const verified = isVerifiedProfile(profile)
@@ -173,7 +175,7 @@ export function HomePage() {
       <div className="balance-card">
         <div className="balance-head">
           <div>
-            <div className="balance-label">💰 Available balance</div>
+            <div className="balance-label">{publisher ? '📣 Publisher balance' : '💰 Worker balance'}</div>
             <div className="balance-value">{formatTaka(balance)}</div>
           </div>
           <span className="png-tile png-tile-md">
@@ -181,7 +183,9 @@ export function HomePage() {
           </span>
         </div>
         <div className="balance-sub">
-          Earned {formatTaka(totalEarned)} · Withdrawn {formatTaka(totalWithdrawn)}
+          {publisher
+            ? `Deposit balance for campaigns · Worker balance ${formatTaka(workerBalance)}`
+            : `Earned ${formatTaka(totalEarned)} · Withdrawn ${formatTaka(totalWithdrawn)}`}
         </div>
       </div>
 
@@ -264,7 +268,7 @@ export function HomePage() {
               <StatCard label="✅ Completions" value={String(pubTaskDone + pubViews)} sub="tasks done + boost views" />
               <StatCard label="👀 Boost views" value={String(pubViews)} />
               <StatCard label="💸 Spent on boosts" value={formatTaka(pubSpent)} />
-              <StatCard label="💰 Balance" value={formatTaka(balance)} />
+              <StatCard label="📣 Publisher balance" value={formatTaka(publisherBalance)} />
             </div>
           </Card>
 
