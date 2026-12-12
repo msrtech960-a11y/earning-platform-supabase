@@ -1234,3 +1234,10 @@ body.has-ad-bottom .bottom-nav {
   border: 2px solid #fff;
   box-shadow: 0 3px 10px rgba(23, 26, 38, 0.3);
 }
+
+/* Scroll smoothness fix (2026-12-12): remove overscroll lock that made
+   scrolling feel stuck sometimes; dvh sizing; stable image boxes. */
+html, body { overscroll-behavior-y: auto; }
+.app-shell { min-height: 100vh; min-height: 100dvh; }
+.png-tile img, .hero-strip img, .account-section-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+img { max-width: 100%; }

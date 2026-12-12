@@ -91,7 +91,11 @@ function senderMatches(maskedSender: string | null | undefined, phone: string | 
   const p = digitsOnly(phone)
   if (!s || !p) return true
   if (s.length < 7 || p.length < 7) return true
-  return s.slice(0, 3) === p.slice(0, 3) && s.slice(-4) === p.slice(-4)
+  if (s.slice(-4) !== p.slice(-4)) return false
+  if (s.slice(0, 3) === p.slice(0, 3)) return true
+  // Sender stored without the leading 0 (e.g. 162***7908 for 0162...7908):
+  // its first-3 then equals digits 2-4 of the full number.
+  return s.slice(0, 3) === p.slice(1, 4)
 }
 
 async function getAutoPayment(sb: SB): Promise<boolean> {
@@ -260,12 +264,17 @@ async function tryVerify(
     const trxId = String(deposit.trx_id)
     const pay = await findPaymentByTrxId(sb, trxId)
     if (pay) {
+      // STRICT NUMBER RULE (William, 2026-12-12): a wrong number must
+      // ALWAYS show 'wrong' — never 'verified' and never
+      // 'already_used', even when the TrxID is real and already spent.
+      // The number check therefore comes BEFORE the used check. Only
+      // the correct number may ever see already_used.
+      const phone = (request?.phone as string | null) ?? (deposit.sender_number as string | null)
+      if (phone && !senderMatches(pay.sender as string | null, phone)) {
+        return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
+      }
       if (pay.used) {
         return { status: 'already_used', deposit_id: depositId, request_id: requestId, message: 'This transaction has already been used.' }
-      }
-      const phone = (request?.phone as string | null) ?? (deposit.sender_number as string | null)
-      if (!senderMatches(pay.sender as string | null, phone)) {
-        return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
       }
       // Found + unused + sender matches: mark the request verified and credit.
       const amount = Number(pay.amount)
@@ -385,6 +394,12 @@ Deno.serve(async (req) => {
     // A deposit for this TrxID already exists.
     const { data: existing } = await sb.from('deposits').select('*').eq('id', depositId).maybeSingle()
     if (existing) {
+      // STRICT NUMBER RULE (William, 2026-12-12): wrong number always
+      // shows 'wrong' — never already_used, never verified. Only the
+      // number that made the payment may see its real status.
+      if (!senderMatches(existing.sender_number as string | null, phone)) {
+        return json({ ok: true, status: 'wrong', message: 'This transaction is wrong.' })
+      }
       if (existing.user_id !== userId) {
         return json({ ok: true, status: 'already_used', message: 'This transaction has already been used.' })
       }
@@ -407,12 +422,16 @@ Deno.serve(async (req) => {
     // confirms the match.
     // (reader_payments first, then the guide's `payments` table.)
     const pay = await findPaymentByTrxId(sb, trxId)
+    // STRICT NUMBER RULE (William, 2026-12-12): number check FIRST.
+    // Wrong number + real TrxID = 'wrong' immediately, no deposit, no
+    // reader request, and never already_used/verified. Only the
+    // correct number proceeds (and only then is the reader asked /
+    // the payment verified).
+    if (pay && !senderMatches(pay.sender as string | null, phone)) {
+      return json({ ok: true, status: 'wrong', message: 'This transaction is wrong.' })
+    }
     if (pay && pay.used) {
       return json({ ok: true, status: 'already_used', message: 'This transaction has already been used.' })
-    }
-    // The payment must be from the user's own number (first-3 + last-4).
-    if (pay && !pay.used && !senderMatches(pay.sender as string | null, phone)) {
-      return json({ ok: true, status: 'wrong', message: 'This transaction is wrong.' })
     }
     const amount = pay && !pay.used ? Number(pay.amount) : 0.01
     // Create the deposit (real amount when matched, else placeholder

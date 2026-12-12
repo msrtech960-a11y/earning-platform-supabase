@@ -68,7 +68,10 @@ function senderMatches(maskedSender: string | null | undefined, phone: string | 
   const p = digitsOnly(phone)
   if (!s || !p) return true
   if (s.length < 7 || p.length < 7) return true
-  return s.slice(0, 3) === p.slice(0, 3) && s.slice(-4) === p.slice(-4)
+  if (s.slice(-4) !== p.slice(-4)) return false
+  if (s.slice(0, 3) === p.slice(0, 3)) return true
+  // Sender stored without the leading 0 (e.g. 162***7908 for 0162...7908).
+  return s.slice(0, 3) === p.slice(1, 4)
 }
 
 async function getAutoPayment(sb: SB): Promise<boolean> {
