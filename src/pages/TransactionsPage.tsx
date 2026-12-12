@@ -8,7 +8,7 @@ import { useAuth } from '../lib/auth'
 import type { TransactionType, WalletTransaction } from '../lib/types'
 import { Card, EmptyState, formatDate, formatTaka, PageHead, Spinner } from '../components/ui'
 
-const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee'])
+const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee', 'verification_fee'])
 
 const FILTERS: { key: 'all' | TransactionType; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -21,6 +21,7 @@ const FILTERS: { key: 'all' | TransactionType; label: string }[] = [
   { key: 'boost_claim', label: 'Boost claim' },
   { key: 'boost_refund', label: 'Boost refund' },
   { key: 'video_post_fee', label: 'Video post fee' },
+  { key: 'verification_fee', label: 'Verification fee' },
 ]
 
 export function TransactionsPage() {

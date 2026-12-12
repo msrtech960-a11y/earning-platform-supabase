@@ -39,6 +39,8 @@ export function AdminSettings() {
   const [referralReward, setReferralReward] = useState('50')
   const [videoPostFee, setVideoPostFee] = useState('10')
   const [autoPayment, setAutoPayment] = useState(false)
+  const [verifyPrice, setVerifyPrice] = useState('100')
+  const [verifyEnabled, setVerifyEnabled] = useState(true)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -57,6 +59,8 @@ export function AdminSettings() {
     setReferralReward(String(settingNum(settings, 'referral_reward', 50)))
     setVideoPostFee(String(settingNum(settings, 'video_post_fee', 10)))
     setAutoPayment(settingBool(settings, 'auto_payment', false))
+    setVerifyPrice(String(settingNum(settings, 'verify_price', 100)))
+    setVerifyEnabled(settingBool(settings, 'verify_enabled', true))
     setLoading(false)
   }
 
@@ -72,6 +76,8 @@ export function AdminSettings() {
       ['referral_reward', Number(referralReward)],
       ['video_post_fee', Number(videoPostFee)],
       ['auto_payment', autoPayment],
+      ['verify_price', Math.max(0, Number(verifyPrice))],
+      ['verify_enabled', verifyEnabled],
     ]
     for (const [key, value] of entries) {
       if (typeof value === 'number' && !Number.isFinite(value)) {
@@ -124,6 +130,15 @@ export function AdminSettings() {
         <label className="checkbox-row">
           <input type="checkbox" checked={autoPayment} onChange={(e) => setAutoPayment(e.target.checked)} />
           Auto payment (auto-credit verified deposits)
+        </label>
+        <h3 className="mt">✅ Paid profile verification (lifetime)</h3>
+        <p className="small muted">Users pay this amount once from their wallet balance to get the verified badge forever. Change the price anytime — it applies immediately. Needs migration 0011 applied in Supabase.</p>
+        <Field label="Verification price (Tk)">
+          <TextInput type="number" min="0" value={verifyPrice} onChange={(e) => setVerifyPrice(e.target.value)} />
+        </Field>
+        <label className="checkbox-row">
+          <input type="checkbox" checked={verifyEnabled} onChange={(e) => setVerifyEnabled(e.target.checked)} />
+          Verification purchase enabled
         </label>
         <div className="mt">
           <Button disabled={saving} onClick={() => void saveSettings()}>

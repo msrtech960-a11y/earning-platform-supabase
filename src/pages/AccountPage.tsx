@@ -30,6 +30,7 @@ import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import { fetchMyNotifications, fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
 import type { AccountMode, Notification, Wallet as WalletData } from '../lib/types'
+import { VerifyCard } from '../components/VerifyCard'
 import {
   Avatar,
   Badge,
@@ -359,6 +360,8 @@ export function AccountPage() {
       </div>
 
       {avatarMsg ? <Notice tone="ok">{avatarMsg}</Notice> : null}
+
+      <VerifyCard />
 
       {appConfig.features.publisherMode ? (
         <>

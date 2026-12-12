@@ -16,7 +16,7 @@ import { Card, EmptyState, formatDate, formatTaka, PageHead, Spinner } from '../
 import { DepositPage } from './DepositPage'
 import { WithdrawPage } from './WithdrawPage'
 
-const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee'])
+const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee', 'verification_fee'])
 
 type WalletTab = 'deposit' | 'withdraw'
 

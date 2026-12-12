@@ -23,6 +23,7 @@ export type TransactionType =
   | 'boost_claim'
   | 'boost_refund'
   | 'video_post_fee'
+  | 'verification_fee'
   | 'referral_commission'
 export type TicketStatus = 'open' | 'in_progress' | 'resolved' | 'closed'
 
