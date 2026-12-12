@@ -19,6 +19,11 @@ const config: CapacitorConfig = {
   server: {
     url: 'https://earning-platform-supabase.pages.dev/',
     cleartext: false,
+    // No internet: show the bundled offline page instead of the
+    // browser error screen (which would expose the website link).
+    // The offline page asks the user to connect and retries; it
+    // also auto-opens the app when connectivity returns.
+    errorPath: 'offline.html',
   },
   plugins: {
     // Keyboard must not resize/push the layout (bottom nav stays at
