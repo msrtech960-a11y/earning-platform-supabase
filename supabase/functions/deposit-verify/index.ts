@@ -311,7 +311,7 @@ async function tryVerify(
         && digitsOnly(enteredPhone).length >= 7
       if (!senderComparable) {
         const createdMs = request.created_at ? Date.parse(String(request.created_at)) : NaN
-        const recent = !Number.isFinite(createdMs) || (Date.now() - createdMs) < 2 * 60 * 1000
+        const recent = !Number.isFinite(createdMs) || (Date.now() - createdMs) < 15 * 1000
         if (recent) return { status: 'pending', deposit_id: depositId, request_id: requestId }
         return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
       }
@@ -361,11 +361,12 @@ async function tryVerify(
       return await creditThenApprove(sb, depId, requestId, trxId, amount, maskSender(sender))
     }
     if (request.status === 'not_found' || request.status === 'not_matched') {
-      // NOT terminal yet: the payment SMS may land seconds after the
-      // reader answered. Check the payment tables before saying wrong.
+      // Reader already answered not verified: show 'wrong' fast. Only a
+      // brief 15s grace for an SMS landing right after the answer;
+      // after that, wrong immediately — never spin for minutes.
       const trxId = String(request.trx_id ?? deposit?.trx_id ?? '').toUpperCase() || null
       const createdMs = request.created_at ? Date.parse(String(request.created_at)) : NaN
-      const recent = !Number.isFinite(createdMs) || (Date.now() - createdMs) < 2 * 60 * 1000
+      const recent = !Number.isFinite(createdMs) || (Date.now() - createdMs) < 15 * 1000
       if (trxId) {
         // Auto: look the TrxID up directly.
         const pay = await findPaymentByTrxId(sb, trxId)
