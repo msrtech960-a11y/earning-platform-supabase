@@ -1245,3 +1245,21 @@ html, body { overscroll-behavior-y: auto; }
 img { max-width: 100%; }
 /* App-like after login (2026-12-12): no pinch zoom / double-tap zoom. */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+
+/* Scroll-to-end permanent fix (2026-12-12): last item (e.g. Logout)
+   must ALWAYS be reachable by scrolling, no refresh needed.
+   - svh (stable) instead of dvh (changes as the URL bar hides/shows,
+     which made the scroll range stale until refresh)
+   - generous bottom clearance above the fixed nav
+   - no scroll anchoring jumps when async content/images load
+   - page-enter animation is opacity-only (transform created a
+     containing block that disturbed fixed/scroll geometry) */
+html, body { overflow-y: auto; overflow-anchor: none; }
+.app-shell { min-height: 100vh; min-height: 100svh; }
+.page-main { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .page-main { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+}
+.page { animation: pageInFade 220ms ease-out; }
+@keyframes pageInFade { from { opacity: 0; } to { opacity: 1; } }
+.hero-strip img { height: 72px; width: auto; }
