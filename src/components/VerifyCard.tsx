@@ -51,14 +51,21 @@ export function VerifyBadgeButton() {
     const { data, error: err } = await supabase.rpc('buy_verification')
     setBusy(false)
     if (err) {
-      setError('Verification is not available yet. Please try again later.')
+      console.error('buy_verification failed:', err)
+      setError(`Verification failed: ${err.message || 'server error'}. No money was taken — please try again.`)
       return
     }
-    const r = (data ?? {}) as { ok?: boolean; reason?: string; price?: number; balance?: number }
-    if (r.ok) {
+    const r = (data ?? {}) as { ok?: boolean; verified?: boolean; reason?: string; price?: number; balance?: number }
+    if (r.ok && r.verified !== false) {
+      // Instant badge, no reload: local state first, then refresh
+      // profile + balance from server.
       setDone(true)
       if (typeof r.balance === 'number') setBalance(r.balance)
       await refreshProfile()
+      if (user) {
+        const w = await fetchWallet(user.id)
+        if (w) setBalance(Number(w.balance ?? 0))
+      }
       return
     }
     if (r.reason === 'insufficient_balance') {
