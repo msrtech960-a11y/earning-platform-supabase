@@ -1471,3 +1471,31 @@ html, body { overflow-y: auto; overflow-anchor: none; }
   .mode-confetti { display: none; }
   .mode-option, .mode-popup-option { transition: none; }
 }
+
+/* Account type row (2026-12-12): single row, click opens the
+   Worker/Publisher popup with the two buttons. */
+.account-type-row {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  background: linear-gradient(145deg, #ffffff, #fdf6dd);
+  border: 1.5px solid rgba(245, 197, 66, 0.55);
+  border-radius: 18px; padding: 14px 16px; cursor: pointer;
+  text-align: left; color: var(--text);
+  box-shadow: 0 8px 20px rgba(29, 43, 83, 0.12);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.account-type-row:active { transform: scale(0.985); }
+.account-type-icon {
+  flex: 0 0 auto; width: 54px; height: 54px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #2a3a75, #1d2b53);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), 0 8px 16px rgba(29,43,83,0.3);
+}
+.account-type-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.account-type-label { font-weight: 800; font-size: 16px; color: var(--navy); }
+.account-type-value { font-size: 13px; color: var(--muted); }
+.account-type-change {
+  flex: 0 0 auto; font-weight: 800; font-size: 14px; color: #8a6400;
+  background: linear-gradient(145deg, #ffd968, #f5c542);
+  padding: 8px 14px; border-radius: 999px;
+  box-shadow: 0 6px 14px rgba(245, 197, 66, 0.45);
+}

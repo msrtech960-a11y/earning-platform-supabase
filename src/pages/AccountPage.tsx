@@ -349,37 +349,28 @@ export function AccountPage() {
 
       {avatarMsg ? <Notice tone="ok">{avatarMsg}</Notice> : null}
 
-      {/* ---- Worker / Publisher mode switch ---- */}
+      {/* ---- Account type (Worker / Publisher) ---- */}
       <Card className="mt">
-        <h3>🔀 Account mode</h3>
-        <p className="small muted">
-          Worker earns Taka from tasks &amp; videos and withdraws it. Publisher deposits Taka
-          and boosts links &amp; videos. Switch any time — your balance stays the same.
-        </p>
-        <div className="mode-switch" role="group" aria-label="Account mode">
-          {(['worker', 'publisher'] as AccountMode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              className={`mode-option mode-option-${m}${mode === m ? ' active' : ''}`}
-              onClick={openModePopup}
-              aria-pressed={mode === m}
-              aria-haspopup="dialog"
-            >
-              {mode === m ? (
-                <span className="mode-option-check" aria-hidden="true">✓</span>
-              ) : null}
-              <span className="mode-option-icon" aria-hidden="true">
-                <span className="mode-option-emoji">{MODE_META[m].emoji}</span>
-              </span>
-              <span className="mode-option-title">{MODE_META[m].title}</span>
-              <span className="mode-option-sub">{MODE_META[m].sub}</span>
-              <span className="mode-option-state">
-                {mode === m ? '● Active now' : 'Tap to switch'}
-              </span>
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          className="account-type-row"
+          onClick={openModePopup}
+          aria-haspopup="dialog"
+          aria-label={`Account type: ${MODE_META[mode].title}. Tap to change.`}
+        >
+          <span className="account-type-icon" aria-hidden="true">
+            <span className="mode-option-emoji">{MODE_META[mode].emoji}</span>
+          </span>
+          <span className="account-type-text">
+            <span className="account-type-label">🔀 Account type</span>
+            <span className="account-type-value">
+              {MODE_META[mode].title} · {MODE_META[mode].sub}
+            </span>
+          </span>
+          <span className="account-type-change">
+            Change <span aria-hidden="true">›</span>
+          </span>
+        </button>
         {modeMsg ? <Notice tone="ok">{modeMsg}</Notice> : null}
       </Card>
 
