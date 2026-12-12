@@ -8,7 +8,7 @@ import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Clock, TrendingUp } fro
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchMyNotifications, fetchWallet } from '../lib/data'
-import type { Notification, Wallet, WalletTransaction } from '../lib/types'
+import type { Boost, Notification, Task, UserVideo, Wallet, WalletTransaction } from '../lib/types'
 import {
   Avatar,
   Button,
@@ -22,19 +22,28 @@ import {
   memberLevel,
   Spinner,
   StatCard,
+  statusBadge,
   VerifiedBadge,
 } from '../components/ui'
 
 const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee'])
 
 export function HomePage() {
-  const { user, profile } = useAuth()
+  const { user, profile, mode } = useAuth()
+  const publisher = mode === 'publisher'
   const [wallet, setWallet] = useState<Wallet | null>(null)
   const [txns, setTxns] = useState<WalletTransaction[]>([])
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [tasksDone, setTasksDone] = useState(0)
   const [pendingWithdrawals, setPendingWithdrawals] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [pub, setPub] = useState<{
+    deposited: number
+    tasks: Task[]
+    boosts: Boost[]
+    videos: UserVideo[]
+    taskDone: Record<string, number>
+  } | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -74,6 +83,46 @@ export function HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, profile?.id])
 
+  useEffect(() => {
+    if (!user || !publisher) return
+    let cancelled = false
+    ;(async () => {
+      const [depRes, taskRes, boostRes, vidRes] = await Promise.all([
+        supabase.from('deposits').select('amount').eq('user_id', user.id).eq('status', 'approved'),
+        supabase.from('tasks').select('*').eq('created_by', user.id).order('created_at', { ascending: false }),
+        supabase.from('boosts').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+        supabase.from('user_videos').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+      ])
+      if (cancelled) return
+      const tasks = (taskRes.data ?? []) as Task[]
+      const taskDone: Record<string, number> = {}
+      if (tasks.length > 0) {
+        const { data: subRows } = await supabase
+          .from('task_submissions')
+          .select('task_id, status')
+          .in('task_id', tasks.map((t) => t.id))
+          .eq('status', 'approved')
+        for (const r of (subRows ?? []) as { task_id: string }[]) {
+          taskDone[r.task_id] = (taskDone[r.task_id] ?? 0) + 1
+        }
+      }
+      if (cancelled) return
+      setPub({
+        deposited: ((depRes.data ?? []) as { amount: number }[]).reduce(
+          (sum, d) => sum + Number(d.amount ?? 0),
+          0,
+        ),
+        tasks,
+        boosts: (boostRes.data ?? []) as Boost[],
+        videos: (vidRes.data ?? []) as UserVideo[],
+        taskDone,
+      })
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user?.id, publisher])
+
   const markRead = async (n: Notification) => {
     if (n.read) return
     setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)))
@@ -89,6 +138,10 @@ export function HomePage() {
   const avatarImage =
     profile?.avatar_url ?? (user?.user_metadata?.avatar_url as string | undefined) ?? null
   const level = memberLevel(totalEarned)
+  const pubViews = (pub?.boosts ?? []).reduce((n, b) => n + Number(b.completed_views ?? 0), 0)
+  const pubSpent = (pub?.boosts ?? []).reduce((n, b) => n + Number(b.spent ?? 0), 0)
+  const pubTaskDone = Object.values(pub?.taskDone ?? {}).reduce((n, c) => n + c, 0)
+  const pubPublished = (pub?.tasks.length ?? 0) + (pub?.boosts.length ?? 0) + (pub?.videos.length ?? 0)
 
   return (
     <div className="page">
@@ -149,14 +202,85 @@ export function HomePage() {
         </div>
       </Card>
 
+      {publisher ? (
+        <>
+          <div className="quick-actions mt">
+            <Link to="/deposit">
+              <Button tone="gold" block>
+                <ArrowDownToLine size={18} /> Deposit for boosting
+              </Button>
+            </Link>
+            <Link to="/create-task">
+              <Button tone="navy" block>
+                + Create task / boost
+              </Button>
+            </Link>
+          </div>
+
+          <Card className="mt">
+            <h3>📊 Publisher analytics</h3>
+            <div className="stat-grid">
+              <StatCard label="💳 Total deposited" value={formatTaka(pub?.deposited ?? 0)} />
+              <StatCard label="📢 Published" value={String(pubPublished)} sub="tasks + boosts + videos" />
+              <StatCard label="✅ Completions" value={String(pubTaskDone + pubViews)} sub="tasks done + boost views" />
+              <StatCard label="👀 Boost views" value={String(pubViews)} />
+              <StatCard label="💸 Spent on boosts" value={formatTaka(pubSpent)} />
+              <StatCard label="💰 Balance" value={formatTaka(balance)} />
+            </div>
+          </Card>
+
+          <Card className="mt">
+            <h3>🚀 My published items</h3>
+            {pubPublished === 0 ? (
+              <EmptyState
+                title="📭 Nothing published yet"
+                body="Create a task, boost a link, or post a video — its results will show here."
+              />
+            ) : (
+              <>
+                {(pub?.boosts ?? []).map((b) => (
+                  <div key={`boost-${b.id}`} className="list-row">
+                    <div className="list-row-main">
+                      <div className="list-row-title">🚀 {b.title}</div>
+                      <div className="list-row-sub">
+                        Boost · 👀 {Number(b.completed_views)}/{Number(b.total_views)} views · 💸 spent{' '}
+                        {formatTaka(b.spent)}
+                      </div>
+                    </div>
+                    {statusBadge(b.status)}
+                  </div>
+                ))}
+                {(pub?.tasks ?? []).map((t) => (
+                  <div key={`task-${t.id}`} className="list-row">
+                    <div className="list-row-main">
+                      <div className="list-row-title">🎯 {t.title}</div>
+                      <div className="list-row-sub">
+                        Task · ✅ {pub?.taskDone[t.id] ?? 0} completed · {formatTaka(t.reward)} each
+                      </div>
+                    </div>
+                    {statusBadge(t.status)}
+                  </div>
+                ))}
+                {(pub?.videos ?? []).map((v) => (
+                  <div key={`video-${v.id}`} className="list-row">
+                    <div className="list-row-main">
+                      <div className="list-row-title">🎬 {v.title}</div>
+                      <div className="list-row-sub">
+                        Video · fee {formatTaka(v.fee)} · {formatDate(v.created_at)}
+                      </div>
+                    </div>
+                    {statusBadge(v.status)}
+                  </div>
+                ))}
+              </>
+            )}
+          </Card>
+        </>
+      ) : (
+        <>
       <div className="quick-actions mt">
-        <Link to="/deposit">
-          <Button tone="gold" block>
-            <ArrowDownToLine size={18} /> Deposit
-          </Button>
-        </Link>
         <Link to="/withdraw">
-          <Button tone="navy" block>
+          <Button tone="gold" block>
             <ArrowUpFromLine size={18} /> Withdraw
           </Button>
         </Link>
@@ -219,7 +343,8 @@ export function HomePage() {
           ))
         )}
       </Card>
-
+        </>
+      )}
     </div>
   )
 }

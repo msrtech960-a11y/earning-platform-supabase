@@ -14,7 +14,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import type { Profile } from './types'
+import type { AccountMode, Profile } from './types'
 
 export interface AuthState {
   user: User | null
@@ -29,6 +29,10 @@ export interface AuthState {
   recoveryMode: boolean
   setNewPassword: (password: string) => Promise<{ error: string | null }>
   refreshProfile: () => Promise<void>
+  /** Worker (earn/withdraw) or Publisher (deposit/boost). Default worker. */
+  mode: AccountMode
+  /** Switch mode instantly; persists to profiles + auth metadata. */
+  setMode: (mode: AccountMode) => Promise<void>
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -84,6 +88,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
   const [recoveryMode, setRecoveryMode] = useState(false)
+  // Instant mode switch: local override wins until profile reloads.
+  const [modeOverride, setModeOverride] = useState<{ userId: string; mode: AccountMode } | null>(null)
+
+  const profileMode = profile?.account_mode
+  const metaMode = user?.user_metadata?.account_mode as string | undefined
+  const mode: AccountMode =
+    modeOverride && user && modeOverride.userId === user.id
+      ? modeOverride.mode
+      : profileMode === 'publisher' || profileMode === 'worker'
+        ? profileMode
+        : metaMode === 'publisher'
+          ? 'publisher'
+          : 'worker'
+
+  const setMode = async (next: AccountMode) => {
+    if (!user) return
+    setModeOverride({ userId: user.id, mode: next })
+    setProfile((p) => (p ? { ...p, account_mode: next } : p))
+    // Persist both places; ignore errors (column may not exist yet —
+    // the auth metadata mirror still carries the choice).
+    await supabase.from('profiles').update({ account_mode: next }).eq('id', user.id)
+    await supabase.auth.updateUser({ data: { account_mode: next } })
+  }
 
   const refreshProfile = async () => {
     const {
@@ -182,6 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null)
     setIsAdmin(false)
     setRecoveryMode(false)
+    setModeOverride(null)
   }
 
   const resetPassword = async (email: string) => {
@@ -203,7 +231,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, isAdmin, loading, signUp, signIn, signOut, resetPassword, recoveryMode, setNewPassword, refreshProfile }}
+      value={{ user, profile, isAdmin, loading, signUp, signIn, signOut, resetPassword, recoveryMode, setNewPassword, refreshProfile, mode, setMode }}
     >
       {children}
     </AuthContext.Provider>

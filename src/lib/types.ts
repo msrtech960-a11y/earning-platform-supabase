@@ -4,6 +4,8 @@
 // ---------------------------------------------------------------------------
 
 export type Role = 'user' | 'moderator' | 'admin' | 'super_admin'
+/** Worker = earn & withdraw. Publisher = deposit & boost. */
+export type AccountMode = 'worker' | 'publisher'
 export type UserStatus = 'active' | 'suspended' | 'pending' | 'banned'
 export type TaskStatus = 'draft' | 'active' | 'paused' | 'completed'
 export type SubmissionStatus = 'pending' | 'approved' | 'rejected'
@@ -34,6 +36,8 @@ export interface Profile {
   avatar_emoji?: string | null
   /** Admin-granted verified badge (migration 0007; may be absent). */
   is_verified?: boolean
+  /** Worker/Publisher mode (migration 0008; may be absent → 'worker'). */
+  account_mode?: AccountMode | string | null
   bio: string | null
   country: string | null
   role: Role

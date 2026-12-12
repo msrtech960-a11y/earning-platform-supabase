@@ -33,7 +33,8 @@ const TASK_LABELS: Record<string, string> = Object.fromEntries(
 )
 
 export function TasksPage() {
-  const { user } = useAuth()
+  const { user, mode } = useAuth()
+  const publisher = mode === 'publisher'
   const [tab, setTab] = useState<Tab>('all')
   const [tasks, setTasks] = useState<Task[]>([])
   const [boosts, setBoosts] = useState<Boost[]>([])
@@ -47,6 +48,7 @@ export function TasksPage() {
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
   const [busyId, setBusyId] = useState('')
+  const [taskSubs, setTaskSubs] = useState<Record<string, { total: number; approved: number }>>({})
 
   const load = async () => {
     if (!user) return
@@ -60,7 +62,22 @@ export function TasksPage() {
     ])
     setTasks((tRes.data ?? []) as Task[])
     setBoosts((bRes.data ?? []) as Boost[])
-    setMyTasks((mtRes.data ?? []) as Task[])
+    const mine = (mtRes.data ?? []) as Task[]
+    setMyTasks(mine)
+    if (mine.length > 0) {
+      const { data: subRows } = await supabase
+        .from('task_submissions')
+        .select('task_id, status')
+        .in('task_id', mine.map((t) => t.id))
+      const counts: Record<string, { total: number; approved: number }> = {}
+      for (const r of (subRows ?? []) as { task_id: string; status: string }[]) {
+        const c = counts[r.task_id] ?? { total: 0, approved: 0 }
+        c.total += 1
+        if (r.status === 'approved') c.approved += 1
+        counts[r.task_id] = c
+      }
+      setTaskSubs(counts)
+    }
     setMyBoosts((mbRes.data ?? []) as Boost[])
     const subs = (sRes.data ?? []) as TaskSubmission[]
     setMySubs(subs)
@@ -178,26 +195,29 @@ export function TasksPage() {
 
   return (
     <div className="page">
-      <PageHead title="Tasks & boosts" sub="Complete tasks, watch boosted links, earn Taka." />
+      <PageHead title="Tasks & boosts" sub={publisher ? 'Create tasks, boost links, see completions.' : 'Complete tasks, watch boosted links, earn Taka.'} />
 
       <div className="hero-strip">
         <span className="png-tile png-tile-md">
           <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-trophy.png" alt="Gold trophy" />
         </span>
         <div className="hero-strip-info">
-          <h2>🎯 Earn Taka with tasks</h2>
-          <p>Complete tasks and watch boosted links — rewards go straight to your wallet 🏆</p>
+          <h2>{publisher ? '📢 Publish & boost' : '🎯 Earn Taka with tasks'}</h2>
+          <p>{publisher ? 'Workers complete your tasks and watch your links 🚀' : 'Complete tasks and watch boosted links — rewards go straight to your wallet 🏆'}</p>
         </div>
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
 
-      <Link to="/create-task">
-        <Button tone="gold" block>
-          + Create a task or boost a link
-        </Button>
-      </Link>
+      {publisher ? (
+        <Link to="/create-task">
+          <Button tone="gold" block>
+            + Create a task or boost a link
+          </Button>
+        </Link>
+      ) : null}
 
+      {!publisher ? (
       <div className="tabs mt">
         {tabs.map((t) => (
           <button
@@ -211,7 +231,10 @@ export function TasksPage() {
         ))}
       </div>
 
-      {tab === 'submissions' ? (
+      ) : null}
+
+      {!publisher ? (
+        tab === 'submissions' ? (
         <Card>
           <h3>📬 My submissions</h3>
           {mySubs.length === 0 ? (
@@ -309,8 +332,10 @@ export function TasksPage() {
             </Card>
           ),
         )
-      )}
+        )
+      ) : null}
 
+      {publisher ? (
       <Card className="mt">
         <h3>📋 My tasks</h3>
         {myTasks.length === 0 ? (
@@ -321,7 +346,10 @@ export function TasksPage() {
               <div className="list-row-main">
                 <div className="list-row-title">{t.title}</div>
                 <div className="list-row-sub">
-                  {formatTaka(t.reward)} · {formatDate(t.created_at)}
+                  {formatTaka(t.reward)} per completion · {formatDate(t.created_at)}
+                </div>
+                <div className="list-row-sub">
+                  ✅ {taskSubs[t.id]?.approved ?? 0} completed · 📬 {taskSubs[t.id]?.total ?? 0} submissions
                 </div>
               </div>
               {statusBadge(t.status)}
@@ -345,7 +373,9 @@ export function TasksPage() {
           ))
         )}
       </Card>
+      ) : null}
 
+      {publisher ? (
       <Card className="mt">
         <h3>🚀 My boosts</h3>
         {myBoosts.length === 0 ? (
@@ -357,7 +387,10 @@ export function TasksPage() {
                 <div className="list-row-title">{b.title}</div>
                 <div className="list-row-sub">
                   {b.platform} · {formatTaka(b.reward_per_view)}/view · {Number(b.completed_views)}/
-                  {Number(b.total_views)} views · {formatDate(b.created_at)}
+                  {Number(b.total_views)} views · {Math.max(0, Number(b.total_views) - Number(b.completed_views))} left
+                </div>
+                <div className="list-row-sub">
+                  💸 Spent {formatTaka(b.spent)} of {formatTaka(b.total_cost)} · {formatDate(b.created_at)}
                 </div>
               </div>
               {statusBadge(b.status)}
@@ -375,8 +408,9 @@ export function TasksPage() {
           ))
         )}
       </Card>
+      ) : null}
 
-      {tab !== 'submissions' ? (
+      {!publisher && tab !== 'submissions' ? (
         <Card className="mt">
           <h3>📬 My submissions</h3>
           {mySubs.length === 0 ? (

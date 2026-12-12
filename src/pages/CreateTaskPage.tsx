@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { Button, Card, Field, Notice, PageHead, SelectInput, TextArea, TextInput, formatTaka } from '../components/ui'
@@ -63,7 +63,7 @@ function platformForType(type: string): string {
 }
 
 export function CreateTaskPage() {
-  const { user } = useAuth()
+  const { user, mode } = useAuth()
   const navigate = useNavigate()
   const [tab, setTab] = useState<'task' | 'boost'>('task')
   const [title, setTitle] = useState('')
@@ -199,6 +199,28 @@ export function CreateTaskPage() {
     Number(rewardPerView) > 0 && Number(totalViews) > 0
       ? Number(rewardPerView) * Math.floor(Number(totalViews))
       : 0
+
+  if (mode !== 'publisher') {
+    return (
+      <div className="page">
+        <PageHead title="Create a task or boost a link" />
+        <Card>
+          <Notice tone="warn">
+            📢 Switch to Publisher mode in Account to create tasks and boost links.
+          </Notice>
+          <p className="small muted">
+            You are in 👷 Worker mode now — workers complete tasks and watch videos to earn.
+            Publishers deposit Taka and pay workers to complete their tasks.
+          </p>
+          <Link to="/account">
+            <Button tone="gold" block>
+              Go to Account → switch to Publisher
+            </Button>
+          </Link>
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="page">

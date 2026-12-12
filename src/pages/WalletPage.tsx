@@ -12,7 +12,7 @@ import { Button, Card, EmptyState, formatDate, formatTaka, PageHead, Spinner } f
 const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee'])
 
 export function WalletPage() {
-  const { user } = useAuth()
+  const { user, mode } = useAuth()
   const [wallet, setWallet] = useState<Wallet | null>(null)
   const [txns, setTxns] = useState<WalletTransaction[]>([])
   const [loading, setLoading] = useState(true)
@@ -52,7 +52,7 @@ export function WalletPage() {
         </span>
         <div className="hero-strip-info">
           <h2>👛 Your wallet</h2>
-          <p>Your Taka, safe and ready to withdraw 💸</p>
+          <p>{mode === 'publisher' ? 'Deposit Taka to boost your links & videos 🚀' : 'Your Taka, safe and ready to withdraw 💸'}</p>
         </div>
       </div>
 
@@ -71,17 +71,20 @@ export function WalletPage() {
         </div>
       </div>
 
-      <div className="quick-actions mt">
-        <Link to="/deposit">
-          <Button tone="gold" block>
-            Deposit
-          </Button>
-        </Link>
-        <Link to="/withdraw">
-          <Button tone="navy" block>
-            Withdraw
-          </Button>
-        </Link>
+      <div className="quick-actions mt quick-actions-single">
+        {mode === 'publisher' ? (
+          <Link to="/deposit">
+            <Button tone="gold" block>
+              Deposit
+            </Button>
+          </Link>
+        ) : (
+          <Link to="/withdraw">
+            <Button tone="navy" block>
+              Withdraw
+            </Button>
+          </Link>
+        )}
       </div>
 
       <Card>

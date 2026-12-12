@@ -1263,3 +1263,37 @@ html, body { overflow-y: auto; overflow-anchor: none; }
 .page { animation: pageInFade 220ms ease-out; }
 @keyframes pageInFade { from { opacity: 0; } to { opacity: 1; } }
 .hero-strip img { height: 72px; width: auto; }
+
+/* Worker / Publisher mode switch (2026-12-12) */
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.mode-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 16px 10px;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  text-align: center;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+.mode-option:active { transform: scale(0.98); }
+.mode-option.active {
+  border-color: var(--gold-dark);
+  background: linear-gradient(160deg, var(--gold-soft), #fff);
+  box-shadow: 0 8px 20px rgba(217, 169, 31, 0.25);
+}
+.mode-option-emoji { font-size: 30px; line-height: 1.1; }
+.mode-option-title { font-weight: 800; font-size: 16px; color: var(--navy); }
+.mode-option.active .mode-option-title { color: var(--navy-dark); }
+.mode-option-sub { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.quick-actions-single { grid-template-columns: 1fr; }

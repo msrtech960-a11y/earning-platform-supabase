@@ -65,7 +65,7 @@ const AVATAR_CATEGORIES: { title: string; label: string; pictures: string[] }[] 
 ]
 
 export function AccountPage() {
-  const { user, profile, isAdmin, signOut } = useAuth()
+  const { user, profile, isAdmin, signOut, mode, setMode } = useAuth()
   const navigate = useNavigate()
   const [wallet, setWallet] = useState<WalletData | null>(null)
   const [notifications, setNotifications] = useState<Notification[]>([])
@@ -89,6 +89,17 @@ export function AccountPage() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [avatarMsg, setAvatarMsg] = useState('')
   const [savingAvatar, setSavingAvatar] = useState(false)
+  const [modeMsg, setModeMsg] = useState('')
+
+  const switchMode = async (next: 'worker' | 'publisher') => {
+    if (next === mode) return
+    await setMode(next)
+    setModeMsg(
+      next === 'publisher'
+        ? '📢 Publisher mode on — deposit money and boost your links & videos.'
+        : '👷 Worker mode on — complete tasks & watch videos to earn.',
+    )
+  }
 
   useEffect(() => {
     if (!user) return
@@ -269,6 +280,38 @@ export function AccountPage() {
       </div>
 
       {avatarMsg ? <Notice tone="ok">{avatarMsg}</Notice> : null}
+
+      {/* ---- Worker / Publisher mode switch ---- */}
+      <Card className="mt">
+        <h3>🔀 Account mode</h3>
+        <p className="small muted">
+          Worker earns Taka from tasks &amp; videos and withdraws it. Publisher deposits Taka
+          and boosts links &amp; videos. Switch any time — your balance stays the same.
+        </p>
+        <div className="mode-switch" role="group" aria-label="Account mode">
+          <button
+            type="button"
+            className={`mode-option${mode === 'worker' ? ' active' : ''}`}
+            onClick={() => void switchMode('worker')}
+            aria-pressed={mode === 'worker'}
+          >
+            <span className="mode-option-emoji" aria-hidden="true">👷</span>
+            <span className="mode-option-title">Worker</span>
+            <span className="mode-option-sub">Earn by tasks &amp; videos · Withdraw</span>
+          </button>
+          <button
+            type="button"
+            className={`mode-option${mode === 'publisher' ? ' active' : ''}`}
+            onClick={() => void switchMode('publisher')}
+            aria-pressed={mode === 'publisher'}
+          >
+            <span className="mode-option-emoji" aria-hidden="true">📢</span>
+            <span className="mode-option-title">Publisher</span>
+            <span className="mode-option-sub">Boost your links &amp; videos · Deposit</span>
+          </button>
+        </div>
+        {modeMsg ? <Notice tone="ok">{modeMsg}</Notice> : null}
+      </Card>
 
       {/* ---- Earnings stats ---- */}
       <div className="stat-grid mt">

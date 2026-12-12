@@ -32,7 +32,8 @@ function fmtDuration(seconds: number): string {
 }
 
 export function VideosPage() {
-  const { user } = useAuth()
+  const { user, mode } = useAuth()
+  const publisher = mode === 'publisher'
   const [videos, setVideos] = useState<AdminVideo[]>([])
   const [progress, setProgress] = useState<Record<string, { completed: boolean; claimed: boolean }>>({})
   const [myVideos, setMyVideos] = useState<UserVideo[]>([])
@@ -150,25 +151,27 @@ export function VideosPage() {
 
   return (
     <div className="page">
-      <PageHead title="Videos" sub="Watch videos, earn Taka. Post your own video too." />
+      <PageHead title="Videos" sub={publisher ? 'Post your videos and see how they are running.' : 'Watch videos and earn Taka.'} />
 
       <div className="hero-strip">
         <span className="png-tile png-tile-md">
           <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-play.png" alt="Play button with gold coins" />
         </span>
         <div className="hero-strip-info">
-          <h2>▶️ Watch &amp; earn</h2>
-          <p>Watch videos and earn real Taka 🍿 Post your own video too 🎬</p>
+          <h2>{publisher ? '📢 My videos' : '▶️ Watch & earn'}</h2>
+          <p>{publisher ? 'Post a video — workers watch it here 🎬' : 'Watch videos and earn real Taka 🍿'}</p>
         </div>
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
 
+      {publisher ? (
       <Button tone="gold" block onClick={() => setShowForm((v) => !v)}>
         {showForm ? 'Close form' : '+ Post a video'}
       </Button>
+      ) : null}
 
-      {showForm ? (
+      {publisher && showForm ? (
         <Card className="mt">
           <h3>📤 Post a video</h3>
           <p className="muted small">
@@ -200,6 +203,7 @@ export function VideosPage() {
         </Card>
       ) : null}
 
+      {!publisher ? (
       <Card className="mt">
         <h3>🎬 Watch &amp; earn</h3>
         {videos.length === 0 ? (
@@ -253,7 +257,9 @@ export function VideosPage() {
           money service after admin review — it is not paid instantly.
         </p>
       </Card>
+      ) : null}
 
+      {publisher ? (
       <Card className="mt">
         <h3>📹 My posted videos</h3>
         {myVideos.length === 0 ? (
@@ -265,6 +271,11 @@ export function VideosPage() {
                 <div className="list-row-title">{v.title}</div>
                 <div className="list-row-sub">
                   Fee {formatTaka(v.fee)} · {formatDate(v.created_at)}
+                  {v.status === 'active'
+                    ? ' · Live for workers 🌍'
+                    : v.status === 'pending'
+                      ? ' · Waiting for admin approval ⏳'
+                      : ' · Not approved'}
                 </div>
               </div>
               {statusBadge(v.status)}
@@ -282,7 +293,9 @@ export function VideosPage() {
           ))
         )}
       </Card>
+      ) : null}
 
+      {!publisher ? (
       <Card className="mt">
         <h3>🌍 Community videos</h3>
         {community.length === 0 ? (
@@ -309,6 +322,7 @@ export function VideosPage() {
         )}
         <p className="small muted mt">Community videos carry no reward — they are for watching only.</p>
       </Card>
+      ) : null}
     </div>
   )
 }
