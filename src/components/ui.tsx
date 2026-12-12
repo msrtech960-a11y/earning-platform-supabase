@@ -36,7 +36,15 @@ export function Icon3D({
 export function formatTaka(n: number | string | null | undefined): string {
   const v = typeof n === 'string' ? Number(n) : (n ?? 0)
   const num = Number.isFinite(v) ? v : 0
-  return `${num.toLocaleString('en-US', { maximumFractionDigits: 2 })} Tk`
+  // Round to paisa (2 decimals) first so float artifacts never show
+  // (0.30000004 -> 0.30). Whole Taka trims decimals (5 Tk), small
+  // amounts keep both decimals (0.10 Tk, 1.50 Tk).
+  const rounded = Math.round(num * 100) / 100
+  const digits = Number.isInteger(rounded) ? 0 : 2
+  return `${rounded.toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: 2,
+  })} Tk`
 }
 
 export function formatDate(iso: string | null | undefined): string {

@@ -30,7 +30,6 @@ import type {
   VideoCampaignSubmission,
 } from '../lib/types'
 import {
-  Badge,
   Button,
   Card,
   EmptyState,
@@ -71,6 +70,55 @@ function actionMeta(type: string) {
 
 function platformEmoji(name: string) {
   return CAMPAIGN_PLATFORMS.find((p) => p.name === name)?.emoji ?? '✨'
+}
+
+const PLATFORM_SLUGS: Record<string, string> = {
+  YouTube: 'youtube',
+  Facebook: 'facebook',
+  TikTok: 'tiktok',
+  Instagram: 'instagram',
+  'X (Twitter)': 'x',
+  Telegram: 'telegram',
+  WhatsApp: 'whatsapp',
+  Snapchat: 'snapchat',
+  LinkedIn: 'linkedin',
+  Pinterest: 'pinterest',
+  Website: 'website',
+  Other: 'other',
+}
+
+export function platformSlug(name: string): string {
+  return PLATFORM_SLUGS[name] ?? 'other'
+}
+
+const PLATFORM_IMG_BASE =
+  'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/platforms'
+
+/** Platform PNG logo with emoji fallback if the image fails to load. */
+export function PlatformIcon({
+  platform,
+  size = 'md',
+}: {
+  platform: string
+  size?: 'sm' | 'md' | 'lg'
+}) {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      <span className={`platform-icon platform-icon-${size} platform-icon-fallback`} aria-hidden="true">
+        {platformEmoji(platform)}
+      </span>
+    )
+  }
+  return (
+    <img
+      className={`platform-icon platform-icon-${size}`}
+      src={`${PLATFORM_IMG_BASE}/${platformSlug(platform)}.png`}
+      alt={platform}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  )
 }
 
 interface RpcResult {
@@ -145,7 +193,7 @@ function PublisherCampaigns() {
   const [totalLoading, setTotalLoading] = useState(false)
   const previewSeq = useRef(0)
 
-  const rewardNum = Number(reward) || 0
+  const rewardNum = Math.round((Number(reward) || 0) * 100) / 100
   const quantityNum = Math.floor(Number(quantity) || 0)
   const selectedActions = useMemo(
     () => CAMPAIGN_ACTIONS.filter((a) => selected[a.type]).map((a) => a.type),
@@ -352,7 +400,7 @@ function PublisherCampaigns() {
                 className={`chip vc-platform-chip${platform === p.name ? ' chip-active' : ''}`}
                 onClick={() => setPlatform(p.name)}
               >
-                {p.emoji} {p.name}
+                <PlatformIcon platform={p.name} size="sm" /> {p.name}
               </button>
             ))}
           </div>
@@ -420,11 +468,11 @@ function PublisherCampaigns() {
               <TextInput
                 type="number"
                 inputMode="decimal"
-                min="0"
+                min="0.01"
                 step="0.01"
                 value={reward}
                 onChange={(e) => setReward(e.target.value)}
-                placeholder="5"
+                placeholder="0.10"
               />
             </Field>
             <Field label="How many tasks?">
@@ -541,9 +589,9 @@ function PublisherCampaigns() {
                     </div>
                     <ActionBadges actions={c.required_actions} />
                   </div>
-                  <Badge tone="navy">
-                    {platformEmoji(c.platform)} {c.platform}
-                  </Badge>
+                  <span className="vc-platform-tag">
+                    <PlatformIcon platform={c.platform} size="sm" /> {c.platform}
+                  </span>
                   {statusBadge(c.status)}
                 </div>
                 {qty > 0 ? (
@@ -654,6 +702,7 @@ function WorkerCampaigns() {
   const [campaigns, setCampaigns] = useState<VideoCampaign[]>([])
   const [mySubs, setMySubs] = useState<VideoCampaignSubmission[]>([])
   const [openId, setOpenId] = useState('')
+  const [platformFilter, setPlatformFilter] = useState<string>('All')
   const [files, setFiles] = useState<(File | null)[]>([])
   const [busy, setBusy] = useState(false)
 
@@ -751,6 +800,14 @@ function WorkerCampaigns() {
 
   if (loading) return <Spinner small />
 
+  const filterPlatforms = CAMPAIGN_PLATFORMS.filter((p) =>
+    campaigns.some((c) => c.platform === p.name),
+  )
+  const visibleCampaigns =
+    platformFilter === 'All'
+      ? campaigns
+      : campaigns.filter((c) => c.platform === platformFilter)
+
   return (
     <>
       {error ? <Notice tone="error">{error}</Notice> : null}
@@ -766,10 +823,40 @@ function WorkerCampaigns() {
             </p>
           </div>
         </div>
+        {campaigns.length > 0 ? (
+          <div className="chip-row vc-filter-row" role="tablist" aria-label="Filter by platform">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={platformFilter === 'All'}
+              className={`chip vc-platform-chip${platformFilter === 'All' ? ' chip-active' : ''}`}
+              onClick={() => setPlatformFilter('All')}
+            >
+              🌍 All platforms
+            </button>
+            {filterPlatforms.map((p) => (
+              <button
+                key={p.name}
+                type="button"
+                role="tab"
+                aria-selected={platformFilter === p.name}
+                className={`chip vc-platform-chip${platformFilter === p.name ? ' chip-active' : ''}`}
+                onClick={() => setPlatformFilter(p.name)}
+              >
+                <PlatformIcon platform={p.name} size="sm" /> {p.name}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {campaigns.length === 0 ? (
           <EmptyState title="📭 No campaigns right now" body="Publisher video campaigns will appear here." />
+        ) : visibleCampaigns.length === 0 ? (
+          <EmptyState
+            title={`📭 No ${platformFilter} campaigns`}
+            body="No video tasks on this platform right now — try All platforms."
+          />
         ) : (
-          campaigns.map((c) => {
+          visibleCampaigns.map((c) => {
             const qty = c.quantity ?? 0
             const remaining = Math.max(0, qty - (c.completed_count ?? 0))
             const mine = subFor(c.id)
@@ -778,6 +865,9 @@ function WorkerCampaigns() {
             return (
               <div key={c.id} className="campaign-card vc-worker-card">
                 <div className="campaign-card-head">
+                  <span className="vc-tile-platform">
+                    <PlatformIcon platform={c.platform} size="lg" />
+                  </span>
                   <div className="list-row-main">
                     <div className="list-row-title">{c.title}</div>
                     <div className="list-row-sub">
@@ -785,9 +875,9 @@ function WorkerCampaigns() {
                       {formatDate(c.created_at)}
                     </div>
                   </div>
-                  <Badge tone="navy">
-                    {platformEmoji(c.platform)} {c.platform}
-                  </Badge>
+                  <span className="vc-platform-tag">
+                    <PlatformIcon platform={c.platform} size="sm" /> {c.platform}
+                  </span>
                 </div>
 
                 <div className="vc-task-box">
