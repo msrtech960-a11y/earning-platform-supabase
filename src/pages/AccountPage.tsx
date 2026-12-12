@@ -30,7 +30,7 @@ import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import { fetchMyNotifications, fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
 import type { AccountMode, Notification, Wallet as WalletData } from '../lib/types'
-import { VerifyCard } from '../components/VerifyCard'
+import { VerifyBadgeButton } from '../components/VerifyCard'
 import {
   Avatar,
   Badge,
@@ -48,7 +48,6 @@ import {
   Spinner,
   StatCard,
   TextInput,
-  VerifiedBadge,
 } from '../components/ui'
 
 // Generated avatar pictures (public storage, site-images bucket).
@@ -342,7 +341,7 @@ export function AccountPage() {
           <div className="profile-hero-info">
             <h2 className="profile-hero-name">
               {profile?.name ?? 'User'}
-              {verified ? <VerifiedBadge size={20} /> : null}
+              <VerifyBadgeButton />
             </h2>
             <p className="profile-email">{profile?.email ?? user?.email ?? ''}</p>
             <p className="profile-joined">📅 Member since {formatDateOnly(profile?.created_at)}</p>
@@ -361,7 +360,6 @@ export function AccountPage() {
 
       {avatarMsg ? <Notice tone="ok">{avatarMsg}</Notice> : null}
 
-      <VerifyCard />
 
       {appConfig.features.publisherMode ? (
         <>
@@ -417,7 +415,7 @@ export function AccountPage() {
       {/* ---- Refer & earn ---- */}
       <Card className="mt">
         <div className="account-section-head">
-          <img className="account-section-img" src="/img/3d-gift-coins.png" alt="Referral gift with gold coins" />
+          <img className="account-section-img" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-gift-coins.png" alt="Referral gift with gold coins" />
           <div>
             <h3>🎁 Refer &amp; earn</h3>
             <p>Share your link — you earn a commission on every verified deposit your referrals make.</p>
@@ -461,7 +459,7 @@ export function AccountPage() {
       {/* ---- Change password ---- */}
       <Card className="mt">
         <div className="account-section-head">
-          <img className="account-section-img" src="/img/3d-shield-lock.png" alt="Shield with a gold padlock" />
+          <img className="account-section-img" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-shield-lock.png" alt="Shield with a gold padlock" />
           <div>
             <h3>🔐 Change password</h3>
             <p>Your old password is checked first — only then is the new one saved.</p>

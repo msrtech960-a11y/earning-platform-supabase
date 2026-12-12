@@ -72,7 +72,7 @@ export function LoginPage() {
             <div className="auth-hero">
               <img className="auth-logo" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-logo.png" alt="TazUp" />
               <div className="auth-hero-ico">
-                <img className="profile-avatar" src="/img/3d-shield-lock.png" alt="Shield with a gold padlock" />
+                <img className="profile-avatar" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-shield-lock.png" alt="Shield with a gold padlock" />
               </div>
               <h1>Set a new password</h1>
               <p>Choose a new password for your account.</p>
@@ -134,7 +134,7 @@ export function LoginPage() {
           <div className="auth-hero">
             <img className="auth-logo" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-logo.png" alt="TazUp" />
             <div className="auth-hero-ico">
-              <img className="profile-avatar" src="/img/3d-shield-lock.png" alt="Shield with a gold padlock" />
+              <img className="profile-avatar" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-shield-lock.png" alt="Shield with a gold padlock" />
             </div>
             <h1>Welcome back</h1>
             <p>Log in to continue earning Taka.</p>

@@ -2,7 +2,7 @@
 // HomePage — user dashboard (/home): balance, stats, recent transactions,
 // referral card, notifications.
 // ---------------------------------------------------------------------------
-import { VerifyCard } from '../components/VerifyCard'
+import { VerifyBadgeButton } from '../components/VerifyCard'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ChevronRight, Clock, TrendingUp } from 'lucide-react'
@@ -26,7 +26,6 @@ import {
   Spinner,
   StatCard,
   statusBadge,
-  VerifiedBadge,
 } from '../components/ui'
 
 const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee', 'verification_fee'])
@@ -160,7 +159,7 @@ export function HomePage() {
           <span className="profile-header-welcome">Welcome back 👋</span>
           <span className="profile-header-name">
             {profile?.name ?? 'User'}
-            {verified ? <VerifiedBadge size={20} /> : null}
+            <VerifyBadgeButton />
           </span>
           <span className="profile-button-meta">
             <LevelChip totalEarned={totalEarned} />
@@ -170,7 +169,6 @@ export function HomePage() {
         <ChevronRight size={22} className="profile-button-chevron" />
       </Link>
 
-      <VerifyCard compact />
 
       <div className="balance-card">
         <div className="balance-head">

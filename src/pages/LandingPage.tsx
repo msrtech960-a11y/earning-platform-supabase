@@ -79,7 +79,7 @@ export function LandingPage() {
       </nav>
 
       <section className="landing-hero">
-        <img className="landing-hero-img" src="/img/3d-gift-coins.png" alt="Gift box with gold coins" />
+        <img className="landing-hero-img" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-gift-coins.png" alt="Gift box with gold coins" />
         <h1>💰 Earn Real Taka Online</h1>
         <p>
           TazUp is a place where you earn real Taka by completing tasks, watching
@@ -203,7 +203,7 @@ export function LandingPage() {
       </section>
 
       <section className="landing-cta">
-        <img className="landing-cta-img" src="/img/3d-avatar.png" alt="New member avatar" />
+        <img className="landing-cta-img" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-avatar.png" alt="New member avatar" />
         <h2>🚀 Start earning today</h2>
         <p>Free to join. Real Taka. Paid to your bKash or Nagad.</p>
         <Link to="/register">

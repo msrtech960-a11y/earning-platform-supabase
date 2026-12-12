@@ -64,7 +64,7 @@ export function RegisterPage() {
           <div className="auth-hero">
             <img className="auth-logo" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-logo.png" alt="TazUp" />
             <div className="auth-hero-ico">
-              <img className="profile-avatar" src="/img/3d-avatar.png" alt="Your new profile avatar" />
+              <img className="profile-avatar" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-avatar.png" alt="Your new profile avatar" />
             </div>
             <h1>Create your account</h1>
             <p>Start earning Taka in under a minute.</p>
