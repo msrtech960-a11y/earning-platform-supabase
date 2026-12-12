@@ -176,6 +176,93 @@ type VerifyResult = {
  * Check the current verification state of a deposit/request and credit it
  * when verified. Returns the status the website should show.
  */
+/**
+ * Mark a request + its reader payment as spent (the tick/approve the
+ * reader app sees). OWNER'S RULE: this runs ONLY after the website has
+ * matched the sender number itself AND the Taka has been credited (or
+ * verified-marked when auto_payment is OFF). Never before.
+ */
+async function markUsedAfterCredit(
+  sb: SB,
+  requestId: string | null,
+  trxId: string | null,
+  amount: number,
+  sender: string | null,
+) {
+  const now = new Date().toISOString()
+  if (requestId) {
+    await sb.from('reader_requests').update({
+      status: 'verified',
+      found: true,
+      used: true,
+      amount,
+      ...(sender ? { sender } : {}),
+      updated_at: now,
+    }).eq('id', requestId)
+  }
+  if (trxId) {
+    // Lock the payment row so it can never verify again. Both tables
+    // have a `used` column; errors are ignored (row may live in only
+    // one of them).
+    await sb.from('reader_payments').update({ used: true, updated_at: now }).eq('trx_id', trxId)
+    await sb.from('payments').update({ used: true }).eq('trx_id', trxId)
+  }
+}
+
+/**
+ * Credit a matched, verified deposit, THEN send the approve tick.
+ * Order is the owner's flow: match (done by caller) -> credit Taka ->
+ * used=true. If credit fails, nothing is marked used and the website
+ * keeps polling (pending), so a retry can still credit.
+ */
+async function creditThenApprove(
+  sb: SB,
+  depId: string,
+  requestId: string | null,
+  trxId: string | null,
+  amount: number,
+  sender: string | null,
+): Promise<VerifyResult> {
+  const autoPay = await getAutoPayment(sb)
+  if (!autoPay) {
+    await sb.from('deposits').update({
+      amount,
+      verified: true,
+      verified_method: 'auto',
+      verified_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }).eq('id', depId)
+    await markUsedAfterCredit(sb, requestId, trxId, amount, sender)
+    return { status: 'verified', amount, deposit_id: depId, request_id: requestId, credited: false, message: 'awaiting_admin_approval' }
+  }
+  const { data: credit, error: creditErr } = await sb.rpc('credit_deposit', { p_deposit_id: depId, p_amount: amount })
+  if (creditErr) return { status: 'pending', deposit_id: depId, request_id: requestId }
+  const credited = !!(credit as { ok?: boolean } | null)?.ok
+  if (!credited) {
+    // RPC declined (e.g. already credited by reader-verify): only send
+    // the tick if the deposit really is approved; otherwise keep polling.
+    const { data: dep } = await sb.from('deposits').select('status, verified').eq('id', depId).maybeSingle()
+    if (!(dep && dep.status === 'approved' && dep.verified === true)) {
+      return { status: 'pending', deposit_id: depId, request_id: requestId }
+    }
+  }
+  await markUsedAfterCredit(sb, requestId, trxId, amount, sender)
+  return { status: 'verified', amount, deposit_id: depId, request_id: requestId, credited: true }
+}
+
+/**
+ * Check the current verification state of a deposit/request and credit it
+ * when verified. Returns the status the website should show.
+ *
+ * OWNER'S FLOW (William, 2026-12-12): user gives TrxID + number ->
+ * website asks the reader app for that TrxID's sender number -> reader
+ * returns it -> WEBSITE matches the numbers itself -> only on a match:
+ * verify + credit Taka -> only then the tick/approve (used=true) so the
+ * reader accepts the payment as spent. Wrong number: no verify, no
+ * credit, no approve — only 'wrong'. QR: ask for the newest payment
+ * from the number each time; a credited payment never verifies again,
+ * only a NEW payment from the same number does.
+ */
 async function tryVerify(
   sb: SB,
   deposit: Record<string, unknown> | null,
@@ -183,6 +270,7 @@ async function tryVerify(
 ): Promise<VerifyResult> {
   const requestId = (request?.id as string | null) ?? null
   const depositId = (deposit?.id as string | null) ?? (request?.deposit_id as string | null) ?? null
+  const enteredPhone = (request?.phone as string | null) ?? (deposit?.sender_number as string | null) ?? null
 
   // Already credited.
   if (deposit && deposit.status === 'approved' && deposit.verified === true) {
@@ -196,10 +284,46 @@ async function tryVerify(
       if (!Number.isFinite(amount) || amount <= 0) {
         return { status: 'pending', deposit_id: depositId, request_id: requestId }
       }
+      const trxId = String(request.trx_id ?? deposit?.trx_id ?? '').toUpperCase() || null
+      // WEBSITE MATCHES ITSELF: never credit on the reader's word alone.
+      // The sender the reader returned must match the number the user
+      // entered; if the answer carries no sender, fall back to the
+      // payment row. Mismatch = 'wrong', no credit, no approve tick.
+      let sender = (request.sender as string | null) ?? null
+      const payRow = trxId ? await findPaymentByTrxId(sb, trxId) : null
+      if (!sender && payRow) sender = payRow.sender as string | null
+      // FAIL-CLOSED on this credit path: if no sender is available
+      // anywhere (request.sender and the payment row both missing /
+      // too short to compare), or the entered number is missing, the
+      // match cannot be proven — do NOT credit and do NOT tick
+      // (used stays false). Keep polling briefly in case the payment
+      // row (with its sender) lands seconds later; after that, wrong.
+      // senderMatches() alone is fail-open on missing values, so the
+      // comparability check must come first here. (Other
+      // senderMatches uses keep their skip-on-missing meaning.)
+      const senderComparable = digitsOnly(sender).length >= 7
+        && digitsOnly(enteredPhone).length >= 7
+      if (!senderComparable) {
+        const createdMs = request.created_at ? Date.parse(String(request.created_at)) : NaN
+        const recent = !Number.isFinite(createdMs) || (Date.now() - createdMs) < 2 * 60 * 1000
+        if (recent) return { status: 'pending', deposit_id: depositId, request_id: requestId }
+        return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
+      }
+      const senderOk = senderMatches(sender, enteredPhone)
+        && (!payRow || senderMatches(payRow.sender as string | null, enteredPhone))
+      if (!senderOk) {
+        await sb.from('reader_requests').update({
+          status: 'not_matched',
+          found: false,
+          used: false,
+          message: 'sender_mismatch',
+          updated_at: new Date().toISOString(),
+        }).eq('id', requestId)
+        return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
+      }
       // QR: the deposit is created now, from the verified request.
       let depId = depositId
       if (!depId) {
-        const trxId = String(request.trx_id ?? '').toUpperCase()
         const userId = request.user_id as string | null
         if (!trxId || !userId) {
           return { status: 'pending', deposit_id: null, request_id: requestId }
@@ -218,7 +342,7 @@ async function tryVerify(
             amount,
             method_name: (request.method as string | null) ?? 'QR',
             method_number: '',
-            sender_number: maskSender(request.sender as string | null),
+            sender_number: maskSender(sender),
             status: 'pending',
             kind: 'qr',
             verified: false,
@@ -227,27 +351,79 @@ async function tryVerify(
         }
         await sb.from('reader_requests').update({ deposit_id: depId, updated_at: new Date().toISOString() }).eq('id', requestId)
       }
-      // Credit (only when auto_payment is ON).
-      const autoPay = await getAutoPayment(sb)
-      if (!autoPay) {
-        await sb.from('deposits').update({
-          amount,
-          verified: true,
-          verified_method: 'auto',
-          verified_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }).eq('id', depId)
-        return { status: 'verified', amount, deposit_id: depId, request_id: requestId, credited: false, message: 'awaiting_admin_approval' }
-      }
-      const { data: credit, error: creditErr } = await sb.rpc('credit_deposit', { p_deposit_id: depId, p_amount: amount })
-      if (creditErr) return { status: 'pending', deposit_id: depId, request_id: requestId }
-      const credited = !!(credit as { ok?: boolean } | null)?.ok
-      return { status: 'verified', amount, deposit_id: depId, request_id: requestId, credited }
+      // Match confirmed above: credit first, approve tick after.
+      return await creditThenApprove(sb, depId, requestId, trxId, amount, maskSender(sender))
     }
     if (request.status === 'not_found' || request.status === 'not_matched') {
+      // NOT terminal yet: the payment SMS may land seconds after the
+      // reader answered. Check the payment tables before saying wrong.
+      const trxId = String(request.trx_id ?? deposit?.trx_id ?? '').toUpperCase() || null
+      const createdMs = request.created_at ? Date.parse(String(request.created_at)) : NaN
+      const recent = !Number.isFinite(createdMs) || (Date.now() - createdMs) < 2 * 60 * 1000
+      if (trxId) {
+        // Auto: look the TrxID up directly.
+        const pay = await findPaymentByTrxId(sb, trxId)
+        if (pay) {
+          if (!senderMatches(pay.sender as string | null, enteredPhone)) {
+            return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
+          }
+          if (pay.used) {
+            return { status: 'already_used', deposit_id: depositId, request_id: requestId, message: 'This transaction has already been used.' }
+          }
+          // Late SMS, sender matches, unused: verify + credit now.
+          // used stays false until creditThenApprove succeeds.
+          await sb.from('reader_requests').update({
+            amount: pay.amount,
+            sender: maskSender(pay.sender as string | null),
+            status: 'verified',
+            found: true,
+            used: false,
+            updated_at: new Date().toISOString(),
+          }).eq('id', requestId)
+          const { data: req2 } = await sb.from('reader_requests').select('*').eq('id', requestId).maybeSingle()
+          return await tryVerify(sb, deposit, req2)
+        }
+        // No payment row yet: keep polling briefly for the late SMS.
+        if (recent) return { status: 'pending', deposit_id: depositId, request_id: requestId }
+        return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
+      }
+      // QR: newest UNUSED payment from this number.
+      if (request.phone) {
+        const pay = await findPaymentByPhone(sb, String(request.phone))
+        if (pay) {
+          const payTrxId = String(pay.trx_id).toUpperCase()
+          const { data: payDep } = await sb.from('deposits').select('status, verified').eq('id', `dep-${payTrxId}`).maybeSingle()
+          if (payDep && payDep.status === 'approved' && payDep.verified === true) {
+            // That payment is spent; only a NEW payment may verify.
+            if (recent) return { status: 'pending', deposit_id: null, request_id: requestId }
+            return { status: 'already_used', deposit_id: null, request_id: requestId, message: 'This transaction has already been used.' }
+          }
+          await sb.from('reader_requests').update({
+            trx_id: pay.trx_id,
+            amount: pay.amount,
+            sender: maskSender(pay.sender as string | null),
+            method: (pay.method as string | null) ?? (request.method as string | null),
+            status: 'verified',
+            found: true,
+            used: false,
+            updated_at: new Date().toISOString(),
+          }).eq('id', requestId)
+          const { data: req2 } = await sb.from('reader_requests').select('*').eq('id', requestId).maybeSingle()
+          return await tryVerify(sb, null, req2)
+        }
+        if (recent) return { status: 'pending', deposit_id: null, request_id: requestId }
+        return { status: 'wrong', deposit_id: null, request_id: requestId, message: 'This transaction is wrong.' }
+      }
       return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
     }
     if (request.status === 'already_used') {
+      // STRICT NUMBER RULE: a wrong number never sees already_used.
+      const trxId = String(request.trx_id ?? deposit?.trx_id ?? '').toUpperCase() || null
+      const pay = trxId ? await findPaymentByTrxId(sb, trxId) : null
+      const sender = (pay?.sender as string | null) ?? (request.sender as string | null) ?? null
+      if (sender && enteredPhone && !senderMatches(sender, enteredPhone)) {
+        return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
+      }
       return { status: 'already_used', deposit_id: depositId, request_id: requestId, message: 'This transaction has already been used.' }
     }
     if (request.status === 'invalid_key') {
@@ -269,14 +445,14 @@ async function tryVerify(
       // 'already_used', even when the TrxID is real and already spent.
       // The number check therefore comes BEFORE the used check. Only
       // the correct number may ever see already_used.
-      const phone = (request?.phone as string | null) ?? (deposit.sender_number as string | null)
-      if (phone && !senderMatches(pay.sender as string | null, phone)) {
+      if (enteredPhone && !senderMatches(pay.sender as string | null, enteredPhone)) {
         return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
       }
       if (pay.used) {
         return { status: 'already_used', deposit_id: depositId, request_id: requestId, message: 'This transaction has already been used.' }
       }
-      // Found + unused + sender matches: mark the request verified and credit.
+      // Found + unused + sender matches: record the match, then credit;
+      // the approve tick (used=true) goes out only after credit.
       const amount = Number(pay.amount)
       if (requestId) {
         await sb.from('reader_requests').update({
@@ -284,30 +460,17 @@ async function tryVerify(
           sender: maskSender(pay.sender as string | null),
           status: 'verified',
           found: true,
-          used: true,
+          used: false,
           updated_at: new Date().toISOString(),
         }).eq('id', requestId)
       }
-      const autoPay = await getAutoPayment(sb)
-      if (!autoPay) {
-        await sb.from('deposits').update({
-          amount,
-          verified: true,
-          verified_method: 'auto',
-          verified_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }).eq('id', depositId)
-        return { status: 'verified', amount, deposit_id: depositId, request_id: requestId, credited: false, message: 'awaiting_admin_approval' }
-      }
-      const { data: credit, error: creditErr } = await sb.rpc('credit_deposit', { p_deposit_id: depositId, p_amount: amount })
-      if (creditErr) return { status: 'pending', deposit_id: depositId, request_id: requestId }
-      const credited = !!(credit as { ok?: boolean } | null)?.ok
-      return { status: 'verified', amount, deposit_id: depositId, request_id: requestId, credited }
+      return await creditThenApprove(sb, depositId as string, requestId, trxId.toUpperCase(), amount, maskSender(pay.sender as string | null))
     }
     return { status: 'pending', deposit_id: depositId, request_id: requestId }
   }
 
   // QR, no deposit yet: look for a payment by phone (first-3 + last-4).
+  // findPaymentByPhone returns only UNUSED payments, newest first.
   if (request && request.phone) {
     const pay = await findPaymentByPhone(sb, String(request.phone))
     if (!pay) return { status: 'pending', deposit_id: null, request_id: requestId }
@@ -320,7 +483,7 @@ async function tryVerify(
     if (payDep && payDep.status === 'approved' && payDep.verified === true) {
       return { status: 'pending', deposit_id: null, request_id: requestId }
     }
-    // Re-run as a verified request: set the request fields, then verify.
+    // Re-run as a verified request (used stays false until credit).
     await sb.from('reader_requests').update({
       trx_id: pay.trx_id,
       amount: pay.amount,
@@ -328,7 +491,7 @@ async function tryVerify(
       method: (pay.method as string | null) ?? (request.method as string | null),
       status: 'verified',
       found: true,
-      used: true,
+      used: false,
       updated_at: new Date().toISOString(),
     }).eq('id', requestId)
     const { data: req2 } = await sb.from('reader_requests').select('*').eq('id', requestId).maybeSingle()
@@ -516,11 +679,12 @@ Deno.serve(async (req) => {
       method: methodName,
       status: 'verified',
       found: true,
-      used: true,
+      // used (approve tick) only after credit — see creditThenApprove.
+      used: false,
       deposit_id: depositId,
     }).select('id').single()
     const { data: dep } = await sb.from('deposits').select('*').eq('id', depositId).maybeSingle()
-    const result = await tryVerify(sb, dep, reqRow ? { ...reqRow, user_id: userId, trx_id: trxId, phone, deposit_id: depositId, status: 'verified', amount } : null)
+    const result = await tryVerify(sb, dep, reqRow ? { ...reqRow, user_id: userId, trx_id: trxId, phone, deposit_id: depositId, status: 'verified', amount, sender: maskSender(pay.sender as string | null) } : null)
     return json({ ok: true, ...result, request_id: reqRow?.id ?? null })
   }
   // No matching payment in the database yet: the payment may still be

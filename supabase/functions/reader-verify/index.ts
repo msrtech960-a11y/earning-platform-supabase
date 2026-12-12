@@ -5,14 +5,16 @@
 //        found, reader_key, claimed_by }
 // The reader key is validated by SHA-256 against gateway_config (and
 // gateway_config.active must be true); a wrong key returns 403.
-// On status 'verified' it updates the reader_requests row (status,
-// amount, sender masked first-3+last-4, method, found, used=true),
-// marks the matching reader_payments row used=true, and — when the
-// request is linked to a deposit (Auto) or carries a user (QR) and
-// platform_settings auto_payment is true — credits the wallet ATOMICALLY
-// through the credit_deposit RPC (idempotency key dep-{trxId} + the
-// used flag, so it never credits twice). When auto_payment is false the
-// deposit is marked verified but left pending for admin approval.
+// On status 'verified' the WEBSITE matches the sender number itself
+// (fail-closed: a missing/too-short sender or phone never credits),
+// credits the wallet ATOMICALLY through the credit_deposit RPC when
+// the request is linked to a deposit (Auto) or carries a user (QR) and
+// platform_settings auto_payment is true — and ONLY AFTER the credit
+// succeeds (or the deposit is verified-marked when auto_payment is
+// false) sends the approve tick: reader_requests used=true and the
+// matching reader_payments row used=true. Wrong number: no credit, no
+// tick, only not_matched. (Idempotency: dep-{trxId} key + used flag,
+// so it never credits twice.)
 // On 'not_found' / 'already_used' / 'not_matched' it records that status
 // and never credits. Returns { ok, verified, credited }.
 // Helpers are inlined (same as _shared/verify.ts) so this file can be
@@ -160,8 +162,15 @@ Deno.serve(async (req) => {
     await sb.from('reader_requests').update({ status: 'not_matched', found: false, message: 'trx_mismatch', updated_at: now }).eq('id', requestId)
     return json({ ok: true, verified: false, credited: false, status: 'not_matched' })
   }
-  // The sender must match the request phone (first-3 + last-4) when both are known.
-  if (request.phone && !senderMatches(senderMasked, request.phone)) {
+  // FAIL-CLOSED sender match (owner's flow): the website matches the
+  // sender number itself before any money moves. If the sender or the
+  // request phone is missing/too short to compare (first-3 + last-4
+  // needs 7 digits), do NOT credit and do NOT tick — not_matched.
+  // senderMatches() alone is fail-open on missing values, so the
+  // comparability check must come first on this credit path.
+  const senderComparable = digitsOnly(senderMasked).length >= 7
+    && digitsOnly(request.phone as string | null).length >= 7
+  if (!senderComparable || !senderMatches(senderMasked, request.phone)) {
     await sb.from('reader_requests').update({ status: 'not_matched', found: false, message: 'sender_mismatch', updated_at: now }).eq('id', requestId)
     return json({ ok: true, verified: false, credited: false, status: 'not_matched' })
   }
@@ -213,7 +222,12 @@ Deno.serve(async (req) => {
     }
   }
 
-  // ---- Record the verified answer + lock the reader payment. ----
+  // ---- Record the verified answer, but NO approve tick yet. ----
+  // OWNER'S RULE: match (done above) -> credit Taka -> only then
+  // used=true, so the reader app accepts the payment as spent only
+  // after the money actually moved. If credit fails, used stays
+  // false and a retry (reader answer again, or the website's
+  // deposit-verify poll) can still credit.
   await sb.from('reader_requests').update({
     trx_id: trxId,
     amount,
@@ -222,24 +236,33 @@ Deno.serve(async (req) => {
     sim_slot: simSlot,
     status: 'verified',
     found: true,
-    used: true,
+    used: false,
     claimed_by: claimedBy,
     deposit_id: depositId,
     updated_at: now,
   }).eq('id', requestId)
-  await sb.from('reader_payments').update({ used: true, status: 'verified', updated_at: now }).eq('trx_id', trxId)
+
+  const sendApproveTick = async () => {
+    const tickAt = new Date().toISOString()
+    await sb.from('reader_requests').update({ used: true, updated_at: tickAt }).eq('id', requestId)
+    await sb.from('reader_payments').update({ used: true, status: 'verified', updated_at: tickAt }).eq('trx_id', trxId)
+  }
 
   // ---- Credit (only when auto_payment is ON). ----
   const autoPay = await getAutoPayment(sb)
   if (!autoPay) {
-    // Verified but awaiting admin approval: mark verified, do not move money.
-    await sb.from('deposits').update({
+    // Verified but awaiting admin approval: mark verified, do not move
+    // money, then send the tick (verified-marking is the success point
+    // when auto_payment is OFF).
+    const { error: markErr } = await sb.from('deposits').update({
       amount,
       verified: true,
       verified_method: 'auto',
       verified_at: now,
       updated_at: now,
     }).eq('id', depositId)
+    if (markErr) return json({ ok: false, error: markErr.message }, 500)
+    await sendApproveTick()
     return json({ ok: true, verified: true, credited: false, amount, message: 'awaiting_admin_approval' })
   }
   const { data: credit, error: creditErr } = await sb.rpc('credit_deposit', {
@@ -247,6 +270,19 @@ Deno.serve(async (req) => {
     p_amount: amount,
   })
   if (creditErr) return json({ ok: false, error: creditErr.message }, 500)
-  const credited = !!(credit as { ok?: boolean } | null)?.ok
+  let credited = !!(credit as { ok?: boolean } | null)?.ok
+  if (!credited) {
+    // RPC declined (e.g. already credited by deposit-verify): only
+    // send the tick if the deposit really is approved + verified;
+    // otherwise used stays false so a retry can still credit.
+    const { data: dep } = await sb.from('deposits').select('status, verified').eq('id', depositId).maybeSingle()
+    if (dep && dep.status === 'approved' && dep.verified === true) {
+      credited = true
+    } else {
+      return json({ ok: true, verified: true, credited: false, amount })
+    }
+  }
+  // Taka credited: NOW the approve tick.
+  await sendApproveTick()
   return json({ ok: true, verified: true, credited, amount })
 })
