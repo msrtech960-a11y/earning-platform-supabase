@@ -114,13 +114,15 @@ export function HomePage() {
   const verified = isVerifiedProfile(profile)
   const avatarEmoji =
     profile?.avatar_emoji ?? (user?.user_metadata?.avatar_emoji as string | undefined) ?? null
+  const avatarImage =
+    profile?.avatar_url ?? (user?.user_metadata?.avatar_url as string | undefined) ?? null
   const level = memberLevel(totalEarned)
 
   return (
     <div className="page">
       {/* ---- Profile header ---- */}
       <div className="profile-header">
-        <Avatar name={profile?.name} emoji={avatarEmoji} size="lg" verified={verified} />
+        <Avatar name={profile?.name} emoji={avatarEmoji} imageUrl={avatarImage} size="lg" verified={verified} />
         <div className="profile-header-info">
           <div className="profile-header-welcome">Welcome back 👋</div>
           <h1 className="profile-header-name">

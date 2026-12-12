@@ -194,6 +194,7 @@ export function AdminUsers() {
                           <Avatar
                             name={p.name}
                             emoji={p.avatar_emoji ?? null}
+                            imageUrl={p.avatar_url ?? null}
                             size="sm"
                             verified={isVerifiedProfile(p)}
                           />

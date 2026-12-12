@@ -214,23 +214,33 @@ function initialsOf(name: string | null | undefined): string {
 
 /**
  * Circular profile avatar with a gold ring. Shows the user's chosen
- * emoji on a soft gradient, or their initials on a navy/gold gradient.
- * A small verified badge overlaps the bottom-right when verified.
+ * avatar picture when set, else their chosen emoji on a soft gradient,
+ * else their initials on a navy/gold gradient. A small verified badge
+ * overlaps the bottom-right when verified.
  */
 export function Avatar({
   name,
   emoji,
+  imageUrl,
   size = 'md',
   verified = false,
 }: {
   name?: string | null
   emoji?: string | null
+  imageUrl?: string | null
   size?: 'sm' | 'md' | 'lg' | 'xl'
   verified?: boolean
 }) {
   return (
-    <span className={`avatar avatar-${size}${emoji ? ' avatar-emoji' : ''}`} aria-hidden="true">
-      <span className="avatar-face">{emoji || initialsOf(name)}</span>
+    <span
+      className={`avatar avatar-${size}${emoji && !imageUrl ? ' avatar-emoji' : ''}${imageUrl ? ' avatar-has-img' : ''}`}
+      aria-hidden="true"
+    >
+      {imageUrl ? (
+        <img className="avatar-img" src={imageUrl} alt="" loading="lazy" />
+      ) : (
+        <span className="avatar-face">{emoji || initialsOf(name)}</span>
+      )}
       {verified ? (
         <span className="avatar-badge">
           <VerifiedBadge size={size === 'sm' ? 14 : size === 'md' ? 16 : 20} />

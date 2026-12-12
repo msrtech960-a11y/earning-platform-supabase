@@ -995,3 +995,208 @@ body.has-ad-top .page-main { padding-top: 50px; }
   .emoji-picker-btn { transition: none; }
   .emoji-picker-btn:hover { transform: none; }
 }
+
+/* ===========================================================================
+   AVATAR PICTURE PICKER + BOTTOM NAV STABILITY (2026-12-12, owner request)
+   Frontend only. Bottom buttons must never float, tilt, rotate, or shift —
+   including when the phone is rotated to landscape.
+   =========================================================================== */
+
+/* --- Avatar picture --- */
+.avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-muted);
+}
+.avatar-tap {
+  position: relative;
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.avatar-tap-cam {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(23, 26, 38, 0.22);
+  font-size: 15px;
+  line-height: 1;
+}
+.avatar-current-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+/* --- Avatar picker bottom sheet --- */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(20, 27, 54, 0.55);
+  animation: overlayIn 180ms ease-out;
+}
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: 22px 22px 0 0;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: 0 -12px 40px rgba(20, 27, 54, 0.35);
+  animation: sheetUp 220ms ease-out;
+}
+@keyframes sheetUp {
+  from { transform: translateY(28px); opacity: 0.4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sheet-head h3 { margin: 0; font-size: 18px; }
+.sheet-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 15px;
+  flex: 0 0 auto;
+}
+.sheet-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 0 4px;
+  text-align: center;
+}
+.sheet-preview p { margin: 0; }
+.sheet-section { margin: 16px 0 8px; font-size: 15px; }
+.avatar-img-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.avatar-img-btn {
+  padding: 3px;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  line-height: 0;
+  transition: border-color 150ms ease-out, transform 150ms ease-out;
+}
+.avatar-img-btn img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.avatar-img-btn.selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft), 0 6px 16px rgba(217, 169, 31, 0.4);
+}
+.sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* --- Bottom navigation: fixed, balanced, no motion, ever --- */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  z-index: 60;
+  display: flex;
+  align-items: stretch;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.bottom-nav a {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  text-align: center;
+}
+.bottom-nav a .nav-ico {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  line-height: 1;
+}
+/* Icons inside the bottom nav must not float, tilt, shine, or rotate. */
+.bottom-nav .ico-3d,
+.bottom-nav .ico-3d svg,
+.bottom-nav .ico-3d::after {
+  animation: none !important;
+}
+.bottom-nav .ico-3d:hover,
+.bottom-nav .ico-3d:active {
+  transform: none;
+}
+/* Content clearance so nothing hides behind the fixed nav. */
+.page-main { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+body.has-ad-bottom .page-main { padding-bottom: calc(154px + env(safe-area-inset-bottom)); }
+
+/* Landscape / short screens: same 5 equal fixed buttons, just compact. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bottom-nav {
+    max-width: 480px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .bottom-nav a {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 5px 2px 6px;
+    gap: 2px;
+    font-size: 10px;
+  }
+  .bottom-nav .ico-3d-sm { width: 28px; height: 28px; border-radius: 8px; }
+  .bottom-nav .ico-3d-sm svg { width: 16px; height: 16px; }
+  .page-main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body.has-ad-bottom .page-main { padding-bottom: calc(134px + env(safe-area-inset-bottom)); }
+  .sheet { max-height: 96vh; max-height: 96dvh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-overlay, .sheet { animation: none; }
+  .avatar-img-btn { transition: none; }
+}
