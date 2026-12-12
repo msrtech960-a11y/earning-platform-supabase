@@ -297,8 +297,9 @@ export function AdminVideos() {
         <h2>🖼 Proof image price (video campaigns)</h2>
         <p className="muted small">
           Publishers pay this much per proof image per completion, on top of worker rewards
-          (e.g. 0.50 Tk = 50 paisa; 100 views with 2 images = 100 Tk proof charge). It is a
-          platform fee, not paid to the worker.
+          (e.g. 0.50 Tk = 50 paisa; 100 tasks with 2 images = 100 Tk proof charge). It is a
+          platform fee, not paid to the worker, and it is hidden from users — publishers and
+          workers only ever see the total cost, never this price or the proof charge.
         </p>
         <Field label="Proof image price (Tk per image)">
           <TextInput
@@ -343,9 +344,10 @@ export function AdminVideos() {
                     <td>{c.platform}</td>
                     <td className="mono small">{emails[c.publisher_id] ?? c.publisher_id}</td>
                     <td className="small">
-                      {(c.actions ?? [])
-                        .map((a) => `${a.type} ${a.completed}/${a.quantity} @ ${formatTaka(a.reward)}`)
-                        .join(' · ')}
+                      {(c.required_actions ?? []).join(' + ') || '—'}
+                      {c.reward_per_task !== null && c.reward_per_task !== undefined
+                        ? ` · ${c.completed_count ?? 0}/${c.quantity ?? 0} @ ${formatTaka(c.reward_per_task)}`
+                        : ''}
                     </td>
                     <td className="small">
                       {c.proof_images} img · {formatTaka(c.proof_charge)}

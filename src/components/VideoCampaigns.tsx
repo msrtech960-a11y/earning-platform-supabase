@@ -1,20 +1,28 @@
 // ---------------------------------------------------------------------------
-// VideoCampaigns — Publisher video campaigns (migration 0009).
-// Publisher: pick ONE platform, one or more actions (view/like/comment/
-// share) with reward + quantity each, proof-image count 1-5. Live total =
-// sum(reward x quantity) + proof charge (admin-set per-image price x
-// images x total quantity). The server (create_video_campaign RPC)
-// recomputes and deducts upfront — the client total is display only.
-// Worker: active campaigns, open the link, upload EXACTLY the required
-// number of proof images, submit. Publisher approves/rejects; approval
-// pays the worker via approve_video_submission RPC.
+// VideoCampaigns — Publisher video campaigns v2 (migration 0010).
+//
+// ONE combined task: publisher selects ONE platform, clicks any of
+// View / Like / Comment / Share, and the worker does ALL selected actions
+// together in a single task. ONE reward per task, ONE quantity. Proof
+// images: maximum 2 (publisher chooses 1 or 2); the worker must upload
+// exactly that many or cannot submit.
+//
+// The proof charge is a hidden platform fee included in the total cost
+// server-side. It is NEVER shown here — users see reward per task,
+// quantity and TOTAL cost only. The live total comes from the
+// preview_video_campaign_total RPC (returns the total and nothing else);
+// create_video_campaign recomputes and deducts upfront.
+//
+// On approval the proof images are DELETED from storage immediately
+// (delete objects first, then approve RPC clears proof_urls), so storage
+// stays small however many tasks complete.
 // ---------------------------------------------------------------------------
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { fetchSettings, fetchWallet, settingNum } from '../lib/data'
+import { fetchWallet } from '../lib/data'
 import type {
   VideoCampaign,
   VideoCampaignActionType,
@@ -35,36 +43,69 @@ import {
   statusBadge,
 } from './ui'
 
-export const CAMPAIGN_PLATFORMS: VideoCampaignPlatform[] = [
-  'YouTube',
-  'Facebook',
-  'TikTok',
-  'Instagram',
-  'X (Twitter)',
-  'Telegram',
-  'WhatsApp',
-  'Snapchat',
-  'LinkedIn',
-  'Pinterest',
-  'Website',
-  'Other',
+export const CAMPAIGN_PLATFORMS: { name: VideoCampaignPlatform; emoji: string }[] = [
+  { name: 'YouTube', emoji: '▶️' },
+  { name: 'Facebook', emoji: '📘' },
+  { name: 'TikTok', emoji: '🎵' },
+  { name: 'Instagram', emoji: '📸' },
+  { name: 'X (Twitter)', emoji: '𝕏' },
+  { name: 'Telegram', emoji: '✈️' },
+  { name: 'WhatsApp', emoji: '💬' },
+  { name: 'Snapchat', emoji: '👻' },
+  { name: 'LinkedIn', emoji: '💼' },
+  { name: 'Pinterest', emoji: '📌' },
+  { name: 'Website', emoji: '🌐' },
+  { name: 'Other', emoji: '✨' },
 ]
 
-export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; emoji: string }[] = [
-  { type: 'view', label: 'View', emoji: '👁' },
-  { type: 'like', label: 'Like', emoji: '👍' },
-  { type: 'comment', label: 'Comment', emoji: '💬' },
-  { type: 'share', label: 'Share', emoji: '🔗' },
+export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; emoji: string; hint: string }[] = [
+  { type: 'view', label: 'View', emoji: '👁', hint: 'Watch the video' },
+  { type: 'like', label: 'Like', emoji: '👍', hint: 'Like the video' },
+  { type: 'comment', label: 'Comment', emoji: '💬', hint: 'Write a comment' },
+  { type: 'share', label: 'Share', emoji: '🔗', hint: 'Share the video' },
 ]
 
-function actionMeta(type: VideoCampaignActionType) {
+function actionMeta(type: string) {
   return CAMPAIGN_ACTIONS.find((a) => a.type === type) ?? CAMPAIGN_ACTIONS[0]
+}
+
+function platformEmoji(name: string) {
+  return CAMPAIGN_PLATFORMS.find((p) => p.name === name)?.emoji ?? '✨'
 }
 
 interface RpcResult {
   ok: boolean
   reason?: string
   [key: string]: unknown
+}
+
+/** Storage object path inside the proof-images bucket, from a public URL. */
+function proofPathFromUrl(url: string): string | null {
+  const marker = '/proof-images/'
+  const idx = url.indexOf(marker)
+  if (idx < 0) return null
+  const path = url.slice(idx + marker.length).split('?')[0]
+  try {
+    return decodeURIComponent(path)
+  } catch {
+    return path
+  }
+}
+
+function ActionBadges({ actions }: { actions: string[] | null | undefined }) {
+  if (!actions || actions.length === 0) return null
+  return (
+    <span className="vc-action-badges">
+      {actions.map((t) => {
+        const meta = actionMeta(t)
+        return (
+          <span key={t} className="vc-action-badge">
+            {meta.emoji} {meta.label}
+          </span>
+        )
+      })}
+    </span>
+  )
 }
 
 export function VideoCampaigns({ publisher }: { publisher: boolean }) {
@@ -79,7 +120,6 @@ function PublisherCampaigns() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
-  const [proofPrice, setProofPrice] = useState(0.5)
   const [balance, setBalance] = useState(0)
   const [campaigns, setCampaigns] = useState<VideoCampaign[]>([])
   const [submissions, setSubmissions] = useState<VideoCampaignSubmission[]>([])
@@ -88,32 +128,34 @@ function PublisherCampaigns() {
 
   // Form state
   const [platform, setPlatform] = useState<VideoCampaignPlatform>('YouTube')
-  const [title, setTitle] = useState('')
-  const [link, setLink] = useState('')
   const [selected, setSelected] = useState<Record<VideoCampaignActionType, boolean>>({
     view: true,
     like: false,
     comment: false,
     share: false,
   })
-  const [rewards, setRewards] = useState<Record<VideoCampaignActionType, string>>({
-    view: '',
-    like: '',
-    comment: '',
-    share: '',
-  })
-  const [quantities, setQuantities] = useState<Record<VideoCampaignActionType, string>>({
-    view: '',
-    like: '',
-    comment: '',
-    share: '',
-  })
+  const [title, setTitle] = useState('')
+  const [link, setLink] = useState('')
+  const [reward, setReward] = useState('')
+  const [quantity, setQuantity] = useState('')
   const [proofImages, setProofImages] = useState(1)
+
+  // Live total from the server (total only — proof fee stays hidden).
+  const [totalCost, setTotalCost] = useState<number | null>(null)
+  const [totalLoading, setTotalLoading] = useState(false)
+  const previewSeq = useRef(0)
+
+  const rewardNum = Number(reward) || 0
+  const quantityNum = Math.floor(Number(quantity) || 0)
+  const selectedActions = useMemo(
+    () => CAMPAIGN_ACTIONS.filter((a) => selected[a.type]).map((a) => a.type),
+    [selected],
+  )
+  const insufficient = totalCost !== null && totalCost > 0 && totalCost > balance
 
   const load = async () => {
     if (!user) return
-    const [settings, wallet, campRes] = await Promise.all([
-      fetchSettings(),
+    const [wallet, campRes] = await Promise.all([
       fetchWallet(user.id),
       supabase
         .from('video_campaigns')
@@ -121,7 +163,6 @@ function PublisherCampaigns() {
         .eq('publisher_id', user.id)
         .order('created_at', { ascending: false }),
     ])
-    setProofPrice(settingNum(settings, 'proof_image_price', 0.5))
     setBalance(Number(wallet?.balance ?? 0))
     if (campRes.error) {
       setError(campRes.error.message)
@@ -151,35 +192,54 @@ function PublisherCampaigns() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id])
 
-  const lines = useMemo(
-    () =>
-      CAMPAIGN_ACTIONS.filter((a) => selected[a.type]).map((a) => {
-        const reward = Number(rewards[a.type]) || 0
-        const quantity = Math.floor(Number(quantities[a.type]) || 0)
-        return { ...a, reward, quantity, cost: reward * quantity }
-      }),
-    [selected, rewards, quantities],
-  )
-  const totalQuantity = lines.reduce((s, l) => s + l.quantity, 0)
-  const actionsCost = lines.reduce((s, l) => s + l.cost, 0)
-  const proofCharge = proofPrice * proofImages * totalQuantity
-  const grandTotal = actionsCost + proofCharge
-  const insufficient = grandTotal > 0 && grandTotal > balance
+  // Debounced live total preview (server returns total only).
+  useEffect(() => {
+    if (!(rewardNum > 0) || quantityNum < 1) {
+      setTotalCost(null)
+      setTotalLoading(false)
+      return
+    }
+    const seq = ++previewSeq.current
+    setTotalLoading(true)
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        const { data, error: rpcErr } = await supabase.rpc('preview_video_campaign_total', {
+          p_reward: rewardNum,
+          p_quantity: quantityNum,
+          p_proof_images: proofImages,
+        })
+        if (previewSeq.current !== seq) return
+        setTotalLoading(false)
+        const result = data as RpcResult | null
+        if (rpcErr || !result?.ok) {
+          setTotalCost(null)
+          return
+        }
+        setTotalCost(Number(result.total_cost ?? 0))
+      })()
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [rewardNum, quantityNum, proofImages])
 
   const createCampaign = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
     setMsg('')
+    if (selectedActions.length === 0) {
+      return setError('Select at least one action (View, Like, Comment or Share).')
+    }
     if (!title.trim()) return setError('Enter the video title.')
-    if (!link.trim().startsWith('http')) return setError('Video link must start with http:// or https://')
-    if (lines.length === 0) return setError('Select at least one action (View, Like, Comment or Share).')
-    for (const l of lines) {
-      if (!(l.reward > 0)) return setError(`Enter the reward per ${l.label.toLowerCase()} (Tk).`)
-      if (!(l.quantity >= 1)) return setError(`Enter how many ${l.label.toLowerCase()}s you want.`)
+    if (!link.trim().startsWith('http')) {
+      return setError('Video link must start with http:// or https://')
+    }
+    if (!(rewardNum > 0)) return setError('Enter the reward per task (Tk).')
+    if (quantityNum < 1) return setError('Enter how many tasks you want.')
+    if (totalCost === null) {
+      return setError('Total cost is still calculating — wait a moment and try again.')
     }
     if (insufficient) {
       return setError(
-        `Insufficient balance: this campaign costs ${formatTaka(grandTotal)} but your balance is ${formatTaka(balance)}. Deposit first, then create the campaign.`,
+        `Insufficient balance: this campaign costs ${formatTaka(totalCost)} but your balance is ${formatTaka(balance)}. Deposit first, then create the campaign.`,
       )
     }
     setBusy(true)
@@ -187,7 +247,9 @@ function PublisherCampaigns() {
       p_platform: platform,
       p_title: title.trim(),
       p_link: link.trim(),
-      p_actions: lines.map((l) => ({ type: l.type, reward: l.reward, quantity: l.quantity })),
+      p_actions: selectedActions,
+      p_reward: rewardNum,
+      p_quantity: quantityNum,
       p_proof_images: proofImages,
     })
     setBusy(false)
@@ -196,18 +258,18 @@ function PublisherCampaigns() {
     if (!result?.ok) {
       if (result?.reason === 'insufficient_balance') {
         return setError(
-          `Insufficient balance: this campaign costs ${formatTaka(Number(result.total_cost ?? grandTotal))} but your balance is ${formatTaka(Number(result.balance ?? balance))}. Deposit first, then create the campaign.`,
+          `Insufficient balance: this campaign costs ${formatTaka(Number(result.total_cost ?? totalCost))} but your balance is ${formatTaka(Number(result.balance ?? balance))}. Deposit first, then create the campaign.`,
         )
       }
       return setError(`Could not create the campaign (${result?.reason ?? 'unknown error'}).`)
     }
     setMsg(
-      `🎉 Campaign created and live for workers! ${formatTaka(Number(result.total_cost ?? grandTotal))} was deducted from your balance.`,
+      `🎉 Campaign created and live for workers! ${formatTaka(Number(result.total_cost ?? totalCost))} was deducted from your balance.`,
     )
     setTitle('')
     setLink('')
-    setRewards({ view: '', like: '', comment: '', share: '' })
-    setQuantities({ view: '', like: '', comment: '', share: '' })
+    setReward('')
+    setQuantity('')
     await load()
   }
 
@@ -215,6 +277,21 @@ function PublisherCampaigns() {
     setError('')
     setMsg('')
     setBusyId(sub.id)
+    let deleteNote = ''
+    if (approve) {
+      // Delete the proof images from storage FIRST (the delete policy
+      // matches pending submissions), then approve — approval clears
+      // proof_urls. If deletion fails we still approve and say so.
+      const paths = (sub.proof_urls ?? [])
+        .map(proofPathFromUrl)
+        .filter((p): p is string => Boolean(p))
+      if (paths.length > 0) {
+        const { error: delErr } = await supabase.storage.from('proof-images').remove(paths)
+        deleteNote = delErr
+          ? ' (Proof images could not be deleted from storage — please tell the admin.)'
+          : ' Proof images deleted from storage 🗑'
+      }
+    }
     const { data, error: rpcErr } = await supabase.rpc(
       approve ? 'approve_video_submission' : 'reject_video_submission',
       { p_submission_id: sub.id },
@@ -224,14 +301,14 @@ function PublisherCampaigns() {
     const result = data as RpcResult | null
     if (!result?.ok) {
       return setError(
-        result?.reason === 'action_full'
-          ? 'That action is already full — this submission cannot be approved.'
+        result?.reason === 'campaign_full'
+          ? 'This campaign is already full — this submission cannot be approved.'
           : `Could not ${approve ? 'approve' : 'reject'} (${result?.reason ?? 'unknown error'}).`,
       )
     }
     setMsg(
       approve
-        ? `✅ Approved — ${formatTaka(sub.reward)} paid to the worker.`
+        ? `✅ Approved — ${formatTaka(Number(result.reward ?? sub.reward))} paid to the worker.${deleteNote}`
         : 'Submission rejected. The slot is free for another worker.',
     )
     await load()
@@ -248,80 +325,74 @@ function PublisherCampaigns() {
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
 
-      <Card className="mt">
-        <h3>🚀 Create a video campaign</h3>
-        <p className="muted small">
-          Pick a platform and what workers must do — view, like, comment, share (one or all).
-          You pay upfront from your balance; workers are paid when you approve their proof.
-        </p>
+      <Card className="mt vc-create-card">
+        <div className="vc-hero">
+          <div className="vc-hero-icon" aria-hidden="true">🚀</div>
+          <div>
+            <h3>Create a video campaign</h3>
+            <p>
+              Pick a platform and the actions — workers do them all together in one task,
+              send proof screenshots, and you pay only when you approve.
+            </p>
+          </div>
+        </div>
         <form onSubmit={createCampaign}>
-          <Field label="1️⃣ Platform (select one)">
-            <div className="chip-row" role="radiogroup" aria-label="Platform">
-              {CAMPAIGN_PLATFORMS.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  role="radio"
-                  aria-checked={platform === p}
-                  className={`chip${platform === p ? ' chip-active' : ''}`}
-                  onClick={() => setPlatform(p)}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-          </Field>
+          <div className="vc-step">
+            <span className="vc-step-num">1</span>
+            <span className="vc-step-title">Platform</span>
+            <span className="vc-step-hint">select one</span>
+          </div>
+          <div className="chip-row" role="radiogroup" aria-label="Platform">
+            {CAMPAIGN_PLATFORMS.map((p) => (
+              <button
+                key={p.name}
+                type="button"
+                role="radio"
+                aria-checked={platform === p.name}
+                className={`chip vc-platform-chip${platform === p.name ? ' chip-active' : ''}`}
+                onClick={() => setPlatform(p.name)}
+              >
+                {p.emoji} {p.name}
+              </button>
+            ))}
+          </div>
 
-          <Field label="2️⃣ Actions (select one or all)">
-            <div className="chip-row">
-              {CAMPAIGN_ACTIONS.map((a) => (
-                <button
-                  key={a.type}
-                  type="button"
-                  aria-pressed={selected[a.type]}
-                  className={`chip chip-action${selected[a.type] ? ' chip-active' : ''}`}
-                  onClick={() => setSelected((prev) => ({ ...prev, [a.type]: !prev[a.type] }))}
-                >
-                  {a.emoji} {a.label} {selected[a.type] ? '✓' : ''}
-                </button>
-              ))}
-            </div>
-          </Field>
+          <div className="vc-step">
+            <span className="vc-step-num">2</span>
+            <span className="vc-step-title">Actions</span>
+            <span className="vc-step-hint">one or all — done together in one task</span>
+          </div>
+          <div className="vc-action-grid">
+            {CAMPAIGN_ACTIONS.map((a) => (
+              <button
+                key={a.type}
+                type="button"
+                aria-pressed={selected[a.type]}
+                className={`vc-action-card${selected[a.type] ? ' vc-action-card-active' : ''}`}
+                onClick={() => setSelected((prev) => ({ ...prev, [a.type]: !prev[a.type] }))}
+              >
+                <span className="vc-action-card-emoji" aria-hidden="true">{a.emoji}</span>
+                <span className="vc-action-card-label">{a.label}</span>
+                <span className="vc-action-card-hint">{a.hint}</span>
+                {selected[a.type] ? <span className="vc-action-card-check" aria-hidden="true">✓</span> : null}
+              </button>
+            ))}
+          </div>
+          <p className="vc-combined-note">
+            🤝 The worker will do{' '}
+            <strong>
+              {selectedActions.length === 0
+                ? 'the selected actions'
+                : selectedActions.map((t) => actionMeta(t).label).join(' + ')}
+            </strong>{' '}
+            together in a single task — one reward for the whole task.
+          </p>
 
-          {lines.map((l) => (
-            <div key={l.type} className="campaign-action-box">
-              <div className="campaign-action-head">
-                {l.emoji} {l.label}
-                {l.cost > 0 ? <span className="campaign-action-cost">{formatTaka(l.cost)}</span> : null}
-              </div>
-              <div className="campaign-action-inputs">
-                <Field label={`Reward per ${l.label.toLowerCase()} (Tk)`}>
-                  <TextInput
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="0.01"
-                    value={rewards[l.type]}
-                    onChange={(e) => setRewards((prev) => ({ ...prev, [l.type]: e.target.value }))}
-                    placeholder="2"
-                  />
-                </Field>
-                <Field label={`How many ${l.label.toLowerCase()}s?`}>
-                  <TextInput
-                    type="number"
-                    inputMode="numeric"
-                    min="1"
-                    step="1"
-                    value={quantities[l.type]}
-                    onChange={(e) => setQuantities((prev) => ({ ...prev, [l.type]: e.target.value }))}
-                    placeholder="100"
-                  />
-                </Field>
-              </div>
-            </div>
-          ))}
-
-          <Field label="3️⃣ Video title">
+          <div className="vc-step">
+            <span className="vc-step-num">3</span>
+            <span className="vc-step-title">Video</span>
+          </div>
+          <Field label="Video title">
             <TextInput
               required
               value={title}
@@ -340,61 +411,109 @@ function PublisherCampaigns() {
             />
           </Field>
 
-          <Field
-            label="4️⃣ Proof images the worker must upload"
-            hint={`Each proof image costs ${formatTaka(proofPrice)} per completion. The worker cannot submit without exactly this many images.`}
-          >
-            <div className="chip-row" role="radiogroup" aria-label="Proof images">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  role="radio"
-                  aria-checked={proofImages === n}
-                  className={`chip${proofImages === n ? ' chip-active' : ''}`}
-                  onClick={() => setProofImages(n)}
-                >
-                  🖼 {n} {n === 1 ? 'image' : 'images'}
-                </button>
-              ))}
-            </div>
-          </Field>
+          <div className="vc-step">
+            <span className="vc-step-num">4</span>
+            <span className="vc-step-title">Reward &amp; quantity</span>
+          </div>
+          <div className="campaign-action-inputs">
+            <Field label="Reward per task (Tk)">
+              <TextInput
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                value={reward}
+                onChange={(e) => setReward(e.target.value)}
+                placeholder="5"
+              />
+            </Field>
+            <Field label="How many tasks?">
+              <TextInput
+                type="number"
+                inputMode="numeric"
+                min="1"
+                step="1"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                placeholder="100"
+              />
+            </Field>
+          </div>
 
-          <div className="campaign-breakdown">
-            {lines.map((l) => (
-              <div key={l.type} className="campaign-breakdown-row">
-                <span>
-                  {l.emoji} {l.label}: {formatTaka(l.reward)} × {l.quantity}
+          <div className="vc-step">
+            <span className="vc-step-num">5</span>
+            <span className="vc-step-title">Proof images</span>
+            <span className="vc-step-hint">maximum 2</span>
+          </div>
+          <div className="vc-proof-grid" role="radiogroup" aria-label="Proof images">
+            {[1, 2].map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={proofImages === n}
+                className={`vc-proof-card${proofImages === n ? ' vc-proof-card-active' : ''}`}
+                onClick={() => setProofImages(n)}
+              >
+                <span className="vc-proof-slots" aria-hidden="true">
+                  {Array.from({ length: n }, (_, i) => (
+                    <span key={i} className="vc-proof-slot-visual">🖼</span>
+                  ))}
                 </span>
-                <span>{formatTaka(l.cost)}</span>
-              </div>
+                <span className="vc-proof-card-label">
+                  {n} proof {n === 1 ? 'image' : 'images'}
+                </span>
+                <span className="vc-proof-card-hint">
+                  Worker must upload exactly {n} screenshot{n === 1 ? '' : 's'}
+                </span>
+                {proofImages === n ? <span className="vc-action-card-check" aria-hidden="true">✓</span> : null}
+              </button>
             ))}
-            <div className="campaign-breakdown-row">
-              <span>
-                🖼 Proof charge: {formatTaka(proofPrice)} × {proofImages}{' '}
-                {proofImages === 1 ? 'image' : 'images'} × {totalQuantity} completions
-              </span>
-              <span>{formatTaka(proofCharge)}</span>
+          </div>
+
+          <div className="vc-summary">
+            <div className="vc-summary-row">
+              <span>🎯 Reward per task</span>
+              <span>{rewardNum > 0 ? formatTaka(rewardNum) : '—'}</span>
             </div>
-            <div className="campaign-breakdown-row campaign-breakdown-total">
+            <div className="vc-summary-row">
+              <span>🔢 Number of tasks</span>
+              <span>{quantityNum >= 1 ? quantityNum : '—'}</span>
+            </div>
+            <div className="vc-summary-row vc-summary-total">
               <span>💰 Total cost</span>
-              <span>{formatTaka(grandTotal)}</span>
+              <span>
+                {totalLoading
+                  ? 'Calculating…'
+                  : totalCost !== null
+                    ? formatTaka(totalCost)
+                    : 'Enter reward & quantity'}
+              </span>
             </div>
-            <div className="campaign-breakdown-row">
+            <div className="vc-summary-row vc-summary-balance">
               <span>👛 Your balance</span>
               <span>{formatTaka(balance)}</span>
             </div>
           </div>
 
-          {insufficient ? (
+          {insufficient && totalCost !== null ? (
             <Notice tone="warn">
-              ⚠️ Insufficient balance — you need {formatTaka(grandTotal - balance)} more.{' '}
+              ⚠️ Insufficient balance — you need {formatTaka(totalCost - balance)} more.{' '}
               <Link to="/wallet">Deposit from Wallet →</Link>
             </Notice>
           ) : null}
 
-          <Button tone="gold" block type="submit" disabled={busy || insufficient || grandTotal <= 0}>
-            {busy ? 'Creating…' : `Create campaign (${formatTaka(grandTotal)})`}
+          <Button
+            tone="gold"
+            block
+            type="submit"
+            disabled={busy || insufficient || totalCost === null || totalLoading}
+          >
+            {busy
+              ? 'Creating…'
+              : totalCost !== null
+                ? `🚀 Create campaign (${formatTaka(totalCost)})`
+                : '🚀 Create campaign'}
           </Button>
         </form>
       </Card>
@@ -404,40 +523,45 @@ function PublisherCampaigns() {
         {campaigns.length === 0 ? (
           <EmptyState title="🚀 No campaigns yet" body="Create your first video campaign above." />
         ) : (
-          campaigns.map((c) => (
-            <div key={c.id} className="campaign-card">
-              <div className="campaign-card-head">
-                <div className="list-row-main">
-                  <div className="list-row-title">{c.title}</div>
-                  <div className="list-row-sub">
-                    {formatDate(c.created_at)} · Total {formatTaka(c.total_cost)} · 🖼 {c.proof_images}{' '}
-                    proof {c.proof_images === 1 ? 'image' : 'images'} ({formatTaka(c.proof_charge)})
+          campaigns.map((c) => {
+            const qty = c.quantity ?? 0
+            const done = c.completed_count ?? 0
+            const pct = qty > 0 ? Math.min(100, Math.round((done / qty) * 100)) : 0
+            return (
+              <div key={c.id} className="campaign-card">
+                <div className="campaign-card-head">
+                  <div className="list-row-main">
+                    <div className="list-row-title">{c.title}</div>
+                    <div className="list-row-sub">
+                      {formatDate(c.created_at)} · Total {formatTaka(c.total_cost)} · 🖼 {c.proof_images}{' '}
+                      proof {c.proof_images === 1 ? 'image' : 'images'}
+                      {c.reward_per_task !== null && c.reward_per_task !== undefined
+                        ? ` · ${formatTaka(c.reward_per_task)} per task`
+                        : ''}
+                    </div>
+                    <ActionBadges actions={c.required_actions} />
                   </div>
+                  <Badge tone="navy">
+                    {platformEmoji(c.platform)} {c.platform}
+                  </Badge>
+                  {statusBadge(c.status)}
                 </div>
-                <Badge tone="navy">{c.platform}</Badge>
-                {statusBadge(c.status)}
-              </div>
-              {(c.actions ?? []).map((a) => {
-                const meta = actionMeta(a.type)
-                const pct = a.quantity > 0 ? Math.min(100, Math.round((a.completed / a.quantity) * 100)) : 0
-                return (
-                  <div key={a.type} className="campaign-progress">
+                {qty > 0 ? (
+                  <div className="campaign-progress">
                     <div className="campaign-progress-label">
+                      <span>✅ Tasks completed</span>
                       <span>
-                        {meta.emoji} {meta.label} · {formatTaka(a.reward)} each
-                      </span>
-                      <span>
-                        {a.completed}/{a.quantity} done
+                        {done}/{qty} done
                       </span>
                     </div>
                     <div className="campaign-progress-bar">
                       <div className="campaign-progress-fill" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
-                )
-              })}
-            </div>
-          ))
+                ) : null}
+              </div>
+            )
+          })
         )}
       </Card>
 
@@ -480,28 +604,31 @@ function SubmissionRow({
   busy?: boolean
   onReview?: (sub: VideoCampaignSubmission, approve: boolean) => Promise<void>
 }) {
-  const meta = actionMeta(sub.action_type)
+  const urls = sub.proof_urls ?? []
   return (
     <div className="campaign-card">
       <div className="campaign-card-head">
         <div className="list-row-main">
-          <div className="list-row-title">
-            {meta.emoji} {meta.label} — {campaign?.title ?? 'Campaign'}
-          </div>
+          <div className="list-row-title">{campaign?.title ?? 'Campaign'}</div>
           <div className="list-row-sub">
             {sub.worker_email ?? `Worker …${sub.worker_id.slice(-4)}`} · {formatDate(sub.created_at)} ·
             Reward {formatTaka(sub.reward)}
           </div>
+          <ActionBadges actions={campaign?.required_actions} />
         </div>
         {statusBadge(sub.status)}
       </div>
-      <div className="proof-thumbs">
-        {(sub.proof_urls ?? []).map((url, i) => (
-          <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-            <img src={url} alt={`Proof ${i + 1}`} loading="lazy" />
-          </a>
-        ))}
-      </div>
+      {urls.length > 0 ? (
+        <div className="proof-thumbs">
+          {urls.map((url, i) => (
+            <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+              <img src={url} alt={`Proof ${i + 1}`} loading="lazy" />
+            </a>
+          ))}
+        </div>
+      ) : sub.status === 'approved' ? (
+        <p className="small muted vc-proof-deleted">🗑 Proof deleted after approval</p>
+      ) : null}
       {onReview && sub.status === 'pending' ? (
         <div className="row-actions">
           <Button tone="green" className="btn-sm" disabled={busy} onClick={() => void onReview(sub, true)}>
@@ -526,7 +653,7 @@ function WorkerCampaigns() {
   const [msg, setMsg] = useState('')
   const [campaigns, setCampaigns] = useState<VideoCampaign[]>([])
   const [mySubs, setMySubs] = useState<VideoCampaignSubmission[]>([])
-  const [openKey, setOpenKey] = useState('')
+  const [openId, setOpenId] = useState('')
   const [files, setFiles] = useState<(File | null)[]>([])
   const [busy, setBusy] = useState(false)
 
@@ -538,6 +665,7 @@ function WorkerCampaigns() {
         .select('*')
         .eq('status', 'active')
         .neq('publisher_id', user.id)
+        .not('reward_per_task', 'is', null)
         .order('created_at', { ascending: false }),
       supabase
         .from('video_campaign_submissions')
@@ -556,26 +684,26 @@ function WorkerCampaigns() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id])
 
-  const subFor = (campaignId: string, type: VideoCampaignActionType) =>
-    mySubs.find((s) => s.campaign_id === campaignId && s.action_type === type)
+  const subFor = (campaignId: string) => mySubs.find((s) => s.campaign_id === campaignId)
 
-  const openSubmit = (campaign: VideoCampaign, type: VideoCampaignActionType) => {
-    const key = `${campaign.id}:${type}`
-    if (openKey === key) {
-      setOpenKey('')
+  const openSubmit = (campaign: VideoCampaign) => {
+    if (openId === campaign.id) {
+      setOpenId('')
       setFiles([])
     } else {
-      setOpenKey(key)
+      setOpenId(campaign.id)
       setFiles(Array.from({ length: campaign.proof_images }, () => null))
     }
     setError('')
     setMsg('')
   }
 
-  const submitProof = async (campaign: VideoCampaign, type: VideoCampaignActionType, reward: number) => {
+  const submitProof = async (campaign: VideoCampaign) => {
     if (!user) return
     if (files.length !== campaign.proof_images || files.some((f) => !f)) {
-      setError(`Upload exactly ${campaign.proof_images} proof ${campaign.proof_images === 1 ? 'image' : 'images'} to submit.`)
+      setError(
+        `Upload exactly ${campaign.proof_images} proof ${campaign.proof_images === 1 ? 'image' : 'images'} to submit.`,
+      )
       return
     }
     setError('')
@@ -585,7 +713,7 @@ function WorkerCampaigns() {
     for (let i = 0; i < files.length; i++) {
       const file = files[i] as File
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
-      const path = `${user.id}/${campaign.id}-${type}-${i + 1}-${Date.now()}.${ext}`
+      const path = `${user.id}/${campaign.id}-${i + 1}-${Date.now()}.${ext}`
       const { error: upErr } = await supabase.storage.from('proof-images').upload(path, file, {
         contentType: file.type || 'image/jpeg',
         upsert: false,
@@ -601,8 +729,8 @@ function WorkerCampaigns() {
       campaign_id: campaign.id,
       worker_id: user.id,
       worker_email: user.email ?? null,
-      action_type: type,
-      reward,
+      action_type: 'all',
+      reward: Number(campaign.reward_per_task ?? 0),
       proof_urls: urls,
       status: 'pending',
     })
@@ -610,12 +738,12 @@ function WorkerCampaigns() {
     if (insErr) {
       setError(
         insErr.message.includes('duplicate') || insErr.message.includes('unique')
-          ? 'You already submitted proof for this action.'
+          ? 'You already submitted proof for this campaign.'
           : insErr.message,
       )
       return
     }
-    setOpenKey('')
+    setOpenId('')
     setFiles([])
     setMsg('🎉 Proof submitted! The publisher will review it — you get paid on approval.')
     await load()
@@ -628,108 +756,125 @@ function WorkerCampaigns() {
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
       <Card className="mt">
-        <h3>🚀 Video campaigns — earn Taka</h3>
-        <p className="muted small">
-          Open the video, do the action (view / like / comment / share), upload the proof
-          screenshots and submit. The publisher reviews and pays you on approval.
-        </p>
+        <div className="vc-hero vc-hero-worker">
+          <div className="vc-hero-icon" aria-hidden="true">🎬</div>
+          <div>
+            <h3>Video campaigns — earn Taka</h3>
+            <p>
+              Open the video, do all the actions shown together, upload the proof
+              screenshots and submit. The publisher reviews and pays you on approval.
+            </p>
+          </div>
+        </div>
         {campaigns.length === 0 ? (
           <EmptyState title="📭 No campaigns right now" body="Publisher video campaigns will appear here." />
         ) : (
-          campaigns.map((c) => (
-            <div key={c.id} className="campaign-card">
-              <div className="campaign-card-head">
-                <div className="list-row-main">
-                  <div className="list-row-title">{c.title}</div>
-                  <div className="list-row-sub">
-                    🖼 Upload {c.proof_images} proof {c.proof_images === 1 ? 'image' : 'images'} ·{' '}
-                    {formatDate(c.created_at)}
+          campaigns.map((c) => {
+            const qty = c.quantity ?? 0
+            const remaining = Math.max(0, qty - (c.completed_count ?? 0))
+            const mine = subFor(c.id)
+            const isOpen = openId === c.id
+            const actions = c.required_actions ?? []
+            return (
+              <div key={c.id} className="campaign-card vc-worker-card">
+                <div className="campaign-card-head">
+                  <div className="list-row-main">
+                    <div className="list-row-title">{c.title}</div>
+                    <div className="list-row-sub">
+                      🖼 Upload {c.proof_images} proof {c.proof_images === 1 ? 'image' : 'images'} ·{' '}
+                      {formatDate(c.created_at)}
+                    </div>
+                  </div>
+                  <Badge tone="navy">
+                    {platformEmoji(c.platform)} {c.platform}
+                  </Badge>
+                </div>
+
+                <div className="vc-task-box">
+                  <div className="vc-task-actions">
+                    <span className="vc-task-label">Do together:</span>
+                    <ActionBadges actions={actions} />
+                  </div>
+                  <div className="vc-task-reward">
+                    Earn <strong>{formatTaka(c.reward_per_task ?? 0)}</strong>
+                    <span className="small muted"> · {remaining} slots left</span>
                   </div>
                 </div>
-                <Badge tone="navy">{c.platform}</Badge>
-              </div>
-              <div className="row-actions">
-                <Button
-                  tone="navy"
-                  className="btn-sm"
-                  onClick={() => window.open(c.link, '_blank', 'noopener,noreferrer')}
-                >
-                  ▶️ Open video
-                </Button>
-              </div>
-              {(c.actions ?? []).map((a) => {
-                const meta = actionMeta(a.type)
-                const remaining = Math.max(0, a.quantity - a.completed)
-                const mine = subFor(c.id, a.type)
-                const key = `${c.id}:${a.type}`
-                const isOpen = openKey === key
-                return (
-                  <div key={a.type} className="campaign-action-row">
-                    <div className="campaign-action-row-main">
-                      <span>
-                        {meta.emoji} {meta.label} — earn <strong>{formatTaka(a.reward)}</strong>
-                      </span>
-                      <span className="small muted">{remaining} left</span>
+
+                <div className="row-actions">
+                  <Button
+                    tone="navy"
+                    className="btn-sm"
+                    onClick={() => window.open(c.link, '_blank', 'noopener,noreferrer')}
+                  >
+                    ▶️ Open video
+                  </Button>
+                  {mine ? (
+                    <span className="small vc-my-status">
+                      Your proof: {statusBadge(mine.status)}
+                      {mine.status === 'pending' ? ' waiting for publisher review' : ''}
+                      {mine.status === 'approved' ? ` — ${formatTaka(mine.reward)} paid ✅` : ''}
+                      {mine.status === 'rejected' ? ' — rejected by the publisher' : ''}
+                    </span>
+                  ) : remaining <= 0 ? (
+                    <span className="small muted">Full — no slots left</span>
+                  ) : (
+                    <Button tone="gold" className="btn-sm" onClick={() => openSubmit(c)}>
+                      {isOpen ? 'Close' : '📸 Submit proof'}
+                    </Button>
+                  )}
+                </div>
+
+                {isOpen && !mine ? (
+                  <div className="proof-upload-box">
+                    <p className="small muted">
+                      First do {actions.map((t) => actionMeta(t).label).join(' + ')} on the video,
+                      then upload exactly {c.proof_images} proof{' '}
+                      {c.proof_images === 1 ? 'image' : 'images'} (screenshot
+                      {c.proof_images === 1 ? '' : 's'}). Submit unlocks when{' '}
+                      {c.proof_images === 1 ? 'the image is' : 'both images are'} added.
+                    </p>
+                    <div className="proof-slots">
+                      {files.map((file, i) => (
+                        <label key={i} className="proof-slot vc-proof-slot">
+                          {file ? (
+                            <img src={URL.createObjectURL(file)} alt={`Proof ${i + 1} preview`} />
+                          ) : (
+                            <span>
+                              🖼
+                              <br />
+                              Image {i + 1}
+                            </span>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            hidden
+                            onChange={(e) => {
+                              const f = e.target.files?.[0] ?? null
+                              setFiles((prev) => prev.map((x, j) => (j === i ? f : x)))
+                            }}
+                          />
+                        </label>
+                      ))}
                     </div>
-                    {mine ? (
-                      <span className="small">
-                        Your proof: {statusBadge(mine.status)}
-                        {mine.status === 'pending' ? ' waiting for publisher review' : ''}
-                        {mine.status === 'approved' ? ` — ${formatTaka(mine.reward)} paid ✅` : ''}
-                      </span>
-                    ) : remaining <= 0 ? (
-                      <span className="small muted">Full — no slots left</span>
-                    ) : (
-                      <Button tone="gold" className="btn-sm" onClick={() => openSubmit(c, a.type)}>
-                        {isOpen ? 'Close' : '📸 Submit proof'}
-                      </Button>
-                    )}
-                    {isOpen && !mine ? (
-                      <div className="proof-upload-box">
-                        <p className="small muted">
-                          Upload exactly {c.proof_images} proof{' '}
-                          {c.proof_images === 1 ? 'image' : 'images'} (screenshot of your {meta.label.toLowerCase()}).
-                          Submit unlocks when all {c.proof_images} are added.
-                        </p>
-                        <div className="proof-slots">
-                          {files.map((file, i) => (
-                            <label key={i} className="proof-slot">
-                              {file ? (
-                                <img src={URL.createObjectURL(file)} alt={`Proof ${i + 1} preview`} />
-                              ) : (
-                                <span>🖼<br />Image {i + 1}</span>
-                              )}
-                              <input
-                                type="file"
-                                accept="image/*"
-                                hidden
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0] ?? null
-                                  setFiles((prev) => prev.map((x, j) => (j === i ? f : x)))
-                                }}
-                              />
-                            </label>
-                          ))}
-                        </div>
-                        <Button
-                          tone="green"
-                          block
-                          disabled={busy || files.some((f) => !f)}
-                          onClick={() => void submitProof(c, a.type, Number(a.reward))}
-                        >
-                          {busy
-                            ? 'Submitting…'
-                            : files.some((f) => !f)
-                              ? `Add ${files.filter((f) => !f).length} more image${files.filter((f) => !f).length === 1 ? '' : 's'}`
-                              : `Submit proof & earn ${formatTaka(a.reward)}`}
-                        </Button>
-                      </div>
-                    ) : null}
+                    <Button
+                      tone="green"
+                      block
+                      disabled={busy || files.some((f) => !f)}
+                      onClick={() => void submitProof(c)}
+                    >
+                      {busy
+                        ? 'Submitting…'
+                        : files.some((f) => !f)
+                          ? `Add ${files.filter((f) => !f).length} more image${files.filter((f) => !f).length === 1 ? '' : 's'}`
+                          : `Submit proof & earn ${formatTaka(c.reward_per_task ?? 0)}`}
+                    </Button>
                   </div>
-                )
-              })}
-            </div>
-          ))
+                ) : null}
+              </div>
+            )
+          })
         )}
       </Card>
     </>

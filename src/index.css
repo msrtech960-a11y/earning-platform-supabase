@@ -1581,3 +1581,131 @@ html, body { overflow-y: auto; overflow-anchor: none; }
   width: 84px; height: 84px; object-fit: cover; border-radius: 14px;
   border: 1px solid var(--border); display: block;
 }
+
+/* ===========================================================================
+   Publisher Video Campaigns v2 (2026-12-12, migration 0010)
+   One combined task, one reward, one quantity, proof max 2, total only.
+   =========================================================================== */
+.vc-create-card { overflow: hidden; }
+.vc-hero {
+  display: flex; gap: 14px; align-items: center;
+  background: linear-gradient(135deg, #2a3a75, #1d2b53 60%, #141d3d);
+  color: #fff; border-radius: 18px; padding: 18px; margin-bottom: 18px;
+  box-shadow: 0 14px 30px rgba(29, 43, 83, 0.35);
+}
+.vc-hero h3 { margin: 0 0 4px; color: #fff; font-size: 19px; }
+.vc-hero p { margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.85); line-height: 1.45; }
+.vc-hero-icon {
+  flex: 0 0 auto; width: 56px; height: 56px; border-radius: 18px; font-size: 28px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #ffd968, #f5c542);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.6), 0 10px 20px rgba(245,197,66,0.4);
+}
+.vc-step { display: flex; align-items: baseline; gap: 8px; margin: 20px 0 10px; }
+.vc-step:first-of-type { margin-top: 4px; }
+.vc-step-num {
+  flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+  background: linear-gradient(145deg, #ffd968, #f5c542); color: #5c4300;
+  font-weight: 900; font-size: 13px; display: inline-flex;
+  align-items: center; justify-content: center; align-self: center;
+  box-shadow: 0 4px 10px rgba(245, 197, 66, 0.45);
+}
+.vc-step-title { font-weight: 800; color: var(--navy); font-size: 16px; }
+.vc-step-hint { font-size: 12px; color: var(--muted); }
+.vc-platform-chip { padding: 9px 15px; }
+.vc-action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vc-action-card {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start;
+  gap: 2px; padding: 14px; border-radius: 16px; cursor: pointer; text-align: left;
+  border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+.vc-action-card:active { transform: scale(0.97); }
+.vc-action-card-active {
+  border-color: var(--gold);
+  background: linear-gradient(145deg, #ffffff, #fdf6dd);
+  box-shadow: 0 10px 22px rgba(245, 197, 66, 0.35);
+}
+.vc-action-card-emoji { font-size: 26px; line-height: 1.1; }
+.vc-action-card-label { font-weight: 800; color: var(--navy); font-size: 16px; }
+.vc-action-card-hint { font-size: 12px; color: var(--muted); }
+.vc-action-card-check {
+  position: absolute; top: 10px; right: 10px; width: 24px; height: 24px;
+  border-radius: 50%; background: linear-gradient(145deg, #ffd968, #f5c542);
+  color: #5c4300; font-weight: 900; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 10px rgba(245, 197, 66, 0.5);
+}
+.vc-combined-note {
+  margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; font-size: 13px;
+  background: var(--surface-muted); border: 1px dashed rgba(29, 43, 83, 0.3); color: var(--text);
+}
+.vc-proof-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vc-proof-card {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  gap: 4px; padding: 16px 12px; border-radius: 18px; cursor: pointer; text-align: center;
+  border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+.vc-proof-card:active { transform: scale(0.97); }
+.vc-proof-card-active {
+  border-color: var(--gold);
+  background: linear-gradient(160deg, #ffffff, #fdf0c4);
+  box-shadow: 0 12px 26px rgba(245, 197, 66, 0.4);
+}
+.vc-proof-slots { display: flex; gap: 8px; margin-bottom: 4px; }
+.vc-proof-slot-visual {
+  width: 52px; height: 52px; border-radius: 14px; font-size: 24px;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px dashed rgba(29, 43, 83, 0.35);
+  background: linear-gradient(145deg, #ffffff, #fdf6dd);
+}
+.vc-proof-card-active .vc-proof-slot-visual { border-color: var(--gold); border-style: solid; }
+.vc-proof-card-label { font-weight: 800; color: var(--navy); font-size: 15px; }
+.vc-proof-card-hint { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.vc-summary {
+  margin: 20px 0 14px; padding: 16px 18px; border-radius: 18px; color: #fff;
+  background: linear-gradient(135deg, #2a3a75, #1d2b53 65%, #141d3d);
+  box-shadow: 0 14px 30px rgba(29, 43, 83, 0.35);
+}
+.vc-summary-row {
+  display: flex; justify-content: space-between; gap: 12px;
+  font-size: 14px; padding: 4px 0; color: rgba(255, 255, 255, 0.88);
+}
+.vc-summary-total {
+  font-weight: 900; font-size: 20px; color: #ffd968;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  margin-top: 8px; padding-top: 12px;
+}
+.vc-summary-balance { color: rgba(255, 255, 255, 0.7); font-size: 13px; }
+.vc-action-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.vc-action-badge {
+  font-size: 12px; font-weight: 700; color: var(--navy);
+  background: linear-gradient(145deg, #ffffff, #fdf6dd);
+  border: 1px solid rgba(245, 197, 66, 0.65);
+  padding: 3px 10px; border-radius: 999px;
+}
+.vc-proof-deleted { margin-top: 10px; }
+.vc-worker-card { box-shadow: 0 8px 20px rgba(29, 43, 83, 0.08); }
+.vc-task-box {
+  margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+  background: linear-gradient(145deg, #ffffff, #fdf6dd);
+  border: 1.5px solid rgba(245, 197, 66, 0.55);
+  display: flex; flex-wrap: wrap; gap: 8px 16px;
+  align-items: center; justify-content: space-between;
+}
+.vc-task-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vc-task-actions .vc-action-badges { margin-top: 0; }
+.vc-task-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.vc-task-reward { font-size: 15px; color: var(--navy); }
+.vc-task-reward strong { color: #8a6400; font-size: 17px; }
+.vc-my-status { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.vc-proof-slot { width: 96px; height: 96px; border-radius: 16px; }
+@media (max-width: 380px) {
+  .vc-action-grid, .vc-proof-grid { grid-template-columns: 1fr 1fr; }
+  .vc-hero { padding: 14px; }
+  .vc-hero-icon { width: 46px; height: 46px; font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-action-card, .vc-proof-card { transition: none; }
+}

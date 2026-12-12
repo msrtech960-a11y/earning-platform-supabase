@@ -352,7 +352,11 @@ export interface Referral {
 }
 
 // ---------------------------------------------------------------------------
-// Publisher Video Campaigns (migration 0009)
+// Publisher Video Campaigns (migrations 0009 + 0010 v2)
+// v2 model: ONE combined task — worker does ALL required_actions together,
+// ONE reward_per_task, ONE quantity, proof_images 1-2. The proof charge is
+// a hidden platform fee included in total_cost; it is never shown to
+// publisher/worker users (admin records only).
 // ---------------------------------------------------------------------------
 
 export type VideoCampaignPlatform =
@@ -371,14 +375,6 @@ export type VideoCampaignPlatform =
 
 export type VideoCampaignActionType = 'view' | 'like' | 'comment' | 'share'
 
-export interface VideoCampaignAction {
-  type: VideoCampaignActionType
-  /** Tk paid to the worker per approved completion. */
-  reward: number
-  quantity: number
-  completed: number
-}
-
 export type VideoCampaignStatus = 'active' | 'completed' | 'cancelled'
 
 export interface VideoCampaign {
@@ -387,10 +383,17 @@ export interface VideoCampaign {
   platform: VideoCampaignPlatform | string
   title: string
   link: string
-  actions: VideoCampaignAction[]
+  /** v2: actions the worker does together in one task. */
+  required_actions: VideoCampaignActionType[] | null
+  /** Tk paid to the worker per approved task. */
+  reward_per_task: number | null
+  quantity: number | null
+  completed_count: number
+  /** 1 or 2 (v2 maximum). */
   proof_images: number
-  /** Snapshot of platform_settings.proof_image_price at creation. */
+  /** Admin record only — never display to users. */
   proof_price: number
+  /** Admin record only — never display to users. */
   proof_charge: number
   total_cost: number
   status: VideoCampaignStatus
@@ -403,8 +406,10 @@ export interface VideoCampaignSubmission {
   campaign_id: string
   worker_id: string
   worker_email: string | null
-  action_type: VideoCampaignActionType
+  /** v2 submissions cover all actions: 'all' (legacy rows keep their type). */
+  action_type: VideoCampaignActionType | 'all' | null
   reward: number
+  /** Cleared to [] when approved (images deleted from storage). */
   proof_urls: string[]
   status: SubmissionStatus
   reviewed_by: string | null
