@@ -25,8 +25,6 @@ import { CreateTaskPage } from './pages/CreateTaskPage'
 import { VideosPage } from './pages/VideosPage'
 import { WalletPage } from './pages/WalletPage'
 import { TransactionsPage } from './pages/TransactionsPage'
-import { WithdrawPage } from './pages/WithdrawPage'
-import { DepositPage } from './pages/DepositPage'
 import { AccountPage } from './pages/AccountPage'
 import { SupportPage } from './pages/SupportPage'
 import { AdminOverview } from './admin/AdminOverview'
@@ -234,8 +232,8 @@ export default function App() {
             <Route path="/videos" element={<VideosPage />} />
             <Route path="/wallet" element={<WalletPage />} />
             <Route path="/transactions" element={<TransactionsPage />} />
-            <Route path="/withdraw" element={<WithdrawPage />} />
-            <Route path="/deposit" element={<DepositPage />} />
+            <Route path="/withdraw" element={<Navigate to="/wallet?tab=withdraw" replace />} />
+            <Route path="/deposit" element={<Navigate to="/wallet?tab=deposit" replace />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/support" element={<SupportPage />} />
           </Route>

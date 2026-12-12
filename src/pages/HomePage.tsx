@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Clock, TrendingUp } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ChevronRight, Clock, TrendingUp } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchMyNotifications, fetchWallet } from '../lib/data'
@@ -151,17 +151,23 @@ export function HomePage() {
   return (
     <div className="page">
       {/* ---- Profile header ---- */}
-      <div className="profile-header">
-        <Avatar name={profile?.name} imageUrl={avatarImage} size="lg" verified={verified} />
-        <div className="profile-header-info">
-          <div className="profile-header-welcome">Welcome back 👋</div>
-          <h1 className="profile-header-name">
+      <Link to="/account" className="profile-button" aria-label="Open your profile">
+        <span className="profile-button-avatar">
+          <Avatar name={profile?.name} imageUrl={avatarImage} size="lg" verified={verified} />
+        </span>
+        <span className="profile-button-info">
+          <span className="profile-header-welcome">Welcome back 👋</span>
+          <span className="profile-header-name">
             {profile?.name ?? 'User'}
             {verified ? <VerifiedBadge size={20} /> : null}
-          </h1>
-          <LevelChip totalEarned={totalEarned} />
-        </div>
-      </div>
+          </span>
+          <span className="profile-button-meta">
+            <LevelChip totalEarned={totalEarned} />
+            <span className="profile-button-mode">{publisher ? '📣 Publisher' : '🛠️ Worker'}</span>
+          </span>
+        </span>
+        <ChevronRight size={22} className="profile-button-chevron" />
+      </Link>
 
       <div className="balance-card">
         <div className="balance-head">
@@ -237,7 +243,7 @@ export function HomePage() {
       {publisher ? (
         <>
           <div className="quick-actions mt">
-            <Link to="/deposit">
+            <Link to="/wallet?tab=deposit">
               <Button tone="gold" block>
                 <ArrowDownToLine size={18} /> Deposit for boosting
               </Button>
@@ -311,7 +317,7 @@ export function HomePage() {
       ) : (
         <>
       <div className="quick-actions mt">
-        <Link to="/withdraw">
+        <Link to="/wallet?tab=withdraw">
           <Button tone="gold" block>
             <ArrowUpFromLine size={18} /> Withdraw
           </Button>
