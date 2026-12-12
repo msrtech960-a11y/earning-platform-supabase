@@ -10,21 +10,16 @@ live Firebase version is a separate codebase and keeps running until cutover.
 
 ## Status (2026-12-11)
 
-- **Database:** schema applied (28 tables, RLS on all, 64 policies).
-- **Data migration:** COMPLETE — Firebase data is live in Supabase (4 users,
-  1 wallet, 29 ledger rows, 27 deposits, 44 reader payments, 3 payment
-  methods, settings, audit/payment logs). All senders masked; gateway key
-  hash only. Users must reset their password by email on first Supabase
-  login (Firebase passwords cannot migrate).
-- **Website:** builds clean (`npm run build` passes). Live smoke test: the
-  landing page's public-withdrawals query returns the migrated 1900 Tk proof
-  row; anonymous reads of `wallets` / `platform_settings` correctly return
-  nothing (RLS).
-- **Not yet:** Edge Functions (deposit verify/auto-credit, reader ingest,
-  admin money ops), `0002_auth_trigger.sql` (apply before cutover),
-  Cloudflare Pages deploy, reader app rewrite. **Do NOT cut over until the
-  Edge Functions exist** — admin approvals currently update statuses only
-  and do not move money.
+- **Live:** https://earning-platform.pages.dev (Cloudflare Pages).
+- **Database:** Supabase, schema applied (28 tables, RLS on all).
+- **Data migration:** COMPLETE — Firebase data is live in Supabase. Users must
+  reset their password by email on first Supabase login (Firebase passwords
+  cannot migrate).
+- **Edge Functions:** deployed — deposit verify / auto-credit, reader ingest,
+  reader verify, admin money ops. QR repeat-payment fix deployed 2026-12-11.
+- **Auto-deploy:** pushing to `main` here rebuilds and redeploys the live site
+  on Cloudflare Pages (Git-connected project `earning-platform-git`, swapped
+  to the `earning-platform` name).
 
 ## Quick start
 
@@ -77,19 +72,12 @@ min_withdrawal, coin_rate, referral_reward, video_post_fee, auto_payment).
 
 ## Deploy (Cloudflare Pages)
 
-Do NOT deploy until the Edge Functions exist and the full user + admin flows
-are tested. When ready:
+The live site deploys automatically: push to `main` and Cloudflare Pages
+builds (`npm run build` → `dist/`) and deploys it. Project:
+`earning-platform` on Cloudflare Pages, connected to this repo.
 
-1. Push this repo to GitHub.
-2. Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git →
-   pick this repo.
-3. Framework preset: **Vite**. Build command: `npm run build`. Output: `dist`.
-4. Environment variables (Production): `VITE_SUPABASE_URL`,
-   `VITE_SUPABASE_ANON_KEY` (anon key only).
-5. Deploy. Later, connect a custom domain in Pages → Custom domains.
-
-Or from the CLI (after `npm run build`):
-`npx wrangler pages deploy dist --project-name=earning-platform`
+Environment variables (Production + Preview, set in the Cloudflare dashboard):
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (anon key only), `NODE_VERSION=22`.
 
 GitHub Pages is NOT used for this project.
 
@@ -106,14 +94,13 @@ supabase/
 migration/    Firebase → Supabase data-migration scripts (separate work)
 ```
 
-## What still needs Edge Functions (do NOT cut over without these)
+## Edge Functions (deployed)
 
-- Deposit verification + auto-credit (TrxID / QR phone verify against
-  `reader_payments`, then credit wallet + ledger row atomically).
-- Reader activation + payment ingest (reader app has no Supabase login).
-- Admin money operations (approve deposit/withdrawal/task/boost/video with
-  the actual wallet debit/credit).
-- Signup welcome bonus + referral reward.
+Deposit verification + auto-credit, reader activation + payment ingest,
+reader verification, admin money operations, signup welcome bonus and
+referral reward — all live as Supabase Edge Functions. They are deployed
+from the Supabase dashboard (Edge Functions editor); the source lives in
+`supabase/functions/` in this repo.
 
 ## Routes
 
