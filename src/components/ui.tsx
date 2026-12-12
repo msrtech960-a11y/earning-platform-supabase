@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------------------
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import type { Profile } from '../lib/types'
 
 export type IconTone = 'navy' | 'gold' | 'green' | 'red' | 'blue' | 'grey'
 
@@ -166,5 +167,118 @@ export function StatCard({ label, value, sub, icon }: { label: string; value: st
       <div className="stat-label">{label}</div>
       {sub ? <div className="stat-sub">{sub}</div> : null}
     </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Profiles: verified badge, emoji avatar, member levels.
+// ---------------------------------------------------------------------------
+
+/** True when the profile should show the blue verified badge:
+ *  admin-granted (profiles.is_verified, migration 0007) or staff role. */
+export function isVerifiedProfile(profile: Profile | null | undefined): boolean {
+  if (!profile) return false
+  return profile.is_verified === true || profile.role === 'admin' || profile.role === 'super_admin'
+}
+
+/** Blue verified seal with a white check, like social platforms use. */
+export function VerifiedBadge({ size = 18 }: { size?: number }) {
+  return (
+    <svg
+      className="verified-badge"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      role="img"
+      aria-label="Verified"
+    >
+      <title>Verified</title>
+      <path
+        fill="#1d9bf0"
+        d="M12 1.6l2.4 2 3.1-.6 1.1 3 3 1.1-.6 3.1 2 2.4-2 2.4.6 3.1-3 1.1-1.1 3-3.1-.6-2.4 2-2.4-2-3.1.6-1.1-3-3-1.1.6-3.1-2-2.4 2-2.4L3.4 7l3-1.1 1.1-3 3.1.6z"
+      />
+      <path
+        fill="#fff"
+        d="M10.7 15.9l-3.1-3.1 1.5-1.5 1.6 1.6 4.5-4.5 1.5 1.5z"
+      />
+    </svg>
+  )
+}
+
+function initialsOf(name: string | null | undefined): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'U'
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase()
+  return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase()
+}
+
+/**
+ * Circular profile avatar with a gold ring. Shows the user's chosen
+ * emoji on a soft gradient, or their initials on a navy/gold gradient.
+ * A small verified badge overlaps the bottom-right when verified.
+ */
+export function Avatar({
+  name,
+  emoji,
+  size = 'md',
+  verified = false,
+}: {
+  name?: string | null
+  emoji?: string | null
+  size?: 'sm' | 'md' | 'lg' | 'xl'
+  verified?: boolean
+}) {
+  return (
+    <span className={`avatar avatar-${size}${emoji ? ' avatar-emoji' : ''}`} aria-hidden="true">
+      <span className="avatar-face">{emoji || initialsOf(name)}</span>
+      {verified ? (
+        <span className="avatar-badge">
+          <VerifiedBadge size={size === 'sm' ? 14 : size === 'md' ? 16 : 20} />
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
+export interface MemberLevel {
+  name: string
+  emoji: string
+  min: number
+  next: { name: string; emoji: string; min: number } | null
+  /** 0..1 progress toward the next level (1 at the top level). */
+  progress: number
+}
+
+const MEMBER_LEVELS: { name: string; emoji: string; min: number }[] = [
+  { name: 'Starter', emoji: '🌱', min: 0 },
+  { name: 'Bronze', emoji: '🥉', min: 100 },
+  { name: 'Silver', emoji: '🥈', min: 500 },
+  { name: 'Gold', emoji: '🥇', min: 2000 },
+  { name: 'Diamond', emoji: '💎', min: 10000 },
+  { name: 'Legend', emoji: '👑', min: 50000 },
+]
+
+/** Member level from lifetime total earned (Tk). */
+export function memberLevel(totalEarned: number): MemberLevel {
+  const earned = Number.isFinite(totalEarned) ? Math.max(0, totalEarned) : 0
+  let idx = 0
+  for (let i = 0; i < MEMBER_LEVELS.length; i++) {
+    if (earned >= MEMBER_LEVELS[i].min) idx = i
+  }
+  const current = MEMBER_LEVELS[idx]
+  const next = idx + 1 < MEMBER_LEVELS.length ? MEMBER_LEVELS[idx + 1] : null
+  const progress = next
+    ? Math.min(1, Math.max(0, (earned - current.min) / (next.min - current.min)))
+    : 1
+  return { name: current.name, emoji: current.emoji, min: current.min, next, progress }
+}
+
+/** Pill showing the member's level, e.g. "🥇 Gold member". */
+export function LevelChip({ totalEarned }: { totalEarned: number }) {
+  const level = memberLevel(totalEarned)
+  return (
+    <span className="level-chip">
+      <span aria-hidden="true">{level.emoji}</span> {level.name} member
+    </span>
   )
 }

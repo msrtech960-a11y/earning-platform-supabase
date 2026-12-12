@@ -179,6 +179,16 @@ export function TasksPage() {
   return (
     <div className="page">
       <PageHead title="Tasks & boosts" sub="Complete tasks, watch boosted links, earn Taka." />
+
+      <div className="hero-strip">
+        <span className="png-tile png-tile-md">
+          <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-trophy.png" alt="Gold trophy" />
+        </span>
+        <div className="hero-strip-info">
+          <h2>🎯 Earn Taka with tasks</h2>
+          <p>Complete tasks and watch boosted links — rewards go straight to your wallet 🏆</p>
+        </div>
+      </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
 
@@ -203,9 +213,9 @@ export function TasksPage() {
 
       {tab === 'submissions' ? (
         <Card>
-          <h3>My submissions</h3>
+          <h3>📬 My submissions</h3>
           {mySubs.length === 0 ? (
-            <EmptyState title="No submissions yet" body="Start a task and submit your proof — it will appear here." />
+            <EmptyState title="📭 No submissions yet" body="Start a task and submit your proof — it will appear here." />
           ) : (
             mySubs.map((s) => (
               <div key={s.id} className="list-row">
@@ -221,7 +231,7 @@ export function TasksPage() {
       ) : feed.length === 0 ? (
         <Card>
           <EmptyState
-            title="Nothing here yet"
+            title="🌵 Nothing here yet"
             body="No active tasks or boosts right now. Check back soon, or create one yourself."
           />
         </Card>
@@ -302,9 +312,9 @@ export function TasksPage() {
       )}
 
       <Card className="mt">
-        <h3>My tasks</h3>
+        <h3>📋 My tasks</h3>
         {myTasks.length === 0 ? (
-          <EmptyState title="You have not created any tasks" body="Create one from the button above." />
+          <EmptyState title="📝 You have not created any tasks" body="Create one from the button above." />
         ) : (
           myTasks.map((t) => (
             <div key={t.id} className="list-row">
@@ -337,9 +347,9 @@ export function TasksPage() {
       </Card>
 
       <Card className="mt">
-        <h3>My boosts</h3>
+        <h3>🚀 My boosts</h3>
         {myBoosts.length === 0 ? (
-          <EmptyState title="You have not created any boosts" body="Boosts are created from the create-task page." />
+          <EmptyState title="🚀 You have not created any boosts" body="Boosts are created from the create-task page." />
         ) : (
           myBoosts.map((b) => (
             <div key={b.id} className="list-row">
@@ -368,9 +378,9 @@ export function TasksPage() {
 
       {tab !== 'submissions' ? (
         <Card className="mt">
-          <h3>My submissions</h3>
+          <h3>📬 My submissions</h3>
           {mySubs.length === 0 ? (
-            <EmptyState title="No submissions yet" body="Start a task and submit your proof — it will appear here." />
+            <EmptyState title="📭 No submissions yet" body="Start a task and submit your proof — it will appear here." />
           ) : (
             mySubs.map((s) => (
               <div key={s.id} className="list-row">

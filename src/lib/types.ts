@@ -30,6 +30,10 @@ export interface Profile {
   name: string
   display_name: string | null
   avatar_url: string | null
+  /** Emoji chosen as profile avatar (migration 0007; may be absent). */
+  avatar_emoji?: string | null
+  /** Admin-granted verified badge (migration 0007; may be absent). */
+  is_verified?: boolean
   bio: string | null
   country: string | null
   role: Role

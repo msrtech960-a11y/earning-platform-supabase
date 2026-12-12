@@ -30,6 +30,7 @@ import { useAuth } from '../lib/auth'
 import { fetchMyNotifications, fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
 import type { Notification, Wallet as WalletData } from '../lib/types'
 import {
+  Avatar,
   Badge,
   Button,
   Card,
@@ -38,12 +39,21 @@ import {
   formatDateOnly,
   formatTaka,
   Icon3D,
+  isVerifiedProfile,
+  LevelChip,
   Notice,
   PageHead,
   Spinner,
   StatCard,
   TextInput,
+  VerifiedBadge,
 } from '../components/ui'
+
+const AVATAR_EMOJIS = [
+  '😀', '😎', '🦁', '🐯', '🦅', '🚀', '💎', '👑',
+  '🔥', '⭐', '🎯', '🏆', '💰', '🤑', '🤖', '🦸',
+  '🧑‍💻', '🎮', '⚽', '🏏', '🌙', '☀️', '🍀', '🦋',
+]
 
 export function AccountPage() {
   const { user, profile, isAdmin, signOut } = useAuth()
@@ -65,6 +75,9 @@ export function AccountPage() {
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedCode, setCopiedCode] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [pickedEmoji, setPickedEmoji] = useState<string | null>(null)
+  const [emojiMsg, setEmojiMsg] = useState('')
+  const [savingEmoji, setSavingEmoji] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -164,6 +177,36 @@ export function AccountPage() {
     navigate('/login')
   }
 
+  // Current avatar emoji: just-picked value wins, then the profile row
+  // (migration 0007), then the auth metadata mirror.
+  const currentEmoji =
+    pickedEmoji ??
+    profile?.avatar_emoji ??
+    (user?.user_metadata?.avatar_emoji as string | undefined) ??
+    null
+  const verified = isVerifiedProfile(profile)
+
+  const pickEmoji = async (emoji: string) => {
+    if (!user || savingEmoji) return
+    setPickedEmoji(emoji)
+    setEmojiMsg('')
+    setSavingEmoji(true)
+    // Save to the profile row; if migration 0007 has not run yet the
+    // column is missing and this fails — the auth metadata mirror below
+    // still keeps the choice, so the picker works either way.
+    const { error: profileErr } = await supabase
+      .from('profiles')
+      .update({ avatar_emoji: emoji })
+      .eq('id', user.id)
+    const { error: metaErr } = await supabase.auth.updateUser({ data: { avatar_emoji: emoji } })
+    setSavingEmoji(false)
+    if (profileErr && metaErr) {
+      setEmojiMsg('Could not save your avatar. Please try again.')
+    } else {
+      setEmojiMsg(`Avatar updated ${emoji}`)
+    }
+  }
+
   const link = profile?.referral_code ? referralLink(profile.referral_code) : ''
 
   return (
@@ -175,35 +218,70 @@ export function AccountPage() {
       {/* ---- Profile hero ---- */}
       <div className="profile-hero">
         <div className="profile-hero-main">
-          <img className="profile-avatar" src="/img/3d-avatar.png" alt="Your profile avatar" />
+          <Avatar name={profile?.name} emoji={currentEmoji} size="xl" verified={verified} />
           <div className="profile-hero-info">
-            <h2>{profile?.name ?? 'User'}</h2>
+            <h2 className="profile-hero-name">
+              {profile?.name ?? 'User'}
+              {verified ? <VerifiedBadge size={20} /> : null}
+            </h2>
             <p className="profile-email">{profile?.email ?? user?.email ?? ''}</p>
-            <p className="profile-joined">Joined {formatDateOnly(profile?.created_at)}</p>
+            <p className="profile-joined">📅 Member since {formatDateOnly(profile?.created_at)}</p>
+            <div className="profile-hero-level">
+              <LevelChip totalEarned={Number(wallet?.total_earned ?? 0)} />
+            </div>
           </div>
         </div>
         <div className="profile-hero-foot">
-          <Badge tone={isAdmin ? 'gold' : 'navy'}>{isAdmin ? 'Admin' : 'Member'}</Badge>
+          <Badge tone={isAdmin ? 'gold' : 'navy'}>{isAdmin ? '👑 Admin' : '⭐ Member'}</Badge>
           <span className="profile-balance">
             <Wallet size={15} /> {formatTaka(wallet?.balance ?? 0)}
           </span>
         </div>
       </div>
 
+      {/* ---- Avatar emoji picker ---- */}
+      <Card className="mt">
+        <div className="account-section-head">
+          <span className="png-tile png-tile-sm">
+            <img src="/img/3d-avatar.png" alt="Profile avatar" />
+          </span>
+          <div>
+            <h3>😊 Choose your avatar</h3>
+            <p>Tap an emoji — it shows on your profile everywhere.</p>
+          </div>
+        </div>
+        {emojiMsg ? <Notice tone="ok">{emojiMsg}</Notice> : null}
+        <div className="emoji-picker">
+          {AVATAR_EMOJIS.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              className={`emoji-picker-btn${currentEmoji === emoji ? ' selected' : ''}`}
+              onClick={() => void pickEmoji(emoji)}
+              disabled={savingEmoji}
+              aria-label={`Use ${emoji} as avatar`}
+              aria-pressed={currentEmoji === emoji}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      </Card>
+
       {/* ---- Earnings stats ---- */}
       <div className="stat-grid mt">
         <StatCard
-          label="Balance"
+          label="💰 Balance"
           value={formatTaka(wallet?.balance ?? 0)}
           icon={<Icon3D icon={Wallet} tone="gold" size="sm" />}
         />
         <StatCard
-          label="Total earned"
+          label="📈 Total earned"
           value={formatTaka(wallet?.total_earned ?? 0)}
           icon={<Icon3D icon={TrendingUp} tone="green" size="sm" />}
         />
         <StatCard
-          label="Total withdrawn"
+          label="💸 Total withdrawn"
           value={formatTaka(wallet?.total_withdrawn ?? 0)}
           icon={<Icon3D icon={ArrowDownToLine} tone="blue" size="sm" />}
         />
@@ -214,7 +292,7 @@ export function AccountPage() {
         <div className="account-section-head">
           <img className="account-section-img" src="/img/3d-gift-coins.png" alt="Referral gift with gold coins" />
           <div>
-            <h3>Refer &amp; earn</h3>
+            <h3>🎁 Refer &amp; earn</h3>
             <p>Share your link — you earn a commission on every verified deposit your referrals make.</p>
           </div>
         </div>
@@ -255,7 +333,7 @@ export function AccountPage() {
         <div className="account-section-head">
           <img className="account-section-img" src="/img/3d-shield-lock.png" alt="Shield with a gold padlock" />
           <div>
-            <h3>Change password</h3>
+            <h3>🔐 Change password</h3>
             <p>Your old password is checked first — only then is the new one saved.</p>
           </div>
         </div>
@@ -360,12 +438,12 @@ export function AccountPage() {
         <div className="account-section-head">
           <Icon3D icon={Bell} tone="navy" size="md" />
           <div>
-            <h3>Notifications</h3>
+            <h3>🔔 Notifications</h3>
             <p>Updates about your tasks, deposits and withdrawals.</p>
           </div>
         </div>
         {notifications.length === 0 ? (
-          <EmptyState title="No notifications" body="Updates about your tasks, deposits and withdrawals will appear here." />
+          <EmptyState title="🔕 No notifications" body="Updates about your tasks, deposits and withdrawals will appear here." />
         ) : (
           notifications.map((n) => (
             <div

@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import {
+  Avatar,
   Button,
   Card,
   EmptyState,
+  isVerifiedProfile,
   Notice,
   PageHead,
   Spinner,
   TextInput,
+  VerifiedBadge,
   formatDate,
   formatTaka,
   statusBadge,
@@ -116,6 +119,26 @@ export function AdminUsers() {
     setBusyId(null)
   }
 
+  async function toggleVerified(p: Profile) {
+    const next = !(p.is_verified === true)
+    setBusyId(p.id)
+    setNotice('')
+    setError('')
+    const { error: err } = await supabase
+      .from('profiles')
+      .update({ is_verified: next })
+      .eq('id', p.id)
+    if (err) {
+      // Most likely migration 0007 (is_verified column) has not run yet.
+      setError(`Could not ${next ? 'verify' : 'unverify'} ${p.email}. Run migration 0007 first. (${err.message})`)
+    } else {
+      setNotice(`${p.email} ${next ? 'is now verified ✅' : 'is no longer verified'}.`)
+      await audit(user?.id, profile?.role ?? 'admin', next ? 'user_verify' : 'user_unverify', 'profile', p.id, p.email)
+      await load()
+    }
+    setBusyId(null)
+  }
+
   async function viewBalance(p: Profile) {
     if (expandedId === p.id) {
       setExpandedId(null)
@@ -166,7 +189,20 @@ export function AdminUsers() {
                   const wallet = wallets[p.id]
                   return (
                     <tr key={p.id}>
-                      <td>{p.name}</td>
+                      <td>
+                        <span className="admin-user-cell">
+                          <Avatar
+                            name={p.name}
+                            emoji={p.avatar_emoji ?? null}
+                            size="sm"
+                            verified={isVerifiedProfile(p)}
+                          />
+                          <span className="admin-user-name">
+                            {p.name}
+                            {isVerifiedProfile(p) ? <VerifiedBadge size={15} /> : null}
+                          </span>
+                        </span>
+                      </td>
                       <td className="mono small">{p.email}</td>
                       <td>{p.role}</td>
                       <td>{statusBadge(p.status)}</td>
@@ -194,6 +230,14 @@ export function AdminUsers() {
                               {isAdminRole ? 'Remove admin' : 'Make admin'}
                             </Button>
                           ) : null}
+                          <Button
+                            tone="ghost"
+                            className="btn-sm"
+                            disabled={busyId === p.id}
+                            onClick={() => void toggleVerified(p)}
+                          >
+                            {p.is_verified ? 'Unverify' : '✅ Verify'}
+                          </Button>
                           <Button
                             tone="ghost"
                             className="btn-sm"

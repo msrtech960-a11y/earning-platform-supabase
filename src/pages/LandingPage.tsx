@@ -6,30 +6,32 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { ArrowDownToLine, Banknote, Clapperboard, Play, TrendingUp, UserPlus } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { ArrowDownToLine, Banknote, TrendingUp } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import type { PublicWithdrawal } from '../lib/types'
-import { Button, Card, formatDate, formatTaka, Icon3D } from '../components/ui'
+import { Button, Card, formatDate, formatTaka, Icon3D, VerifiedBadge } from '../components/ui'
 
-const STEPS: { num: string; icon: LucideIcon; title: string; body: string }[] = [
+const STEPS: { num: string; img: string; alt: string; title: string; body: string }[] = [
   {
     num: '1',
-    icon: UserPlus,
-    title: 'Create a free account',
+    img: '/img/3d-avatar.png',
+    alt: 'New member avatar',
+    title: '👋 Create a free account',
     body: 'Register with your email in under a minute. No fee, no deposit needed to start earning.',
   },
   {
     num: '2',
-    icon: Clapperboard,
-    title: 'Complete tasks & videos',
+    img: 'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-play.png',
+    alt: 'Play button with gold coins',
+    title: '🎬 Complete tasks & videos',
     body: 'Do tasks, watch videos and boost links. Every approved task and video adds real Taka to your wallet.',
   },
   {
     num: '3',
-    icon: Banknote,
-    title: 'Withdraw your Taka',
+    img: 'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-trophy.png',
+    alt: 'Gold trophy',
+    title: '🏆 Withdraw your Taka',
     body: 'Withdraw anytime to your bKash or Nagad number. The admin pays you and the payment shows up below.',
   },
 ]
@@ -75,7 +77,7 @@ export function LandingPage() {
 
       <section className="landing-hero">
         <img className="landing-hero-img" src="/img/3d-gift-coins.png" alt="Gift box with gold coins" />
-        <h1>Earn Real Taka Online</h1>
+        <h1>💰 Earn Real Taka Online</h1>
         <p>
           Earning Platform is a place where you earn real Taka by completing tasks, watching
           videos and boosting links — then withdraw it to your bKash or Nagad number.
@@ -89,7 +91,7 @@ export function LandingPage() {
       </section>
 
       <section className="landing-section">
-        <h2>What is Earning Platform?</h2>
+        <h2>💡 What is Earning Platform?</h2>
         <p>A simple earning website for everyone.</p>
         <div className="mt">
           <Card>
@@ -105,12 +107,14 @@ export function LandingPage() {
       </section>
 
       <section className="landing-section">
-        <h2>How it works</h2>
+        <h2>🪜 How it works</h2>
         <p>Three steps, and you are earning.</p>
         <div className="landing-grid mt">
           {STEPS.map((s) => (
             <div key={s.title} className="landing-step">
-              <Icon3D icon={s.icon} tone="gold" size="lg" />
+              <span className="png-tile png-tile-lg">
+                <img src={s.img} alt={s.alt} />
+              </span>
               <h3 style={{ marginTop: 12 }}>{s.title}</h3>
               <p>{s.body}</p>
             </div>
@@ -119,7 +123,7 @@ export function LandingPage() {
       </section>
 
       <section className="landing-section">
-        <h2>How you get paid</h2>
+        <h2>💸 How you get paid</h2>
         <p>Deposit, earn, withdraw — with proof.</p>
         <div className="mt">
           <Card>
@@ -146,7 +150,9 @@ export function LandingPage() {
               </p>
             </div>
             <div className="pay-line">
-              <Icon3D icon={Play} tone="navy" size="sm" />
+              <span className="png-tile png-tile-xs">
+                <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-verified.png" alt="Verified badge" />
+              </span>
               <p>
                 <strong>Proof</strong> — every paid withdrawal appears below with the user&apos;s
                 name and amount, so you can see real people getting paid.
@@ -157,7 +163,7 @@ export function LandingPage() {
       </section>
 
       <section className="landing-section">
-        <h2>Recent withdrawals</h2>
+        <h2>🧾 Recent withdrawals</h2>
         <p>Real people, real payments.</p>
         <div className="mt">
           {proofsError ? (
@@ -178,7 +184,9 @@ export function LandingPage() {
                     {(p.user_name || 'U').trim().charAt(0).toUpperCase()}
                   </span>
                   <span className="proof-main">
-                    <span className="proof-name">{p.user_name}</span>
+                    <span className="proof-name">
+                      {p.user_name} <VerifiedBadge size={15} />
+                    </span>
                     <span className="proof-sub">
                       withdrew {formatTaka(p.amount)} via {p.method} · {formatDate(p.paid_at)}
                     </span>
@@ -193,7 +201,7 @@ export function LandingPage() {
 
       <section className="landing-cta">
         <img className="landing-cta-img" src="/img/3d-avatar.png" alt="New member avatar" />
-        <h2>Start earning today</h2>
+        <h2>🚀 Start earning today</h2>
         <p>Free to join. Real Taka. Paid to your bKash or Nagad.</p>
         <Link to="/register">
           <Button tone="navy">Create free account</Button>

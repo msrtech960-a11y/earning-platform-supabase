@@ -46,9 +46,26 @@ export function WalletPage() {
     <div className="page">
       <PageHead title="Wallet" sub="Your balance and recent activity." />
 
+      <div className="hero-strip">
+        <span className="png-tile png-tile-md">
+          <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-wallet.png" alt="Wallet with gold coins" />
+        </span>
+        <div className="hero-strip-info">
+          <h2>👛 Your wallet</h2>
+          <p>Your Taka, safe and ready to withdraw 💸</p>
+        </div>
+      </div>
+
       <div className="balance-card">
-        <div className="balance-label">Available balance</div>
-        <div className="balance-value">{formatTaka(wallet?.balance ?? 0)}</div>
+        <div className="balance-head">
+          <div>
+            <div className="balance-label">💰 Available balance</div>
+            <div className="balance-value">{formatTaka(wallet?.balance ?? 0)}</div>
+          </div>
+          <span className="png-tile png-tile-md">
+            <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-wallet.png" alt="Wallet with gold coins" />
+          </span>
+        </div>
         <div className="balance-sub">
           Earned {formatTaka(wallet?.total_earned ?? 0)} · Withdrawn {formatTaka(wallet?.total_withdrawn ?? 0)}
         </div>
@@ -68,9 +85,9 @@ export function WalletPage() {
       </div>
 
       <Card>
-        <h3>Transaction history</h3>
+        <h3>🧾 Transaction history</h3>
         {txns.length === 0 ? (
-          <EmptyState title="No transactions yet" body="Complete a task or video to earn your first Taka." />
+          <EmptyState title="📭 No transactions yet" body="Complete a task or video to earn your first Taka." />
         ) : (
           txns.map((t) => {
             const neg = NEGATIVE_TYPES.has(t.type)

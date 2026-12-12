@@ -736,3 +736,262 @@ table.data th { position: sticky; top: 0; background: var(--surface); z-index: 1
 body.has-ad-bottom .bottom-nav { bottom: 50px; }
 body.has-ad-bottom .page-main { padding-bottom: 50px; }
 body.has-ad-top .page-main { padding-top: 50px; }
+
+/* ===========================================================================
+   PROFILES & EMOJI DESIGN — verified badges, emoji avatars, member
+   levels, PNG tiles, hero strips (design upgrade, 2026-12-12).
+   =========================================================================== */
+
+/* --- Verified badge --- */
+.verified-badge {
+  display: inline-block;
+  vertical-align: -3px;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 1px 2px rgba(29, 155, 240, 0.45));
+}
+
+/* --- Avatar: circular, gold ring, optional verified overlay --- */
+.avatar {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  padding: 2px;
+  background: linear-gradient(150deg, #ffe08a 0%, var(--gold) 45%, var(--gold-dark) 100%);
+  box-shadow: 0 4px 12px rgba(217, 169, 31, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.avatar-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(150deg, var(--navy-soft) 0%, var(--navy) 60%, var(--navy-dark) 100%);
+  color: #fff;
+  font-weight: 800;
+  line-height: 1;
+  overflow: hidden;
+}
+.avatar-emoji .avatar-face {
+  background: linear-gradient(150deg, #fff7dd 0%, var(--gold-soft) 55%, #ffe9a8 100%);
+}
+.avatar-sm { width: 34px; height: 34px; }
+.avatar-sm .avatar-face { font-size: 13px; }
+.avatar-md { width: 48px; height: 48px; }
+.avatar-md .avatar-face { font-size: 18px; }
+.avatar-lg { width: 64px; height: 64px; }
+.avatar-lg .avatar-face { font-size: 26px; }
+.avatar-xl { width: 84px; height: 84px; }
+.avatar-xl .avatar-face { font-size: 38px; }
+.avatar-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: flex;
+  background: #fff;
+  border-radius: 50%;
+  padding: 1px;
+  box-shadow: 0 2px 6px rgba(23, 26, 38, 0.25);
+}
+.avatar-badge .verified-badge { vertical-align: 0; }
+
+/* --- Member level chip + progress --- */
+.level-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  border: 1px solid rgba(217, 169, 31, 0.45);
+  color: #8a6d00;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.level-progress-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.level-progress-head h3 { margin: 0; }
+.level-progress-head p { margin: 3px 0 0; }
+.level-progress {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px rgba(23, 26, 38, 0.1);
+}
+.level-progress-bar {
+  height: 100%;
+  min-width: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold-dark) 0%, var(--gold) 55%, #ffe08a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  position: relative;
+  overflow: hidden;
+  transition: width 600ms ease-out;
+}
+.level-progress-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: levelShine 2.6s ease-in-out infinite;
+}
+@keyframes levelShine {
+  0% { background-position: 180% 0; }
+  100% { background-position: -80% 0; }
+}
+
+/* --- Profile header (Home) --- */
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 2px 16px;
+}
+.profile-header-info { min-width: 0; }
+.profile-header-welcome {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.profile-header-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 1px 0 6px;
+  font-size: 22px;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+
+/* --- Profile hero extras (Account) --- */
+.profile-hero-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.profile-hero-level { margin-top: 8px; }
+.profile-hero .level-chip {
+  background: rgba(245, 197, 66, 0.18);
+  border-color: rgba(245, 197, 66, 0.55);
+  color: #ffe08a;
+}
+
+/* --- Emoji avatar picker --- */
+.emoji-picker {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 8px;
+  margin-top: 4px;
+}
+.emoji-picker-btn {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  line-height: 1;
+  background: var(--surface-muted);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform 120ms ease-out, border-color 120ms ease-out, background 120ms ease-out;
+}
+.emoji-picker-btn:hover { transform: translateY(-2px) scale(1.06); background: var(--gold-soft); }
+.emoji-picker-btn:active { transform: scale(0.96); }
+.emoji-picker-btn.selected {
+  border-color: var(--gold-dark);
+  background: var(--gold-soft);
+  box-shadow: 0 4px 12px rgba(217, 169, 31, 0.35);
+}
+.emoji-picker-btn:disabled { opacity: 0.6; cursor: wait; }
+
+/* --- PNG tiles: white rounded tile so 3D renders blend in --- */
+.png-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), inset 0 -3px 0 rgba(0, 0, 0, 0.08),
+    0 8px 18px rgba(29, 43, 83, 0.2);
+  overflow: hidden;
+}
+.png-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.png-tile-xs { width: 40px; height: 40px; border-radius: 12px; }
+.png-tile-sm { width: 56px; height: 56px; }
+.png-tile-md { width: 72px; height: 72px; border-radius: 18px; }
+.png-tile-lg { width: 84px; height: 84px; border-radius: 20px; }
+
+/* --- Hero strip (Tasks / Videos / Wallet) --- */
+.hero-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(150deg, #2b3a6b 0%, var(--navy) 55%, var(--navy-dark) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  color: #fff;
+  box-shadow: var(--shadow-3d);
+  position: relative;
+  overflow: hidden;
+}
+.hero-strip::before {
+  content: "";
+  position: absolute;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 197, 66, 0.3), transparent 70%);
+  top: -70px;
+  right: -40px;
+  pointer-events: none;
+}
+.hero-strip > * { position: relative; z-index: 1; }
+.hero-strip-info { min-width: 0; }
+.hero-strip-info h2 { margin: 0; font-size: 18px; color: #fff; }
+.hero-strip-info p { margin: 4px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.85); }
+
+/* --- Landing proof name + verified badge --- */
+.proof-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.proof-name .verified-badge { vertical-align: 0; }
+.landing-step .png-tile { margin-bottom: 4px; }
+
+/* --- Admin users table cell --- */
+.admin-user-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.admin-user-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+}
+.admin-user-name .verified-badge { vertical-align: 0; }
+
+/* --- Section title emoji spacing --- */
+.card-3d h3, .landing-section h2, .hero-strip-info h2 { letter-spacing: 0.1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .level-progress-bar::after { animation: none; }
+  .level-progress-bar { transition: none; }
+  .emoji-picker-btn { transition: none; }
+  .emoji-picker-btn:hover { transform: none; }
+}

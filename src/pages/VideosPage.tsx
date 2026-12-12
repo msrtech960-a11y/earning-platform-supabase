@@ -151,6 +151,16 @@ export function VideosPage() {
   return (
     <div className="page">
       <PageHead title="Videos" sub="Watch videos, earn Taka. Post your own video too." />
+
+      <div className="hero-strip">
+        <span className="png-tile png-tile-md">
+          <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-play.png" alt="Play button with gold coins" />
+        </span>
+        <div className="hero-strip-info">
+          <h2>▶️ Watch &amp; earn</h2>
+          <p>Watch videos and earn real Taka 🍿 Post your own video too 🎬</p>
+        </div>
+      </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
 
@@ -160,7 +170,7 @@ export function VideosPage() {
 
       {showForm ? (
         <Card className="mt">
-          <h3>Post a video</h3>
+          <h3>📤 Post a video</h3>
           <p className="muted small">
             Posting fee: {formatTaka(fee)}. The fee is only taken if the admin approves your video.
           </p>
@@ -191,9 +201,9 @@ export function VideosPage() {
       ) : null}
 
       <Card className="mt">
-        <h3>Watch &amp; earn</h3>
+        <h3>🎬 Watch &amp; earn</h3>
         {videos.length === 0 ? (
-          <EmptyState title="No videos right now" body="The admin has not posted any watch-to-earn videos yet." />
+          <EmptyState title="📭 No videos right now" body="The admin has not posted any watch-to-earn videos yet." />
         ) : (
           videos.map((v) => {
             const p = progress[v.id]
@@ -245,9 +255,9 @@ export function VideosPage() {
       </Card>
 
       <Card className="mt">
-        <h3>My posted videos</h3>
+        <h3>📹 My posted videos</h3>
         {myVideos.length === 0 ? (
-          <EmptyState title="You have not posted any videos" body="Use “+ Post a video” above." />
+          <EmptyState title="🎥 You have not posted any videos" body="Use “+ Post a video” above." />
         ) : (
           myVideos.map((v) => (
             <div key={v.id} className="list-row">
@@ -274,9 +284,9 @@ export function VideosPage() {
       </Card>
 
       <Card className="mt">
-        <h3>Community videos</h3>
+        <h3>🌍 Community videos</h3>
         {community.length === 0 ? (
-          <EmptyState title="No community videos yet" body="Videos approved by the admin will appear here." />
+          <EmptyState title="🌍 No community videos yet" body="Videos approved by the admin will appear here." />
         ) : (
           community.map((v) => (
             <div key={v.id} className="list-row">
