@@ -706,6 +706,7 @@ function WorkerCampaigns() {
   const [mySubs, setMySubs] = useState<VideoCampaignSubmission[]>([])
   const [openId, setOpenId] = useState('')
   const [platformFilter, setPlatformFilter] = useState<string>('All')
+  const [sort, setSort] = useState<'new' | 'reward-high' | 'reward-low'>('new')
   const [files, setFiles] = useState<(File | null)[]>([])
   const [busy, setBusy] = useState(false)
 
@@ -830,10 +831,17 @@ async function compressProof(file: File): Promise<File> {
   const filterPlatforms = CAMPAIGN_PLATFORMS.filter((p) =>
     campaigns.some((c) => c.platform === p.name),
   )
-  const visibleCampaigns =
-    platformFilter === 'All'
-      ? campaigns
-      : campaigns.filter((c) => c.platform === platformFilter)
+  const visibleCampaigns = (platformFilter === 'All'
+    ? campaigns
+    : campaigns.filter((c) => c.platform === platformFilter))
+    .slice()
+    .sort((a, b) =>
+      sort === 'reward-high' ? Number(b.reward_per_task ?? 0) - Number(a.reward_per_task ?? 0)
+      : sort === 'reward-low' ? Number(a.reward_per_task ?? 0) - Number(b.reward_per_task ?? 0)
+      : +new Date(b.created_at) - +new Date(a.created_at))
+  const topThreshold = campaigns.length > 2
+    ? [...campaigns].map((c) => Number(c.reward_per_task ?? 0)).sort((a, b) => b - a)[Math.floor(campaigns.length / 4)]
+    : Infinity
 
   return (
     <>
@@ -875,6 +883,19 @@ async function compressProof(file: File): Promise<File> {
             ))}
           </div>
         ) : null}
+        {campaigns.length > 0 ? (
+          <div className="job-toolbar">
+            <span className="job-toolbar-hint">Category: use platform filter above</span>
+            <label>
+              Sort
+              <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort jobs">
+                <option value="new">Newest first</option>
+                <option value="reward-high">Reward: high to low</option>
+                <option value="reward-low">Reward: low to high</option>
+              </select>
+            </label>
+          </div>
+        ) : null}
         {campaigns.length === 0 ? (
           <EmptyState title="📭 No campaigns right now" body="Publisher video campaigns will appear here." />
         ) : visibleCampaigns.length === 0 ? (
@@ -890,13 +911,16 @@ async function compressProof(file: File): Promise<File> {
             const isOpen = openId === c.id
             const actions = c.required_actions ?? []
             return (
-              <div key={c.id} className="campaign-card vc-worker-card">
+              <div key={c.id} className="campaign-card vc-worker-card job-row">
                 <div className="campaign-card-head">
                   <span className="vc-tile-platform">
                     <PlatformIcon platform={c.platform} size="lg" />
                   </span>
                   <div className="list-row-main">
-                    <div className="list-row-title">{c.title}</div>
+                    <div className="list-row-title">
+                      {c.title}
+                      {Number(c.reward_per_task ?? 0) >= topThreshold ? <span className="top-job-badge">TOP JOB</span> : null}
+                    </div>
                     <div className="list-row-sub">
                       🖼 Upload {c.proof_images} proof {c.proof_images === 1 ? 'image' : 'images'} ·{' '}
                       {formatDate(c.created_at)}
@@ -905,6 +929,14 @@ async function compressProof(file: File): Promise<File> {
                   <span className="vc-platform-tag">
                     <PlatformIcon platform={c.platform} size="sm" /> {c.platform}
                   </span>
+                </div>
+
+                <div className="job-progress">
+                  <span>{c.completed_count ?? 0} OF {qty} completed</span>
+                  <div className="job-progress-bar">
+                    <div className="job-progress-fill" style={{ width: `${qty > 0 ? Math.min(100, Math.round(((c.completed_count ?? 0) / qty) * 100)) : 0}%` }} />
+                  </div>
+                  <span className="job-reward">{formatTaka(c.reward_per_task ?? 0)}</span>
                 </div>
 
                 <div className="vc-task-box">

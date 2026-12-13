@@ -76,22 +76,29 @@ export function WalletPage() {
     <div className="page">
       <PageHead title="Wallet" sub="Deposit, withdraw and your balance — all in one place." />
 
-      <div className="balance-card">
-        <div className="balance-head">
-          <div>
-            <div className="balance-label">{publisher ? '📣 Publisher balance' : '💰 Worker balance'}</div>
-            <div className="balance-value">{formatTaka(publisher ? (wallet?.publisher_balance ?? 0) : (wallet?.balance ?? 0))}</div>
+      {/* Both balances, both modes (William 2026-12-13):
+          Earning = withdraw only, cannot boost.
+          Deposit/Boosting = boost + verify, cannot withdraw. */}
+      <div className="dual-balance">
+        <div className={`dual-balance-card earning${!publisher ? ' is-current' : ''}`}>
+          <div className="balance-label">💰 Earning balance</div>
+          <div className="dual-balance-value">{formatTaka(wallet?.balance ?? 0)}</div>
+          <div className="dual-balance-note">
+            Task/video earnings · Withdraw only · Cannot boost
           </div>
-          <span className="png-tile png-tile-md">
-            <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-wallet.png" alt="Wallet with gold coins" />
-          </span>
         </div>
-        <div className="balance-sub">
-          {publisher
-            ? `Deposits land here · campaigns deduct from here · Worker balance ${formatTaka(wallet?.balance ?? 0)}`
-            : `Earned ${formatTaka(wallet?.total_earned ?? 0)} · Withdrawn ${formatTaka(wallet?.total_withdrawn ?? 0)}`}
+        <div className={`dual-balance-card boosting${publisher ? ' is-current' : ''}`}>
+          <div className="balance-label">📣 Deposit / Boosting balance</div>
+          <div className="dual-balance-value">{formatTaka(wallet?.publisher_balance ?? 0)}</div>
+          <div className="dual-balance-note">
+            Deposits land here · Boost + Verify · Cannot withdraw
+          </div>
         </div>
       </div>
+      <p className="small muted dual-balance-sub">
+        Earned {formatTaka(wallet?.total_earned ?? 0)} · Withdrawn {formatTaka(wallet?.total_withdrawn ?? 0)}
+        {' '}· You are in {publisher ? 'Publisher' : 'Worker'} mode — switch anytime from Account.
+      </p>
 
       {/* ---- Deposit | Withdraw tabs ---- */}
       <div className="wallet-tabs" role="tablist" aria-label="Wallet actions">

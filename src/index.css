@@ -2460,3 +2460,100 @@ body.is-native .lp-app-strip { display: none; }
   .lp2-hero h1 { font-size:34px; }
   .lp2-footer-grid { grid-template-columns:1fr; }
 }
+
+/* ===========================================================================
+   DESKTOP DASHBOARD + DUAL BALANCES (2026-12-13, William screenshot type,
+   original TazUp design): light left sidebar menu, blue top bar with
+   Earning + Deposit/Boosting pills, ID, avatar+name; job rows with TOP
+   badge, progress bar, reward right. Desktop web only — mobile/app keep
+   the mobile layout (bottom nav, 480px column).
+   =========================================================================== */
+.dash-topbar { display: none; }
+.dash-content { display: contents; }
+.dual-balance { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 8px; }
+.dual-balance-card {
+  border-radius: 18px; padding: 16px; color: #fff;
+  box-shadow: 0 14px 30px rgba(19,30,61,.22);
+}
+.dual-balance-card.earning { background: linear-gradient(150deg, #2b3a6b, #131e3d); }
+.dual-balance-card.boosting { background: linear-gradient(150deg, #16a34a, #0d7a38); }
+.dual-balance-card.is-current { outline: 3px solid #f5c542; outline-offset: 2px; }
+.dual-balance-value { font-size: 24px; font-weight: 900; margin: 4px 0 6px; }
+.dual-balance-note { font-size: 12px; font-weight: 650; color: rgba(255,255,255,.85); line-height: 1.45; }
+.dual-balance-sub { margin: 2px 2px 14px; }
+.job-toolbar {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+  justify-content: space-between; margin: 14px 0 4px;
+}
+.job-toolbar label { display: grid; gap: 5px; font-size: 12.5px; font-weight: 750; color: var(--muted); }
+.job-toolbar select {
+  padding: 10px 14px; border-radius: 10px; border: 1.5px solid #d7e3f5;
+  background: #eef4ff; color: #1450b4; font-weight: 750; font-size: 14px; cursor: pointer;
+}
+.job-toolbar-hint { font-size: 12.5px; font-weight: 650; color: var(--muted); }
+.top-job-badge {
+  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+  background: #d9f7e3; color: #0d7a38; font-size: 10.5px; font-weight: 900;
+  letter-spacing: .05em; vertical-align: middle;
+}
+.job-progress { display: flex; align-items: center; gap: 14px; margin: 12px 0 2px; }
+.job-progress > span:first-child { font-size: 12px; font-weight: 750; color: var(--muted); white-space: nowrap; }
+.job-progress-bar { flex: 1; height: 6px; border-radius: 999px; background: #e3e9f4; overflow: hidden; }
+.job-progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #22c55e, #16a34a); transition: width .3s; }
+.job-reward { font-size: 17px; font-weight: 900; color: #16a34a; white-space: nowrap; }
+
+@media (min-width: 1024px) {
+  body:not(.is-native) .dash-content {
+    display: flex; flex-direction: column; height: 100svh; min-width: 0;
+    background: #f2f6fc;
+  }
+  body:not(.is-native) .user-shell .page-main {
+    flex: 1; height: auto; max-width: 1180px;
+  }
+  /* Light sidebar like a job dashboard, TazUp colours */
+  body:not(.is-native) .desktop-sidebar {
+    background: #fbfcfe; color: #33415e; border-right: 1px solid #e4ebf5;
+    padding: 22px 16px; gap: 3px;
+  }
+  body:not(.is-native) .desktop-brand { color: #1450b4; margin-bottom: 20px; }
+  body:not(.is-native) .desktop-sidebar a,
+  body:not(.is-native) .desk-nav-soon {
+    display: flex; align-items: center; gap: 12px; padding: 10px 13px;
+    border-radius: 11px; color: #4a5875; font-weight: 650; font-size: 15px;
+    text-decoration: none;
+  }
+  body:not(.is-native) .desktop-sidebar a:hover { background: #eef4ff; color: #1450b4; transform: none; }
+  body:not(.is-native) .desktop-sidebar a.active {
+    background: #e3eeff; color: #1450b4; box-shadow: none;
+  }
+  .desk-nav-soon { opacity: .55; }
+  .desk-nav-soon em {
+    margin-left: auto; font-style: normal; font-size: 10px; font-weight: 900;
+    background: #fff3cf; color: #9a6b00; padding: 2px 7px; border-radius: 999px;
+  }
+  body:not(.is-native) .desktop-sidebar-foot { color: #8a97b3; }
+  /* Blue top bar: balance pills + ID + avatar/name */
+  body:not(.is-native) .dash-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    padding: 16px 34px; color: #fff;
+    background: linear-gradient(90deg, #2f6df6, #3b82f6 55%, #2f6df6);
+    box-shadow: 0 10px 28px rgba(47,109,246,.32);
+  }
+  .dash-topbar-balances { display: flex; gap: 12px; flex-wrap: wrap; }
+  .dash-pill {
+    padding: 9px 18px; border-radius: 9px; font-weight: 850; font-size: 14.5px;
+    box-shadow: 0 6px 16px rgba(10,20,50,.28);
+  }
+  .dash-pill-earning { background: #131e3d; }
+  .dash-pill-boost { background: #16a34a; }
+  .dash-topbar-user { display: flex; align-items: center; gap: 14px; font-weight: 800; }
+  .dash-user-id { font-size: 14.5px; letter-spacing: .02em; }
+  .dash-user-name { display: inline-flex; align-items: center; gap: 6px; font-size: 14.5px; }
+  /* Job rows: white rows on pale panel, reward green right */
+  body:not(.is-native) .job-row {
+    background: #fff; border: 1px solid #e4ebf5; border-radius: 14px;
+    padding: 18px 20px; box-shadow: 0 4px 14px rgba(19,30,61,.05);
+  }
+  body:not(.is-native) .job-row .task-reward { color: #16a34a; font-size: 18px; font-weight: 900; }
+  body:not(.is-native) .dual-balance-value { font-size: 30px; }
+}

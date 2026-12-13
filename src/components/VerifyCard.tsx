@@ -37,7 +37,7 @@ export function VerifyBadgeButton() {
       if (!('verify_price' in settings)) return // migration 0011 not run yet
       setPrice(settingNum(settings, 'verify_price', 100))
       setEnabled(settingBool(settings, 'verify_enabled', true))
-      setBalance(Number(w?.balance ?? 0))
+      setBalance(Number(w?.publisher_balance ?? 0))
     })()
     return () => { cancelled = true }
   }, [user?.id])
@@ -64,12 +64,12 @@ export function VerifyBadgeButton() {
       await refreshProfile()
       if (user) {
         const w = await fetchWallet(user.id)
-        if (w) setBalance(Number(w.balance ?? 0))
+        if (w) setBalance(Number(w.publisher_balance ?? 0))
       }
       return
     }
     if (r.reason === 'insufficient_balance') {
-      setError(`Not enough balance. Verification costs ${formatTaka(r.price ?? price ?? 0)} — your balance is ${formatTaka(r.balance ?? balance ?? 0)}. Deposit first, then verify.`)
+      setError(`Not enough Deposit/Boosting balance. Verification costs ${formatTaka(r.price ?? price ?? 0)} — your boosting balance is ${formatTaka(r.balance ?? balance ?? 0)}. Earning balance cannot verify — deposit first, then verify.`)
     } else if (r.reason === 'disabled') {
       setError('Verification is currently turned off by admin.')
     } else {
@@ -132,11 +132,13 @@ export function VerifyBadgeButton() {
               <>
                 <h3>Verify your account</h3>
                 <p>
-                  Pay <strong>{formatTaka(price ?? 0)}</strong> once from your wallet balance and get the
-                  verified badge <strong>for lifetime</strong>. No monthly fee, ever.
+                  Pay <strong>{formatTaka(price ?? 0)}</strong> once from your{' '}
+                  <strong>Deposit/Boosting balance</strong> and get the verified badge{' '}
+                  <strong>for lifetime</strong> in both Worker &amp; Publisher mode. Earning
+                  balance cannot be used for verification.
                 </p>
                 <p className="verify-modal-balance">
-                  Your balance: <strong>{formatTaka(balance ?? 0)}</strong>
+                  Deposit/Boosting balance: <strong>{formatTaka(balance ?? 0)}</strong>
                 </p>
                 {error ? <Notice tone="error">{error}</Notice> : null}
                 <button type="button" className="verify-modal-pay" disabled={busy} onClick={() => void buy()}>

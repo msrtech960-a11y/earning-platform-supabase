@@ -73,6 +73,9 @@ export function TasksPage() {
   const [msg, setMsg] = useState('')
   const [busyId, setBusyId] = useState('')
   const [taskSubs, setTaskSubs] = useState<Record<string, { total: number; approved: number }>>({})
+  const [feedSubs, setFeedSubs] = useState<Record<string, { total: number; approved: number }>>({})
+  const [category, setCategory] = useState('All')
+  const [sort, setSort] = useState<'new' | 'reward-high' | 'reward-low'>('new')
 
   const load = async () => {
     if (!user) return
@@ -82,7 +85,22 @@ export function TasksPage() {
       supabase.from('task_submissions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
     ])
     // Own tasks never show as earnable tasks to self.
-    setTasks(((tRes.data ?? []) as Task[]).filter((t) => t.created_by !== user.id))
+    const feed = ((tRes.data ?? []) as Task[]).filter((t) => t.created_by !== user.id)
+    setTasks(feed)
+    if (feed.length > 0) {
+      const { data: feedRows } = await supabase
+        .from('task_submissions')
+        .select('task_id, status')
+        .in('task_id', feed.map((t) => t.id))
+      const counts: Record<string, { total: number; approved: number }> = {}
+      for (const r of (feedRows ?? []) as { task_id: string; status: string }[]) {
+        const c = counts[r.task_id] ?? { total: 0, approved: 0 }
+        c.total += 1
+        if (r.status === 'approved') c.approved += 1
+        counts[r.task_id] = c
+      }
+      setFeedSubs(counts)
+    }
     const mine = (mtRes.data ?? []) as Task[]
     setMyTasks(mine)
     if (mine.length > 0) {
@@ -150,6 +168,18 @@ export function TasksPage() {
   const approvedCount = mySubs.filter((s) => s.status === 'approved').length
   const pendingCount = mySubs.filter((s) => s.status === 'pending').length
   const myCompletions = Object.values(taskSubs).reduce((sum, c) => sum + c.approved, 0)
+
+  const categories = ['All', ...new Set(tasks.map((t) => matchPlatform(t.platform) ?? t.platform).filter(Boolean) as string[])]
+  const visibleTasks = tasks
+    .filter((t) => category === 'All' || (matchPlatform(t.platform) ?? t.platform) === category)
+    .slice()
+    .sort((a, b) =>
+      sort === 'reward-high' ? Number(b.reward) - Number(a.reward)
+      : sort === 'reward-low' ? Number(a.reward) - Number(b.reward)
+      : +new Date(b.created_at) - +new Date(a.created_at))
+  const topThreshold = tasks.length > 2
+    ? [...tasks].map((t) => Number(t.reward)).sort((a, b) => b - a)[Math.floor(tasks.length / 4)]
+    : Infinity
 
   const submissionsCard = (
     <Card className="mt">
@@ -301,9 +331,28 @@ export function TasksPage() {
             </button>
           </div>
 
+          {tab === 'tasks' && tasks.length > 0 ? (
+            <div className="job-toolbar">
+              <label>
+                Category
+                <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Select category">
+                  {categories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
+                </select>
+              </label>
+              <label>
+                Sort
+                <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort jobs">
+                  <option value="new">Newest first</option>
+                  <option value="reward-high">Reward: high to low</option>
+                  <option value="reward-low">Reward: low to high</option>
+                </select>
+              </label>
+            </div>
+          ) : null}
+
           {tab === 'submissions' ? (
             submissionsCard
-          ) : tasks.length === 0 ? (
+          ) : visibleTasks.length === 0 ? (
             <Card>
               <EmptyState
                 title="🌵 No tasks right now"
@@ -311,11 +360,11 @@ export function TasksPage() {
               />
             </Card>
           ) : (
-            tasks.map((t) => {
+            visibleTasks.map((t) => {
               const platform = matchPlatform(t.platform)
               const mine = mySubs.find((s) => s.task_id === t.id)
               return (
-                <Card key={t.id} className="mt task-tile-card">
+                <Card key={t.id} className="mt task-tile-card job-row">
                   <div className="campaign-card-head">
                     {platform ? (
                       <span className="vc-tile-platform">
@@ -327,7 +376,10 @@ export function TasksPage() {
                       </span>
                     )}
                     <div className="list-row-main">
-                      <div className="list-row-title">{t.title}</div>
+                      <div className="list-row-title">
+                        {t.title}
+                        {Number(t.reward) >= topThreshold ? <span className="top-job-badge">TOP JOB</span> : null}
+                      </div>
                       <div className="list-row-sub">
                         {TASK_LABELS[t.type ?? ''] ?? t.type ?? 'Task'}
                         {platform ? ` · ${platform}` : t.platform ? ` · ${t.platform}` : ''}
@@ -340,6 +392,15 @@ export function TasksPage() {
                       ) : null}
                     </div>
                     <span className="list-row-amount task-reward">{formatTaka(t.reward)}</span>
+                  </div>
+                  <div className="job-progress">
+                    <span>{feedSubs[t.id]?.approved ?? 0} completed</span>
+                    <div className="job-progress-bar">
+                      <div
+                        className="job-progress-fill"
+                        style={{ width: `${feedSubs[t.id]?.total ? Math.round(((feedSubs[t.id]?.approved ?? 0) / (feedSubs[t.id]?.total ?? 1)) * 100) : 0}%` }}
+                      />
+                    </div>
                   </div>
                   <div className="row-actions mt">
                     {mine ? (

@@ -2,13 +2,16 @@
 // Layouts — UserLayout (480px mobile column + bottom nav) and AdminLayout
 // (desktop sidebar). Admins are bounced from user routes by App guards.
 // ---------------------------------------------------------------------------
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpFromLine, Banknote, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Play, Radio, Receipt, Rocket, ScrollText, Settings, Smartphone, UserRound, Users, Wallet } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, Bell, Briefcase, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Megaphone, Play, PlusCircle, Radio, Receipt, Rocket, ScrollText, Search, Settings, Smartphone, Star, Ticket, UserRound, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
-import { Button, Icon3D } from './ui'
+import { Avatar, Button, formatTaka, Icon3D, isVerifiedProfile, VerifiedBadge } from './ui'
+import { fetchWallet } from '../lib/data'
+import { useLiveTick } from '../lib/liveSync'
+import type { Wallet as WalletType } from '../lib/types'
 import { AppDownloadBanner } from './AppDownloadPrompt'
 
 const NAV: { to: string; label: string; icon: LucideIcon; feature?: 'videos' | 'tasks' }[] = [
@@ -71,11 +74,50 @@ function useKeyboardGuard() {
   }, [])
 }
 
+// Desktop dashboard menu (William, 2026-12-13 — screenshot type, original):
+// Find Jobs / Post New Job / Premium / My Work / My Jobs / Notifications /
+// Deposit / Share & Earn / Transactions / Advertisement / Ticket,
+// mapped to real TazUp pages; unbuilt items show "Soon", never fake pages.
+const DESK_NAV: { to?: string; label: string; icon: LucideIcon; soon?: boolean }[] = [
+  { to: '/home', label: 'Dashboard', icon: Home },
+  { to: '/tasks', label: 'Find Jobs', icon: Search },
+  { to: '/videos', label: 'Video Jobs', icon: Play },
+  { to: '/create-task', label: 'Post New Job', icon: PlusCircle },
+  { label: 'Premium', icon: Star, soon: true },
+  { to: '/tasks', label: 'My Work', icon: Briefcase },
+  { to: '/videos', label: 'My Jobs', icon: Megaphone },
+  { label: 'Notifications', icon: Bell, soon: true },
+  { to: '/wallet?tab=deposit', label: 'Deposit', icon: ArrowDownToLine },
+  { to: '/wallet?tab=withdraw', label: 'Withdraw', icon: ArrowUpFromLine },
+  { to: '/account', label: 'Share & Earn', icon: Gift },
+  { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
+  { to: '/videos', label: 'Advertisement', icon: Rocket },
+  { to: '/support', label: 'Ticket', icon: Ticket },
+  { to: '/wallet', label: 'Wallet', icon: Wallet },
+  { to: '/account', label: 'Account', icon: UserRound },
+]
+
 export function UserLayout() {
   // Feature flags from GitHub app-config.json can hide nav tabs live.
   const { features } = useAppConfig()
+  const { user, profile, mode } = useAuth()
   useKeyboardGuard()
   const nav = NAV.filter((n) => !n.feature || features[n.feature])
+  // Both balances, both modes (William 2026-12-13): Earning (withdraw
+  // only) + Deposit/Boosting (boost + verify, never withdraw).
+  const [wallet, setWallet] = useState<WalletType | null>(null)
+  const liveTick = useLiveTick()
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    void fetchWallet(user.id).then((w) => { if (!cancelled) setWallet(w) })
+    return () => { cancelled = true }
+  }, [user?.id, liveTick])
+  const earning = Number(wallet?.balance ?? 0)
+  const boosting = Number(wallet?.publisher_balance ?? 0)
+  const avatarImage =
+    profile?.avatar_url ?? (user?.user_metadata?.avatar_url as string | undefined) ?? null
+  const userIdLabel = profile?.referral_code || (user ? user.id.slice(0, 8).toUpperCase() : '')
   return (
     <div className="app-shell user-shell">
       <aside className="desktop-sidebar" aria-label="Main navigation">
@@ -83,18 +125,49 @@ export function UserLayout() {
           <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png" alt="TazUp logo" />
           <span>TazUp</span>
         </div>
-        {nav.map((n) => (
-          <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'active' : '')}>
-            <n.icon size={19} />
-            {n.label}
-          </NavLink>
-        ))}
-        <div className="desktop-sidebar-foot">Earn Taka · Worker &amp; Publisher</div>
+        {DESK_NAV.map((n) =>
+          n.soon || !n.to ? (
+            <span key={n.label} className="desk-nav-soon" aria-disabled="true">
+              <n.icon size={18} />
+              {n.label}
+              <em>Soon</em>
+            </span>
+          ) : (
+            <NavLink key={n.label} to={n.to} className={({ isActive }) => (isActive ? 'active' : '')}>
+              <n.icon size={18} />
+              {n.label}
+            </NavLink>
+          ),
+        )}
+        <div className="desktop-sidebar-foot">
+          {mode === 'publisher' ? '📣 Publisher mode' : '💰 Worker mode'} · Earn Taka
+        </div>
       </aside>
-      <main className="page-main">
-        <AppDownloadBanner />
-        <Outlet />
-      </main>
+      <div className="dash-content">
+        <header className="dash-topbar">
+          <div className="dash-topbar-balances">
+            <span className="dash-pill dash-pill-earning" title="Earning balance — withdraw only, cannot boost">
+              Earning: {formatTaka(earning)}
+            </span>
+            <span className="dash-pill dash-pill-boost" title="Deposit / Boosting balance — boost + verify, cannot withdraw">
+              Deposit: {formatTaka(boosting)}
+            </span>
+          </div>
+          <div className="dash-topbar-user">
+            <Bell size={19} aria-hidden="true" />
+            {userIdLabel ? <span className="dash-user-id">ID: {userIdLabel}</span> : null}
+            <Avatar name={profile?.name} imageUrl={avatarImage} size="sm" verified={isVerifiedProfile(profile)} />
+            <span className="dash-user-name">
+              {(profile?.name || 'TazUp user').toUpperCase()}
+              {isVerifiedProfile(profile) ? <VerifiedBadge size={16} /> : null}
+            </span>
+          </div>
+        </header>
+        <main className="page-main">
+          <AppDownloadBanner />
+          <Outlet />
+        </main>
+      </div>
       <nav className="bottom-nav" aria-label="Main navigation">
         {nav.map((n) => (
           <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'active' : '')}>
