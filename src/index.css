@@ -2593,3 +2593,12 @@ body.is-native .lp-app-strip { display: none; }
   body:not(.is-native) .home-banner-slide { aspect-ratio: 32 / 9; }
   body:not(.is-native) .home-banner-title { font-size: 22px; padding: 34px 22px 16px; }
 }
+
+/* --- Comfortable top spacing (William 2026-12-13) ---
+   Page headings were removed, so content sat flush against the top /
+   status bar. Start content a bit lower with empty space above. */
+.page-main { padding-top: calc(24px + env(safe-area-inset-top)); }
+body.has-ad-top .page-main { padding-top: calc(74px + env(safe-area-inset-top)); }
+@media (min-width: 1024px) {
+  body:not(.is-native) .user-shell .page-main { padding-top: 38px; }
+}
