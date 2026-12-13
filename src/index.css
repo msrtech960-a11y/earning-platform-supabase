@@ -3319,3 +3319,29 @@ a{transition:color .16s}
 .vc-vpn-chip{background:#16a34a;color:#fff;border-color:#16a34a}
 .vc-novpn-chip{background:#eef1f6;color:#7a8699}
 .vc-job-progress{margin-top:9px;font-size:11.5px;gap:8px}
+
+/* Platform-specific campaign actions + clear VPN badge (2026-12-13) */
+.vc-action-subscribe{--vc-a:#ef4444;--vc-b:#991b1b;--vc-glow:rgba(239,68,68,.36)}
+.vc-action-follow{--vc-a:#3b82f6;--vc-b:#7c3aed;--vc-glow:rgba(59,130,246,.36)}
+.vc-action-repost{--vc-a:#22c55e;--vc-b:#0f766e;--vc-glow:rgba(34,197,94,.36)}
+.vc-action-join{--vc-a:#14b8a6;--vc-b:#2563eb;--vc-glow:rgba(20,184,166,.36)}
+.vc-action-save{--vc-a:#33447c;--vc-b:#7c3aed;--vc-glow:rgba(51,68,124,.36)}
+.vc-action-click{--vc-a:#0ea5e9;--vc-b:#6366f1;--vc-glow:rgba(14,165,233,.36)}
+.vc-action-badge-subscribe{background:#fee2e2;color:#991b1b}
+.vc-action-badge-follow{background:#dbeafe;color:#1e40af}
+.vc-action-badge-repost{background:#dcfce7;color:#166534}
+.vc-action-badge-join{background:#ccfbf1;color:#115e59}
+.vc-action-badge-save{background:#e0e7ff;color:#3730a3}
+.vc-action-badge-click{background:#e0f2fe;color:#075985}
+/* VPN status is a first-class, always-visible pill — never hidden in a
+   horizontal scroll row. Action chips wrap inside the card instead. */
+.vc-job-chips{flex-wrap:wrap;overflow:visible}
+.vc-job-chips .vc-action-badges{flex-wrap:wrap}
+.vc-vpn-chip{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;max-width:100%;
+  border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800;line-height:1.25;
+  white-space:normal;overflow-wrap:anywhere}
+.vc-vpn-chip svg{flex:0 0 auto}
+.vc-vpn-chip-on{background:linear-gradient(145deg,#22c55e,#15803d);color:#fff;border:1px solid #15803d;
+  box-shadow:0 6px 14px rgba(21,128,61,.32),inset 0 1px 0 rgba(255,255,255,.45)}
+.vc-vpn-chip-off{background:#eef1f6;color:#5b6b8c;border:1px solid #dbe2ef}
+.campaign-chips .vc-vpn-chip{padding:4px 10px;font-size:12px}

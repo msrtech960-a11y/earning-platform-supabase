@@ -1,8 +1,9 @@
 // ---------------------------------------------------------------------------
 // VideoCampaigns — Publisher video campaigns v2 (migration 0010).
 //
-// ONE combined task: publisher selects ONE platform, clicks any of
-// View / Like / Comment / Share, and the worker does ALL selected actions
+// ONE combined task: publisher selects ONE platform, clicks any of that
+// platform's actions (e.g. YouTube Subscribe, Facebook Follow), and the
+// worker does ALL selected actions
 // together in a single task. ONE reward per task, ONE quantity. Proof
 // images: publisher types 1-5; the worker must upload
 // exactly that many or cannot submit.
@@ -22,7 +23,7 @@ import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, Plus, ReceiptText, Rocket, Share2, ShieldCheck, Target, ThumbsUp, Trash2, TriangleAlert, Wallet, X } from 'lucide-react'
+import { BellPlus, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { useAuth } from '../lib/auth'
@@ -53,12 +54,52 @@ export const CAMPAIGN_PLATFORMS: { name: VideoCampaignPlatform }[] = [
   { name: 'LinkedIn' }, { name: 'Pinterest' }, { name: 'Website' }, { name: 'Other' },
 ]
 
-export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; icon: LucideIcon; tone: 'violet' | 'rose' | 'teal' | 'amber'; hint: string }[] = [
-  { type: 'view', label: 'View', icon: Eye, tone: 'violet', hint: 'Watch the video' },
-  { type: 'like', label: 'Like', icon: ThumbsUp, tone: 'rose', hint: 'Like the video' },
+export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; icon: LucideIcon; tone: 'violet' | 'rose' | 'teal' | 'amber' | 'red' | 'blue' | 'green' | 'navy'; hint: string }[] = [
+  { type: 'view', label: 'View', icon: Eye, tone: 'violet', hint: 'Watch / open it' },
+  { type: 'like', label: 'Like', icon: ThumbsUp, tone: 'rose', hint: 'Like the post' },
   { type: 'comment', label: 'Comment', icon: MessageCircle, tone: 'teal', hint: 'Write a comment' },
-  { type: 'share', label: 'Share', icon: Share2, tone: 'amber', hint: 'Share the video' },
+  { type: 'share', label: 'Share', icon: Share2, tone: 'amber', hint: 'Share it' },
+  { type: 'subscribe', label: 'Subscribe', icon: BellPlus, tone: 'red', hint: 'Subscribe to the channel' },
+  { type: 'follow', label: 'Follow', icon: UserPlus, tone: 'blue', hint: 'Follow the account / page' },
+  { type: 'repost', label: 'Repost', icon: Repeat2, tone: 'green', hint: 'Repost the post' },
+  { type: 'join', label: 'Join', icon: UserRoundPlus, tone: 'teal', hint: 'Join the group / channel' },
+  { type: 'save', label: 'Save', icon: Bookmark, tone: 'navy', hint: 'Save the pin / post' },
+  { type: 'click', label: 'Click', icon: MousePointerClick, tone: 'blue', hint: 'Open / click the link' },
 ]
+
+/** Actions each platform really has — publisher only sees these. */
+export const PLATFORM_ACTIONS: Record<VideoCampaignPlatform, VideoCampaignActionType[]> = {
+  YouTube: ['view', 'like', 'comment', 'subscribe'],
+  Facebook: ['view', 'like', 'comment', 'share', 'follow'],
+  TikTok: ['view', 'like', 'comment', 'share', 'follow'],
+  Instagram: ['view', 'like', 'comment', 'share', 'follow'],
+  'X (Twitter)': ['view', 'like', 'comment', 'repost', 'follow'],
+  Telegram: ['view', 'join', 'share'],
+  WhatsApp: ['join', 'share'],
+  Snapchat: ['view', 'follow', 'share'],
+  LinkedIn: ['view', 'like', 'comment', 'share', 'follow'],
+  Pinterest: ['view', 'save', 'share', 'follow'],
+  Website: ['view', 'click', 'share'],
+  Other: ['view', 'like', 'comment', 'share', 'follow'],
+}
+
+export function actionsForPlatform(platform: string) {
+  const allowed = PLATFORM_ACTIONS[platform as VideoCampaignPlatform] ?? PLATFORM_ACTIONS.Other
+  return CAMPAIGN_ACTIONS.filter((a) => allowed.includes(a.type))
+}
+
+/** Clear VPN status pill — always fully visible inside the card. */
+export function VpnBadge({ required, note }: { required?: boolean | null; note?: string | null }) {
+  return required ? (
+    <span className="vc-vpn-chip vc-vpn-chip-on">
+      <ShieldCheck size={14} strokeWidth={2.7} /> VPN required{note ? `: ${note}` : ''}
+    </span>
+  ) : (
+    <span className="vc-vpn-chip vc-vpn-chip-off">
+      <ShieldOff size={14} strokeWidth={2.5} /> No VPN
+    </span>
+  )
+}
 
 function actionMeta(type: string) {
   return CAMPAIGN_ACTIONS.find((a) => a.type === type) ?? CAMPAIGN_ACTIONS[0]
@@ -170,10 +211,8 @@ function PublisherCampaigns() {
   // Form state
   const [platform, setPlatform] = useState<VideoCampaignPlatform>('YouTube')
   const [selected, setSelected] = useState<Record<VideoCampaignActionType, boolean>>({
-    view: true,
-    like: false,
-    comment: false,
-    share: false,
+    view: true, like: false, comment: false, share: false, subscribe: false,
+    follow: false, repost: false, join: false, save: false, click: false,
   })
   const [title, setTitle] = useState('')
   const [link, setLink] = useState('')
@@ -190,9 +229,10 @@ function PublisherCampaigns() {
 
   const rewardNum = Math.round((Number(reward) || 0) * 100) / 100
   const quantityNum = Math.floor(Number(quantity) || 0)
+  const availableActions = useMemo(() => actionsForPlatform(platform), [platform])
   const selectedActions = useMemo(
-    () => CAMPAIGN_ACTIONS.filter((a) => selected[a.type]).map((a) => a.type),
-    [selected],
+    () => availableActions.filter((a) => selected[a.type]).map((a) => a.type),
+    [availableActions, selected],
   )
   const insufficient = totalCost !== null && totalCost > 0 && totalCost > balance
 
@@ -270,7 +310,7 @@ function PublisherCampaigns() {
     setError('')
     setMsg('')
     if (selectedActions.length === 0) {
-      return setError('Select at least one action (View, Like, Comment or Share).')
+      return setError(`Select at least one ${platform} action.`)
     }
     if (!title.trim()) return setError('Enter the video title.')
     if (!link.trim().startsWith('http')) {
@@ -314,6 +354,9 @@ function PublisherCampaigns() {
     setBusy(false)
     if (rpcErr) return setError(rpcErr.message)
     const result = data as RpcResult | null
+    if (!result?.ok && (result?.reason === 'invalid_action_type' || result?.reason === 'invalid_actions')) {
+      return setError('This platform action is not active yet — migration 0025 must be run first.')
+    }
     if (!result?.ok) {
       if (result?.reason === 'insufficient_balance') {
         return setError(
@@ -401,7 +444,16 @@ function PublisherCampaigns() {
                 role="radio"
                 aria-checked={platform === p.name}
                 className={`chip vc-platform-chip${platform === p.name ? ' chip-active' : ''}`}
-                onClick={() => setPlatform(p.name)}
+                onClick={() => {
+                  setPlatform(p.name)
+                  const allowed = PLATFORM_ACTIONS[p.name]
+                  setSelected((prev) => {
+                    const next = { ...prev }
+                    for (const a of CAMPAIGN_ACTIONS) if (!allowed.includes(a.type)) next[a.type] = false
+                    if (!allowed.some((t) => next[t])) next[allowed[0]] = true
+                    return next
+                  })
+                }}
               >
                 <PlatformIcon platform={p.name} size="sm" /> {p.name}
               </button>
@@ -414,7 +466,7 @@ function PublisherCampaigns() {
             <span className="vc-step-hint">one or all — done together in one task</span>
           </div>
           <div className="vc-action-grid">
-            {CAMPAIGN_ACTIONS.map((a) => (
+            {availableActions.map((a) => (
               <button
                 key={a.type}
                 type="button"
@@ -632,7 +684,7 @@ function PublisherCampaigns() {
                     <PlatformIcon platform={c.platform} size="sm" /> {c.platform}
                   </span>
                   <ActionBadges actions={c.required_actions} />
-                  {c.vpn_required ? <span className="vc-vpn-chip"><ShieldCheck size={13} strokeWidth={2.6} /> VPN{c.vpn_note ? `: ${c.vpn_note}` : ''}</span> : null}
+                  <VpnBadge required={c.vpn_required} note={c.vpn_note} />
                 </div>
                 {qty > 0 ? (
                   <div className="campaign-progress">
@@ -884,10 +936,8 @@ function WorkerCampaigns() {
                   </span>
                 </span>
                 <span className="vc-job-chips">
+                  <VpnBadge required={c.vpn_required} note={c.vpn_note} />
                   <ActionBadges actions={c.required_actions} />
-                  {c.vpn_required
-                    ? <span className="vc-vpn-chip"><ShieldCheck size={13} strokeWidth={2.6} /> VPN{c.vpn_note ? `: ${c.vpn_note}` : ''}</span>
-                    : <span className="vc-novpn-chip">No VPN</span>}
                 </span>
                 <span className="vc-job-progress">
                   <span>{done} OF {qty} completed</span>

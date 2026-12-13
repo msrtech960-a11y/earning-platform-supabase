@@ -377,7 +377,9 @@ export type VideoCampaignPlatform =
   | 'Website'
   | 'Other'
 
-export type VideoCampaignActionType = 'view' | 'like' | 'comment' | 'share'
+export type VideoCampaignActionType =
+  | 'view' | 'like' | 'comment' | 'share' | 'subscribe' | 'follow'
+  | 'repost' | 'join' | 'save' | 'click'
 
 export type VideoCampaignStatus = 'active' | 'completed' | 'cancelled'
 
