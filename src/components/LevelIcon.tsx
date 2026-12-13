@@ -4,7 +4,7 @@
 import { useId } from 'react'
 
 export const LEVEL_ICON_KEYS = [
-  'sprout', 'bronze-medal', 'silver-medal', 'gold-medal', 'trophy',
+  'bronze-medal', 'silver-medal', 'gold-medal', 'trophy',
   'gem', 'crown', 'shield', 'star', 'rocket', 'flame', 'laurel',
   'champion', 'royal',
 ] as const
@@ -13,13 +13,18 @@ export type LevelIconKey = (typeof LEVEL_ICON_KEYS)[number]
 export function isLevelIcon(value: string): boolean {
   return value.startsWith('icon:')
 }
+const EMOJI_ICON: Record<string, LevelIconKey> = {
+  '🌱': 'trophy', '🏆': 'trophy', '🥉': 'bronze-medal', '🥈': 'silver-medal',
+  '🥇': 'gold-medal', '💎': 'gem', '👑': 'crown',
+}
 export function levelIconKey(value: string): LevelIconKey {
+  if (EMOJI_ICON[value]) return EMOJI_ICON[value]
+  if (value === 'icon:sprout') return 'trophy'
   const k = value.replace('icon:', '') as LevelIconKey
   return (LEVEL_ICON_KEYS as readonly string[]).includes(k) ? k : 'trophy'
 }
 
 const PALETTES: Record<LevelIconKey, [string, string, string]> = {
-  sprout: ['#7ee787', '#22c55e', '#15803d'],
   'bronze-medal': ['#f0b27a', '#cd7f32', '#8c4a12'],
   'silver-medal': ['#f1f5f9', '#cbd5e1', '#64748b'],
   'gold-medal': ['#ffe08a', '#f5c542', '#b8860b'],
@@ -37,8 +42,6 @@ const PALETTES: Record<LevelIconKey, [string, string, string]> = {
 
 function Glyph({ k, fill, dark }: { k: LevelIconKey; fill: string; dark: string }) {
   switch (k) {
-    case 'sprout':
-      return (<g><path d="M32 54v-16" stroke={dark} strokeWidth="4" strokeLinecap="round" /><path d="M32 38C32 28 24 22 14 22c0 10 6 16 18 16Z" fill={fill} /><path d="M32 34c0-10 8-16 18-16 0 10-6 16-18 16Z" fill={fill} opacity=".75" /></g>)
     case 'bronze-medal': case 'silver-medal': case 'gold-medal':
       return (<g><path d="M24 6l8 16 8-16h9L38 30H26L15 6Z" fill="#1d2b53" opacity=".85" /><circle cx="32" cy="42" r="17" fill={fill} stroke={dark} strokeWidth="2.5" /><circle cx="32" cy="42" r="11.5" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="2" /><path d="m32 35 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7Z" fill="#fff" fillOpacity=".9" /></g>)
     case 'trophy': case 'champion':
@@ -62,7 +65,7 @@ function Glyph({ k, fill, dark }: { k: LevelIconKey; fill: string; dark: string 
 
 export function LevelIcon({ value, size = 40, className }: { value: string; size?: number; className?: string }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
-  if (!isLevelIcon(value)) {
+  if (!isLevelIcon(value) && !EMOJI_ICON[value]) {
     return <span className={className} style={{ fontSize: size * 0.8, lineHeight: 1 }} aria-hidden="true">{value}</span>
   }
   const k = levelIconKey(value)

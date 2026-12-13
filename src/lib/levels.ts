@@ -12,7 +12,7 @@ export interface LevelRow {
 }
 
 export const DEFAULT_LEVELS: Omit<LevelRow, 'id'>[] = [
-  { name: 'Starter', emoji: 'icon:sprout', threshold: 0, reward: 0, sort_order: 0, is_active: true },
+  { name: 'Starter', emoji: 'icon:trophy', threshold: 0, reward: 0, sort_order: 0, is_active: true },
   { name: 'Bronze', emoji: 'icon:bronze-medal', threshold: 100, reward: 0, sort_order: 1, is_active: true },
   { name: 'Silver', emoji: 'icon:silver-medal', threshold: 500, reward: 0, sort_order: 2, is_active: true },
   { name: 'Gold', emoji: 'icon:gold-medal', threshold: 2000, reward: 0, sort_order: 3, is_active: true },
@@ -59,7 +59,7 @@ export interface LevelPreset { name: string; icon: string; threshold: number; re
 
 /** Beautiful preset level names — click to pick in Admin, editable after. */
 export const LEVEL_PRESETS: LevelPreset[] = [
-  { name: 'Starter', icon: 'icon:sprout', threshold: 0, reward: 0 },
+  { name: 'Starter', icon: 'icon:trophy', threshold: 0, reward: 0 },
   { name: 'Rising Star', icon: 'icon:star', threshold: 50, reward: 2 },
   { name: 'Bronze', icon: 'icon:bronze-medal', threshold: 100, reward: 5 },
   { name: 'Silver', icon: 'icon:silver-medal', threshold: 500, reward: 10 },

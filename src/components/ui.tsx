@@ -277,7 +277,7 @@ export interface MemberLevel {
 }
 
 const MEMBER_LEVELS: { name: string; emoji: string; min: number }[] = [
-  { name: 'Starter', emoji: '🌱', min: 0 },
+  { name: 'Starter', emoji: 'icon:trophy', min: 0 },
   { name: 'Bronze', emoji: '🥉', min: 100 },
   { name: 'Silver', emoji: '🥈', min: 500 },
   { name: 'Gold', emoji: '🥇', min: 2000 },
