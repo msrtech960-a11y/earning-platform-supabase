@@ -23,6 +23,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { showInterstitialAd } from '../services/admob.service'
+import { ProofThumbs } from './ProofImageViewer'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
 import type {
@@ -670,13 +671,7 @@ function SubmissionRow({
         {statusBadge(sub.status)}
       </div>
       {urls.length > 0 ? (
-        <div className="proof-thumbs">
-          {urls.map((url, i) => (
-            <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-              <img src={url} alt={`Proof ${i + 1}`} loading="lazy" />
-            </a>
-          ))}
-        </div>
+        <ProofThumbs urls={urls} />
       ) : sub.status === 'approved' ? (
         <p className="small muted vc-proof-deleted">🗑 Proof deleted after approval</p>
       ) : null}

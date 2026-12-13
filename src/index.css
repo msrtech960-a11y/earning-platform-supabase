@@ -3151,3 +3151,48 @@ a{transition:color .16s}
 .levelup-btn{border:0;cursor:pointer;background:linear-gradient(180deg,#ffd95e,#f5c542);color:#3a2c00;font-weight:900;font-size:17px;padding:14px 38px;border-radius:999px;box-shadow:0 10px 24px rgba(245,197,66,.5)}
 .levelup-btn:active{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){.levelup-confetti span,.levelup-card,.levelup-icon,.levelup-reward{animation:none}}
+
+/* Proof image gallery viewer (in-app, zoom/pan) */
+.proof-thumb-btn { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 14px; }
+.proof-thumb-btn:focus-visible { outline: 3px solid var(--gold, #f5c542); outline-offset: 2px; }
+.proof-viewer {
+  position: fixed; inset: 0; z-index: 400; background: rgba(8, 10, 20, 0.96);
+  display: flex; flex-direction: column; animation: proofViewerIn 0.18s ease;
+}
+@keyframes proofViewerIn { from { opacity: 0; } to { opacity: 1; } }
+.proof-viewer-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px; color: #fff;
+}
+.proof-viewer-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.proof-viewer-tools { display: flex; gap: 8px; }
+.proof-viewer-tools button {
+  min-width: 42px; height: 42px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.1); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer;
+}
+.proof-viewer-close { background: rgba(255,255,255,0.18) !important; }
+.proof-viewer-stage {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; padding: 8px 14px calc(18px + env(safe-area-inset-bottom));
+}
+.proof-viewer-stage img {
+  max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px;
+  user-select: none; -webkit-user-select: none; will-change: transform;
+}
+.proof-viewer-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.12); color: #fff; font-size: 28px; line-height: 1; cursor: pointer;
+}
+.proof-viewer-nav:disabled { opacity: 0.3; }
+.proof-viewer-prev { left: 12px; }
+.proof-viewer-next { right: 12px; }
+.proof-viewer-dots {
+  position: absolute; bottom: calc(16px + env(safe-area-inset-bottom)); left: 0; right: 0;
+  display: flex; justify-content: center; gap: 8px;
+}
+.proof-viewer-dots button {
+  width: 9px; height: 9px; border-radius: 999px; border: 0; padding: 0;
+  background: rgba(255,255,255,0.35); cursor: pointer;
+}
+.proof-viewer-dots button.active { background: #f5c542; width: 22px; }

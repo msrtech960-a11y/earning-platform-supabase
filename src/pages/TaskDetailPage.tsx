@@ -8,6 +8,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { showInterstitialAd } from '../services/admob.service'
+import { ProofThumbs } from '../components/ProofImageViewer'
 import type { Task, TaskSubmission } from '../lib/types'
 import {
   Badge,
@@ -178,12 +179,16 @@ export function TaskDetailPage() {
             Status: {statusBadge(submission.status)}
           </p>
           {submission.proof_url ? (
-            <p className="small">
-              Proof:{' '}
-              <a href={submission.proof_url} target="_blank" rel="noreferrer">
-                {submission.proof_url}
-              </a>
-            </p>
+            /\.(png|jpe?g|webp|gif)(\?|$)/i.test(submission.proof_url) ? (
+              <ProofThumbs urls={[submission.proof_url]} />
+            ) : (
+              <p className="small">
+                Proof:{' '}
+                <a href={submission.proof_url} target="_blank" rel="noreferrer">
+                  {submission.proof_url}
+                </a>
+              </p>
+            )
           ) : null}
           {submission.status === 'approved' ? (
             <Notice tone="ok">Approved — your reward was credited by the money service after approval.</Notice>
