@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, Nfc } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
@@ -90,11 +90,27 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
           Deposit = boost + verify, cannot withdraw. */}
       <div className="dual-balance">
         <div className={`dual-balance-card earning${!publisher ? ' is-current' : ''}`}>
-          <div className="balance-label">💰 Earning balance</div>
+          <span className="premium-shine" aria-hidden="true" />
+          <div className="balance-card-top">
+            <div className="balance-label">Earning balance</div>
+            <div className="balance-brand" aria-hidden="true">Taz<span>Up</span></div>
+          </div>
+          <div className="balance-card-mid" aria-hidden="true">
+            <span className="balance-chip" />
+            <Nfc className="balance-nfc" size={20} strokeWidth={2.2} />
+          </div>
           <div className="dual-balance-value">{formatTaka(wallet?.balance ?? 0)}</div>
         </div>
         <div className={`dual-balance-card boosting${publisher ? ' is-current' : ''}`}>
-          <div className="balance-label">📣 Deposit balance</div>
+          <span className="premium-shine" aria-hidden="true" />
+          <div className="balance-card-top">
+            <div className="balance-label">Deposit balance</div>
+            <div className="balance-brand" aria-hidden="true">Taz<span>Up</span></div>
+          </div>
+          <div className="balance-card-mid" aria-hidden="true">
+            <span className="balance-chip" />
+            <Nfc className="balance-nfc" size={20} strokeWidth={2.2} />
+          </div>
           <div className="dual-balance-value">{formatTaka(wallet?.publisher_balance ?? 0)}</div>
         </div>
       </div>
