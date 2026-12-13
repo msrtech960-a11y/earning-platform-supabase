@@ -757,7 +757,7 @@ function PublisherCampaigns() {
             return (
               <div key={c.id} className="campaign-card">
                 <div className="campaign-card-top">
-                  {c.image_url ? <img className="task-thumb" src={c.image_url} alt={c.title} loading="lazy" /> : null}
+                  <span className="vc-tile-platform"><PlatformIcon platform={c.platform} size="lg" /></span>
                   <div className="list-row-title">{c.title}</div>
                   {statusBadge(c.status)}
                 </div>
@@ -1124,9 +1124,7 @@ function WorkerCampaigns() {
                 onClick={() => navigate(`/videos/${c.id}`)}
                 aria-label={`Open ${c.title}`}>
                 <span className="vc-job-top">
-                  <span className="vc-job-logo">{c.image_url
-                    ? <img className="vc-thumb" src={c.image_url} alt={c.title} loading="lazy" />
-                    : <PlatformIcon platform={c.platform} size="lg" />}</span>
+                  <span className="vc-job-logo"><PlatformIcon platform={c.platform} size="lg" /></span>
                   <span className="vc-job-main">
                     <span className="vc-job-title">{c.title}
                       {Number(c.reward_per_task ?? 0) >= topThreshold ? <span className="top-job-badge">TOP JOB</span> : null}

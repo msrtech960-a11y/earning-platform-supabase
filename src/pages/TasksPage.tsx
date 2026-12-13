@@ -252,9 +252,7 @@ export function TasksPage() {
                 return (
                   <div key={t.id} className="campaign-card task-tile">
                     <div className="campaign-card-head">
-                      {t.image_url ? (
-                        <img className="task-thumb" src={t.image_url} alt={t.title} loading="lazy" />
-                      ) : platform ? (
+                      {platform ? (
                         <span className="vc-tile-platform">
                           <PlatformIcon platform={platform} size="lg" />
                         </span>
@@ -366,9 +364,7 @@ export function TasksPage() {
               return (
                 <Card key={t.id} className="mt task-tile-card job-row">
                   <div className="campaign-card-head">
-                    {t.image_url ? (
-                      <img className="task-thumb" src={t.image_url} alt={t.title} loading="lazy" />
-                    ) : platform ? (
+                    {platform ? (
                       <span className="vc-tile-platform">
                         <PlatformIcon platform={platform} size="lg" />
                       </span>

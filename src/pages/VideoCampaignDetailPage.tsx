@@ -112,9 +112,7 @@ export function VideoCampaignDetailPage() {
 
       <Card className="vc-detail-hero">
         <div className="vc-job-top">
-          <span className="vc-job-logo">{campaign.image_url
-            ? <img className="vc-thumb" src={campaign.image_url} alt={campaign.title} />
-            : <PlatformIcon platform={campaign.platform} size="lg" />}</span>
+          <span className="vc-job-logo"><PlatformIcon platform={campaign.platform} size="lg" /></span>
           <div className="vc-job-main">
             <div className="vc-detail-title">{campaign.title}</div>
             <div className="vc-job-reward">{formatTaka(campaign.reward_per_task ?? 0)}</div>
