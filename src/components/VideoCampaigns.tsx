@@ -18,6 +18,7 @@
 // stays small however many tasks complete.
 // ---------------------------------------------------------------------------
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -236,10 +237,11 @@ function PublisherCampaigns() {
     setLoading(false)
   }
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id])
+  }, [user?.id, liveTick])
 
   // Debounced live total preview (server returns total only).
   useEffect(() => {
@@ -729,10 +731,11 @@ function WorkerCampaigns() {
     setLoading(false)
   }
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id])
+  }, [user?.id, liveTick])
 
   const subFor = (campaignId: string) => mySubs.find((s) => s.campaign_id === campaignId)
 

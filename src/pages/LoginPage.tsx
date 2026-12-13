@@ -138,6 +138,11 @@ export function LoginPage() {
             </div>
             <h1>Welcome back</h1>
             <p>Log in to continue earning Taka.</p>
+            <ul className="auth-perks">
+              <li>🎬 Watch videos &amp; complete tasks to earn</li>
+              <li>📣 Publish campaigns and grow your links</li>
+              <li>💸 Fast Taka withdrawal, anytime</li>
+            </ul>
           </div>
 
           <div className="auth-card">
@@ -223,15 +228,18 @@ export function LoginPage() {
           <div className="auth-trust">
             <div className="auth-trust-item">
               <Icon3D icon={ShieldCheck} tone="gold" size="sm" />
-              <span>100% Secure</span>
+              <strong>100% Secure</strong>
+              <span>Your account and balance stay protected with encrypted sign-in.</span>
             </div>
             <div className="auth-trust-item">
               <Icon3D icon={Zap} tone="blue" size="sm" />
-              <span>Instant verify</span>
+              <strong>Instant verify</strong>
+              <span>Deposits verify automatically in seconds — no waiting, no manual steps.</span>
             </div>
             <div className="auth-trust-item">
               <Icon3D icon={Wallet} tone="green" size="sm" />
-              <span>Real Taka payout</span>
+              <strong>Real Taka payout</strong>
+              <span>Earn from tasks &amp; videos and withdraw real Taka to bKash or Nagad.</span>
             </div>
           </div>
         </div>

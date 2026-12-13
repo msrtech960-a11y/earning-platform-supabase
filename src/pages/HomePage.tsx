@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchMyNotifications, fetchWallet } from '../lib/data'
 import { useAppConfig } from '../lib/appConfig'
+import { useLiveTick } from '../lib/liveSync'
 import { isNativeApp, showRewardedAd } from '../services/admob.service'
 import type { Boost, Notification, Task, UserVideo, Wallet, WalletTransaction } from '../lib/types'
 import {
@@ -50,6 +51,7 @@ export function HomePage() {
     taskDone: Record<string, number>
   } | null>(null)
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     if (!user) return
     let cancelled = false
@@ -86,7 +88,7 @@ export function HomePage() {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, profile?.id])
+  }, [user?.id, profile?.id, liveTick])
 
   useEffect(() => {
     if (!user || !publisher) return
@@ -126,7 +128,7 @@ export function HomePage() {
     return () => {
       cancelled = true
     }
-  }, [user?.id, publisher])
+  }, [user?.id, publisher, liveTick])
 
   const markRead = async (n: Notification) => {
     if (n.read) return

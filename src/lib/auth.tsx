@@ -14,6 +14,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { emitLiveSync, subscribeLiveSync } from './liveSync'
 import type { AccountMode, Profile } from './types'
 
 export interface AuthState {
@@ -111,6 +112,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.from('profiles').update({ account_mode: next }).eq('id', user.id)
     await supabase.auth.updateUser({ data: { account_mode: next } })
   }
+
+  // Live sync: another device switching mode / completing work updates
+  // this device instantly (Realtime) with a 15s poll fallback.
+  useEffect(() => {
+    if (!user) return
+    const unsub = subscribeLiveSync(user.id, (row) => {
+      setProfile((p) => (p ? ({ ...p, ...row } as Profile) : p))
+      setModeOverride(null)
+    })
+    const timer = window.setInterval(() => {
+      void (async () => {
+        const p = await loadProfile(user.id)
+        if (p) {
+          setProfile(p)
+          setModeOverride(null)
+        }
+        emitLiveSync()
+      })()
+    }, 15000)
+    return () => {
+      unsub()
+      window.clearInterval(timer)
+    }
+  }, [user?.id])
 
   const refreshProfile = async () => {
     const {

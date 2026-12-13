@@ -2185,3 +2185,55 @@ html { scroll-behavior: smooth; }
   body:not(.is-native) .auth-card { margin: 0; align-self: center; padding: 34px 32px; border-radius: 24px; }
   body:not(.is-native) .auth-trust { grid-column: 1 / -1; margin-top: 0; }
 }
+
+/* --- Desktop polish + fixed sidebar (2026-12-13, William) --- */
+.auth-perks { display: none; }
+.auth-trust-item strong { display: block; font-size: 13.5px; color: var(--navy); margin-bottom: 4px; }
+.auth-trust-item span { font-size: 12px; line-height: 1.45; color: var(--muted); font-weight: 600; }
+@media (min-width: 1024px) {
+  /* Sidebar buttons stay fixed; only the content column scrolls. */
+  body:not(.is-native) .app-shell.user-shell {
+    height: 100svh; overflow: hidden;
+  }
+  body:not(.is-native) .desktop-sidebar {
+    position: sticky; top: 0; height: 100svh; overflow-y: auto;
+  }
+  body:not(.is-native) .user-shell .page-main {
+    height: 100svh; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: rgba(29,43,83,.35) transparent;
+  }
+  /* Richer auth hero + filled trust cards */
+  body:not(.is-native) .auth-hero {
+    background:
+      radial-gradient(520px 300px at 85% -10%, rgba(245,197,66,.38), transparent 60%),
+      radial-gradient(460px 320px at -10% 110%, rgba(74,134,247,.35), transparent 60%),
+      linear-gradient(150deg, #2b3a6b 0%, var(--navy) 55%, var(--navy-dark) 100%);
+    box-shadow: 0 34px 70px rgba(19,30,61,.38);
+    animation: authHeroIn .55s ease both;
+  }
+  body:not(.is-native) .auth-card { animation: authCardIn .55s .08s ease both; }
+  body:not(.is-native) .auth-hero-ico img { animation: authFloat 3.6s ease-in-out infinite; }
+  body:not(.is-native) .auth-perks {
+    display: grid; gap: 10px; list-style: none; margin: 26px 0 0; padding: 0;
+    position: relative; z-index: 1; text-align: left;
+  }
+  body:not(.is-native) .auth-perks li {
+    background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16);
+    border-radius: 14px; padding: 12px 16px; font-weight: 700; font-size: 14.5px;
+    backdrop-filter: blur(6px);
+  }
+  body:not(.is-native) .auth-trust { gap: 18px; }
+  body:not(.is-native) .auth-trust-item {
+    padding: 24px 22px 20px; border-radius: 20px; align-items: flex-start; text-align: left;
+    transition: transform .18s, box-shadow .18s;
+  }
+  body:not(.is-native) .auth-trust-item:hover { transform: translateY(-3px); }
+  body:not(.is-native) .auth-trust-item strong { font-size: 16px; }
+  body:not(.is-native) .auth-trust-item span { font-size: 13.5px; }
+}
+@keyframes authHeroIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes authCardIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes authFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .auth-hero, .auth-card, .auth-hero-ico img { animation: none !important; }
+}

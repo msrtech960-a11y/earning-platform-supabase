@@ -28,6 +28,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
+import { useLiveTick } from '../lib/liveSync'
 import { fetchMyNotifications, fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
 import type { AccountMode, Notification, Wallet as WalletData } from '../lib/types'
 import { VerifyBadgeButton } from '../components/VerifyCard'
@@ -180,6 +181,7 @@ export function AccountPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modePopupOpen])
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     if (!user) return
     let cancelled = false
@@ -200,7 +202,7 @@ export function AccountPage() {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, profile?.id])
+  }, [user?.id, profile?.id, liveTick])
 
   if (loading) return <Spinner />
 

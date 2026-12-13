@@ -5,6 +5,7 @@
 // 2026-12-12 — boost data still exists for Home analytics.)
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
+import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
 import { ListChecks } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -110,10 +111,11 @@ export function TasksPage() {
     setLoading(false)
   }
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id])
+  }, [user?.id, liveTick])
 
   // Feature flag from GitHub app-config.json.
   if (!features.tasks) {

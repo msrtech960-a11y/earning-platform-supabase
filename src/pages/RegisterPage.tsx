@@ -68,6 +68,11 @@ export function RegisterPage() {
             </div>
             <h1>Create your account</h1>
             <p>Start earning Taka in under a minute.</p>
+            <ul className="auth-perks">
+              <li>🎁 Free to join — start earning today</li>
+              <li>🎬 Videos, tasks &amp; publisher campaigns</li>
+              <li>💸 Real Taka payout to bKash / Nagad</li>
+            </ul>
           </div>
 
           <div className="auth-card">
@@ -150,15 +155,18 @@ export function RegisterPage() {
           <div className="auth-trust">
             <div className="auth-trust-item">
               <Icon3D icon={ShieldCheck} tone="gold" size="sm" />
-              <span>100% Secure</span>
+              <strong>100% Secure</strong>
+              <span>Your account and balance stay protected with encrypted sign-in.</span>
             </div>
             <div className="auth-trust-item">
               <Icon3D icon={Zap} tone="blue" size="sm" />
-              <span>Instant verify</span>
+              <strong>Instant verify</strong>
+              <span>Deposits verify automatically in seconds — no waiting, no manual steps.</span>
             </div>
             <div className="auth-trust-item">
               <Icon3D icon={Wallet} tone="green" size="sm" />
-              <span>Real Taka payout</span>
+              <strong>Real Taka payout</strong>
+              <span>Earn from tasks &amp; videos and withdraw real Taka to bKash or Nagad.</span>
             </div>
           </div>
         </div>

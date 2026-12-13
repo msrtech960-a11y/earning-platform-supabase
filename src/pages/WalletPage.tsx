@@ -11,6 +11,7 @@ import { ArrowDownToLine, ArrowUpFromLine, Lock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
+import { useLiveTick } from '../lib/liveSync'
 import type { Wallet, WalletTransaction } from '../lib/types'
 import { Card, EmptyState, formatDate, formatTaka, PageHead, Spinner } from '../components/ui'
 import { DepositPage } from './DepositPage'
@@ -43,6 +44,7 @@ export function WalletPage() {
     setParams({ tab: next }, { replace: true })
   }
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     if (!user) return
     let cancelled = false
@@ -64,7 +66,7 @@ export function WalletPage() {
     return () => {
       cancelled = true
     }
-  }, [user?.id])
+  }, [user?.id, liveTick])
 
   if (loading) return <Spinner />
 
