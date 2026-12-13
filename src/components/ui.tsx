@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 import { useState } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
-import { Inbox } from 'lucide-react'
+import { BadgeCheck, CircleAlert, Inbox, Info, TriangleAlert } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Profile } from '../lib/types'
 import { LevelIcon } from './LevelIcon'
@@ -167,8 +167,24 @@ export function Spinner({ small }: { small?: boolean }) {
   return <div className={small ? 'spinner spinner-sm' : 'spinner'} aria-label="Loading" />
 }
 
+const NOTICE_META = {
+  info: { icon: Info, tile: 'blue' as IconTone },
+  warn: { icon: TriangleAlert, tile: 'amber' as IconTone },
+  error: { icon: CircleAlert, tile: 'red' as IconTone },
+  ok: { icon: BadgeCheck, tile: 'green' as IconTone },
+}
+
+/** Premium toast-style notice: gradient icon tile, glass card, spring-in
+ *  animation, shine sweep. Used for every message in the app. */
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'error' | 'ok'; children: ReactNode }) {
-  return <div className={`notice notice-${tone}`}>{children}</div>
+  const meta = NOTICE_META[tone]
+  return (
+    <div className={`notice notice-premium notice-${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
+      <Icon3D icon={meta.icon} tone={meta.tile} size="sm" className="notice-tile" />
+      <span className="notice-body">{children}</span>
+      <span className="notice-shine" aria-hidden="true" />
+    </div>
+  )
 }
 
 export function StatCard({ label, value, sub, icon }: { label: string; value: string; sub?: string; icon?: ReactNode }) {

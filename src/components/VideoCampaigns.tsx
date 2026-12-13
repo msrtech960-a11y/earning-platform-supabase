@@ -23,7 +23,7 @@ import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { BellPlus, Link2, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
+import { BellPlus, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { useAuth } from '../lib/auth'
@@ -229,6 +229,7 @@ function PublisherCampaigns() {
   const [submissions, setSubmissions] = useState<VideoCampaignSubmission[]>([])
   const [busy, setBusy] = useState(false)
   const [busyId, setBusyId] = useState('')
+  const [editingId, setEditingId] = useState('')
 
   // Form state
   const [platform, setPlatform] = useState<VideoCampaignPlatform>('YouTube')
@@ -750,6 +751,14 @@ function PublisherCampaigns() {
                   <ActionBadges actions={c.required_actions} />
                   <VpnBadge required={c.vpn_required} note={c.vpn_note} />
                 </div>
+                <div className="row-actions">
+                  <Button tone="ghost" className="btn-sm" onClick={() => setEditingId(editingId === c.id ? '' : c.id)}>
+                    <Pencil size={14} className="inline-ico" /> {editingId === c.id ? 'Close edit' : 'Edit & republish'}
+                  </Button>
+                </div>
+                {editingId === c.id ? (
+                  <CampaignEditPanel campaign={c} onDone={async (message) => { setEditingId(''); setMsg(message); await load() }} onError={setError} />
+                ) : null}
                 {qty > 0 ? (
                   <div className="campaign-progress">
                     <div className="campaign-progress-label">
@@ -794,6 +803,101 @@ function PublisherCampaigns() {
         ) : null}
       </Card>
     </>
+  )
+}
+
+function CampaignEditPanel({ campaign, onDone, onError }: {
+  campaign: VideoCampaign
+  onDone: (message: string) => Promise<void>
+  onError: (message: string) => void
+}) {
+  const [title, setTitle] = useState(campaign.title)
+  const [addLink, setAddLink] = useState(!!campaign.link)
+  const [link, setLink] = useState(campaign.link ?? '')
+  const [description, setDescription] = useState(campaign.description ?? '')
+  const [vpnRequired, setVpnRequired] = useState(!!campaign.vpn_required)
+  const [vpnNote, setVpnNote] = useState(campaign.vpn_note ?? '')
+  const [acts, setActs] = useState<string[]>(campaign.required_actions ?? ['view'])
+  const [busy, setBusy] = useState(false)
+  const available = actionsForPlatform(campaign.platform)
+
+  const save = async () => {
+    if (!title.trim()) return onError('Enter the title.')
+    if (acts.length === 0) return onError('Select at least one action.')
+    if (addLink && !link.trim().startsWith('http')) return onError(`${campaignLinkLabel(campaign.platform, acts)} must start with http:// or https://`)
+    if (!addLink && !description.trim()) return onError('Without a link, write a description so workers can search it themselves.')
+    setBusy(true)
+    const { data, error } = await supabase.rpc('update_video_campaign', {
+      p_campaign_id: campaign.id,
+      p_title: title.trim(),
+      p_link: addLink ? link.trim() : '',
+      p_description: description.trim(),
+      p_actions: acts,
+      p_vpn_required: vpnRequired,
+      p_vpn_note: vpnRequired ? vpnNote.trim() : '',
+    })
+    setBusy(false)
+    if (error) return onError(/update_video_campaign|schema cache|function/i.test(error.message)
+      ? 'Edit is not active yet — migration 0027 must be run first.' : error.message)
+    const result = data as RpcResult | null
+    if (!result?.ok) return onError(`Could not save (${result?.reason ?? 'unknown error'}).`)
+    await onDone('Campaign updated and republished — workers see the new version now.')
+  }
+
+  return (
+    <div className="vc-edit-panel">
+      <Field label="Title">
+        <TextInput value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
+      </Field>
+      <div className="vc-action-grid">
+        {available.map((a) => (
+          <button key={a.type} type="button" aria-pressed={acts.includes(a.type)}
+            className={`vc-action-card vc-action-${a.type}${acts.includes(a.type) ? ' vc-action-card-active' : ''}`}
+            onClick={() => setActs((prev) => prev.includes(a.type) ? prev.filter((t) => t !== a.type) : [...prev, a.type])}>
+            <Icon3D icon={a.icon} tone={a.tone} size="md" className="vc-action-icon-tile" />
+            <span className="vc-action-card-label">{a.label}</span>
+            {acts.includes(a.type) ? <span className="vc-action-card-check" aria-hidden="true"><Check size={14} strokeWidth={3.2} /></span> : null}
+          </button>
+        ))}
+      </div>
+      <div className="vc-vpn-box">
+        <button type="button" role="switch" aria-checked={addLink}
+          className={`vc-vpn-toggle${addLink ? ' vc-vpn-on' : ''}`} onClick={() => setAddLink((v) => !v)}>
+          <span className="vc-vpn-toggle-text">
+            <Icon3D icon={Link2} tone={addLink ? 'blue' : 'grey'} size="sm" />
+            <span><strong>Add link</strong><small>{addLink ? campaignLinkLabel(campaign.platform, acts) : 'No link — workers search it themselves'}</small></span>
+          </span>
+          <span className="vc-switch" aria-hidden="true"><span /></span>
+        </button>
+        {addLink ? (
+          <Field label={campaignLinkLabel(campaign.platform, acts)}>
+            <TextInput type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" />
+          </Field>
+        ) : null}
+      </div>
+      <Field label={addLink ? 'Description (optional)' : 'Description — how workers find it'}>
+        <textarea className="input vc-description-input" value={description}
+          onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} />
+      </Field>
+      <div className="vc-vpn-box">
+        <button type="button" role="switch" aria-checked={vpnRequired}
+          className={`vc-vpn-toggle${vpnRequired ? ' vc-vpn-on' : ''}`} onClick={() => setVpnRequired((v) => !v)}>
+          <span className="vc-vpn-toggle-text">
+            <Icon3D icon={ShieldCheck} tone={vpnRequired ? 'green' : 'grey'} size="sm" />
+            <span><strong>VPN required</strong><small>{vpnRequired ? 'Worker must use VPN' : 'No VPN needed'}</small></span>
+          </span>
+          <span className="vc-switch" aria-hidden="true"><span /></span>
+        </button>
+        {vpnRequired ? (
+          <Field label="VPN country / note">
+            <TextInput value={vpnNote} onChange={(e) => setVpnNote(e.target.value)} maxLength={200} placeholder="e.g. USA VPN" />
+          </Field>
+        ) : null}
+      </div>
+      <Button tone="gold" block disabled={busy} onClick={() => void save()}>
+        <Rocket size={16} className="inline-ico" /> {busy ? 'Saving…' : 'Save & republish'}
+      </Button>
+    </div>
   )
 }
 

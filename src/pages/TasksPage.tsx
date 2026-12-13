@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, Clapperboard, ClipboardList, Inbox, Lightbulb, ListChecks, Target } from 'lucide-react'
+import { CheckCircle2, Clapperboard, ClipboardList, Inbox, Lightbulb, ListChecks, Pencil, Rocket, Target } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -20,12 +20,16 @@ import {
   EmptyState,
   formatDate,
   formatTaka,
+  Field,
   Icon3D,
   Notice,
+  SelectInput,
+  TextArea,
+  TextInput,
   Spinner,
   statusBadge,
 } from '../components/ui'
-import { TASK_TYPES } from './CreateTaskPage'
+import { COUNTRIES, TASK_TYPES } from './CreateTaskPage'
 
 type Tab = 'tasks' | 'submissions'
 
@@ -71,6 +75,7 @@ export function TasksPage() {
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
   const [busyId, setBusyId] = useState('')
+  const [editingId, setEditingId] = useState('')
   const [taskSubs, setTaskSubs] = useState<Record<string, { total: number; approved: number }>>({})
   const [feedSubs, setFeedSubs] = useState<Record<string, { total: number; approved: number }>>({})
   const [category, setCategory] = useState('All')
@@ -267,6 +272,9 @@ export function TasksPage() {
                       {statusBadge(t.status)}
                     </div>
                     <div className="row-actions">
+                      <Button tone="ghost" className="btn-sm" onClick={() => setEditingId(editingId === t.id ? '' : t.id)}>
+                        <Pencil size={14} className="inline-ico" /> {editingId === t.id ? 'Close edit' : 'Edit & republish'}
+                      </Button>
                       {t.status === 'draft' ? (
                         <Button
                           tone="green"
@@ -284,6 +292,15 @@ export function TasksPage() {
                         </Link>
                       )}
                     </div>
+                    {editingId === t.id ? (
+                      <TaskEditPanel task={t}
+                        onDone={(message, updated) => {
+                          setEditingId('')
+                          setMsg(message)
+                          setMyTasks((prev) => prev.map((x) => (x.id === t.id ? { ...x, ...updated } : x)))
+                        }}
+                        onError={setError} />
+                    ) : null}
                   </div>
                 )
               })
@@ -400,6 +417,88 @@ export function TasksPage() {
           {tab === 'tasks' && mySubs.length > 0 ? submissionsCard : null}
         </>
       )}
+    </div>
+  )
+}
+
+
+function platformForTaskType(type: string): string {
+  if (type.startsWith('youtube_')) return 'YouTube'
+  if (type.startsWith('facebook_')) return 'Facebook'
+  if (type.startsWith('tiktok_')) return 'TikTok'
+  if (type.startsWith('instagram_')) return 'Instagram'
+  if (type.startsWith('telegram_')) return 'Telegram'
+  if (type.startsWith('website_')) return 'Website'
+  return 'General'
+}
+
+function TaskEditPanel({ task, onDone, onError }: {
+  task: Task
+  onDone: (message: string, updated: Partial<Task>) => void
+  onError: (message: string) => void
+}) {
+  const [title, setTitle] = useState(task.title)
+  const [description, setDescription] = useState(task.description ?? '')
+  const [type, setType] = useState(task.type ?? 'other')
+  const [link, setLink] = useState(task.url ?? '')
+  const [reward, setReward] = useState(String(task.reward ?? ''))
+  const [country, setCountry] = useState(task.country ?? 'Any country')
+  const [proxy, setProxy] = useState(!!task.proxy)
+  const [busy, setBusy] = useState(false)
+
+  const save = async () => {
+    const rewardNum = Number(reward)
+    if (!title.trim()) return onError('Enter a title.')
+    if (!Number.isFinite(rewardNum) || rewardNum <= 0 || rewardNum > 100000) return onError('Reward must be more than 0 and at most 100,000 Tk.')
+    if (link.trim() && !link.trim().startsWith('http')) return onError('Link must start with http:// or https://')
+    setBusy(true)
+    const { data, error } = await supabase.rpc('update_own_task', {
+      p_task_id: task.id,
+      p_title: title.trim(),
+      p_description: description.trim(),
+      p_type: type,
+      p_platform: platformForTaskType(type),
+      p_url: link.trim(),
+      p_reward: rewardNum,
+      p_country: country === 'Any country' ? '' : country,
+      p_proxy: proxy,
+      p_publish: true,
+    })
+    setBusy(false)
+    if (error) return onError(/update_own_task|schema cache|function/i.test(error.message)
+      ? 'Edit is not active yet — migration 0027 must be run first.' : error.message)
+    const result = data as { ok?: boolean; reason?: string } | null
+    if (!result?.ok) return onError(`Could not save (${result?.reason ?? 'unknown error'}).`)
+    onDone('Task updated and republished — workers see the new version now.', {
+      title: title.trim(), description: description.trim(), type,
+      platform: platformForTaskType(type), url: link.trim() || null,
+      reward: rewardNum, country: country === 'Any country' ? null : country,
+      proxy, status: 'active',
+    })
+  }
+
+  return (
+    <div className="vc-edit-panel">
+      <Field label="Title"><TextInput value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} /></Field>
+      <Field label="Description"><TextArea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} /></Field>
+      <Field label="Task type">
+        <SelectInput value={type} onChange={(e) => setType(e.target.value)}>
+          {TASK_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+        </SelectInput>
+      </Field>
+      <Field label="Link (optional)"><TextInput type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" /></Field>
+      <Field label="Reward (Tk)"><TextInput type="number" inputMode="decimal" min="0.01" step="0.01" value={reward} onChange={(e) => setReward(e.target.value)} /></Field>
+      <Field label="Country">
+        <SelectInput value={country} onChange={(e) => setCountry(e.target.value)}>
+          {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </SelectInput>
+      </Field>
+      <label className="check-row">
+        <input type="checkbox" checked={proxy} onChange={(e) => setProxy(e.target.checked)} /> Proxy / VPN allowed
+      </label>
+      <Button tone="gold" block disabled={busy} onClick={() => void save()}>
+        <Rocket size={16} className="inline-ico" /> {busy ? 'Saving…' : 'Save & republish'}
+      </Button>
     </div>
   )
 }
