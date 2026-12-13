@@ -3134,17 +3134,3 @@ a{transition:color .16s}
 @keyframes nf-drift{from{transform:translateX(-7px)}to{transform:translateX(9px)}}
 @media(max-width:420px){.nf-actions .btn{flex:1;min-width:130px}}
 @media(prefers-reduced-motion:reduce){.nf-card,.nf-digit,.nf-rocket,.nf-flame,.nf-badge,.nf-shadow,.nf-orbit,.nf-star,.nf-coin,.nf-cloud{animation:none}}
-
-/* Desktop full-width content (William 2026-12-13): content uses all
-   remaining space beside the sidebar — no half-empty right side.
-   Mobile / native app unchanged. */
-@media (min-width: 1024px) {
-  body:not(.is-native) .dash-content { max-width: none; width: 100%; min-width: 0; }
-  body:not(.is-native) .user-shell .page-main {
-    max-width: none; width: 100%; margin: 0; padding: 30px 40px 56px;
-  }
-  body:not(.is-native) .dash-topbar { width: 100%; }
-}
-@media (min-width: 761px) {
-  .admin-main { max-width: none; width: auto; flex: 1; min-width: 0; padding: 30px 40px; }
-}
