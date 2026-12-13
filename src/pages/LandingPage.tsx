@@ -36,6 +36,8 @@ import type { PublicWithdrawal } from '../lib/types'
 import { formatDate, formatTaka, VerifiedBadge } from '../components/ui'
 import { isNativeApp } from '../services/admob.service'
 import { AppDownloadPopup, useApkUrl } from '../components/AppDownloadPrompt'
+import { fetchLevels, type LevelRow } from '../lib/levels'
+import { LevelIcon } from '../components/LevelIcon'
 
 const IMG = 'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images'
 
@@ -73,6 +75,7 @@ export function LandingPage() {
   const [proofs, setProofs] = useState<PublicWithdrawal[]>([])
   const [proofsError, setProofsError] = useState(false)
   const [stats, setStats] = useState<Stats>({ users: null, tasks: null, videos: null, paid: null })
+  const [levels, setLevels] = useState<LevelRow[]>([])
   const apkUrl = useApkUrl()
 
   useEffect(() => {
@@ -104,6 +107,9 @@ export function LandingPage() {
         : paidRows.data.reduce((s, r) => s + Number(r.amount || 0), 0)
       setStats({ users, tasks, videos, paid })
     })()
+    // Live levels — whatever Admin sets (name, earning target, bonus)
+    // shows here automatically; defaults only if the table is empty.
+    fetchLevels().then((rows) => { if (!cancelled) setLevels(rows) })
     return () => { cancelled = true }
   }, [])
 
@@ -135,6 +141,7 @@ export function LandingPage() {
         <nav className="lp2-nav">
           <a href="#activity"><History size={15} /> Withdraw History</a>
           <Link to="/support"><Headset size={15} /> Live Support</Link>
+          <a href="#levels"><BadgeCheck size={15} /> Level Up</a>
           <a href="#referral"><Gift size={15} /> Referral</a>
         </nav>
         <span className="lp2-header-actions">
@@ -233,6 +240,40 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* Level Up — live from Admin levels */}
+      <section className="lp2-section" id="levels">
+        <div className="lp2-section-head">
+          <span className="lp2-kicker">Level Up &amp; Bonus</span>
+          <h2>Earn more, level up, get bonus Taka</h2>
+          <p>Every level has an earning target. When your total earning reaches that target, the level bonus is added to your Earning balance automatically — one bonus for every level you complete.</p>
+        </div>
+        <div className="lp2-levels">
+          {levels.map((lv, i) => (
+            <article key={lv.id} className="lp2-level">
+              <span className="lp2-level-step">{i + 1}</span>
+              <span className="lp2-level-ico"><LevelIcon value={lv.emoji} size={54} /></span>
+              <h3>{lv.name}</h3>
+              <p className="lp2-level-target">
+                {lv.threshold > 0
+                  ? <>Earn <strong>{formatTaka(lv.threshold)}</strong> total</>
+                  : <>Your starting level</>}
+              </p>
+              {lv.reward > 0 ? (
+                <span className="lp2-level-bonus"><Gift size={15} /> +{formatTaka(lv.reward)} bonus</span>
+              ) : (
+                <span className="lp2-level-bonus lp2-level-bonus-soft"><BadgeCheck size={15} /> Level badge</span>
+              )}
+            </article>
+          ))}
+        </div>
+        <p className="lp2-levels-note">
+          <Check size={16} /> Bonus is paid once per level, straight into your Earning balance — the more you earn, the higher you climb.
+        </p>
+        <div className="lp2-levels-cta">
+          <Link className="lp2-btn lp2-btn-green lp2-btn-lg" to="/register">Start earning <ArrowRight size={18} /></Link>
+        </div>
+      </section>
+
       {/* Referral */}
       <section className="lp2-band lp2-band-referral" id="referral">
         <img src={`${IMG}/3d-gift-coins.png`} alt="" loading="lazy" />
@@ -287,6 +328,7 @@ export function LandingPage() {
             <h4>Platform</h4>
             <a href="#services">Services</a>
             <a href="#activity">Withdraw History</a>
+            <a href="#levels">Level Up</a>
             <a href="#referral">Referral</a>
             <Link to="/how-it-works">How It Works</Link>
           </nav>

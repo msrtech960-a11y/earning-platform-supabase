@@ -2407,6 +2407,22 @@ body.is-native .lp-app-strip { display: none; }
 .lp2-service li { display:flex; align-items:center; gap:8px; }
 .lp2-service li svg { color:var(--lp-green); flex:none; }
 .lp2-service .lp2-btn { margin-top:auto; align-self:flex-start; }
+/* Level Up — live admin levels on the landing page */
+.lp2-levels { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:18px; }
+.lp2-level { position:relative; background:#fff; border:1px solid #e6edf5; border-radius:24px; padding:30px 18px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; transition:transform .15s, box-shadow .15s, border-color .15s; overflow:hidden; }
+.lp2-level::before { content:""; position:absolute; inset:0 0 auto; height:4px; background:linear-gradient(90deg,#f5c542,#ffd95e,#f5c542); }
+.lp2-level:hover { transform:translateY(-4px); box-shadow:0 22px 44px rgba(29,43,83,.1); border-color:#f3dfae; }
+.lp2-level-step { position:absolute; top:14px; right:14px; width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:#fdf3d7; color:#9a7405; font-size:12.5px; font-weight:900; }
+.lp2-level-ico { width:82px; height:82px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:radial-gradient(circle at 50% 35%,#fff8e1,#fdf3d7 70%); margin-bottom:14px; }
+.lp2-level h3 { font-size:19px; font-weight:900; color:var(--navy); letter-spacing:-.01em; margin-bottom:6px; }
+.lp2-level-target { color:#64748b; font-size:14.5px; line-height:1.55; margin-bottom:16px; }
+.lp2-level-target strong { color:var(--navy); font-weight:900; font-variant-numeric:tabular-nums; }
+.lp2-level-bonus { margin-top:auto; display:inline-flex; align-items:center; gap:6px; background:linear-gradient(130deg,#f5c542,#ffd95e); color:#5c4303; font-weight:900; font-size:14.5px; padding:8px 16px; border-radius:999px; font-variant-numeric:tabular-nums; }
+.lp2-level-bonus-soft { background:#eef4fb; color:#52627a; }
+.lp2-levels-note { display:flex; align-items:center; justify-content:center; gap:8px; text-align:center; color:#52627a; font-size:15px; font-weight:600; margin:28px auto 0; max-width:720px; line-height:1.6; }
+.lp2-levels-note svg { color:var(--lp-green); flex:none; }
+.lp2-levels-cta { display:flex; justify-content:center; margin-top:24px; }
+@media (max-width:560px) { .lp2-levels { grid-template-columns:repeat(2,1fr); gap:12px; } .lp2-level { padding:24px 12px 20px; } .lp2-level-ico { width:68px; height:68px; } }
 .lp2-band { max-width:1140px; margin:0 auto 26px; border-radius:28px; padding:40px 44px; display:flex; align-items:center; gap:30px; }
 .lp2-band img { width:104px; height:104px; object-fit:contain; flex:none; }
 .lp2-band h2 { font-size:29px; font-weight:900; letter-spacing:-.02em; margin-bottom:8px; }
