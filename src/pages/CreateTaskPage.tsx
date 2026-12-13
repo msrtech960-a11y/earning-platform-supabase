@@ -206,10 +206,10 @@ export function CreateTaskPage() {
         <PageHead title="Create a task or boost a link" />
         <Card>
           <Notice tone="warn">
-            📢 Switch to Publisher mode in Account to create tasks and boost links.
+             Switch to Publisher mode in Account to create tasks and boost links.
           </Notice>
           <p className="small muted">
-            You are in 👷 Worker mode now — workers complete tasks and watch videos to earn.
+            You are in  Worker mode now — workers complete tasks and watch videos to earn.
             Publishers deposit Taka and pay workers to complete their tasks.
           </p>
           <Link to="/account">

@@ -1,8 +1,9 @@
 // AdminLevels — create/edit/delete member levels in order (William 2026-12-13).
 // Reaching a level's earning threshold pays its reward once (0020 RPC).
 import { useEffect, useState } from 'react'
+import { Trophy } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { Badge, Button, Card, EmptyState, Field, formatTaka, Notice, PageHead, Spinner, TextInput } from '../components/ui'
+import { Badge, Button, Card, EmptyState, Field, formatTaka, Icon3D, Notice, Spinner, TextInput } from '../components/ui'
 import { LEVEL_ICON_KEYS, LevelIcon } from '../components/LevelIcon'
 import { LEVEL_PRESETS } from '../lib/levels'
 
@@ -98,7 +99,7 @@ export function AdminLevels() {
 
   return (
     <div>
-      <PageHead title="🏆 Levels" />
+      <h1 className="h-ico"><Icon3D icon={Trophy} tone="gold" size="md" /> Levels</h1>
       {tableMissing ? <Notice tone="warn">Levels table তৈরি হয়নি — migration 0020 Run করুন।</Notice> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}

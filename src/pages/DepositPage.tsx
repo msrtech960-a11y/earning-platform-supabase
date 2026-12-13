@@ -9,7 +9,7 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, CheckCircle2, ChevronRight, Copy, QrCode, Wallet } from 'lucide-react'
+import { ArrowLeft, Check, CheckCircle2, ChevronRight, Copy, QrCode, Wallet, X } from 'lucide-react'
 import { depositVerifyErrorMessage, invokeDepositVerify, supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchPaymentMethods } from '../lib/data'
@@ -320,7 +320,7 @@ export function DepositPage() {
           <div className={`verify-popup${verifying ? ' verifying' : ''}`}>
             {!verifying ? (
               <button type="button" className="verify-popup-close" aria-label="Close" onClick={closePopup}>
-                ✕
+                
               </button>
             ) : null}
             {verifying ? (
@@ -334,27 +334,27 @@ export function DepositPage() {
             ) : null}
             {verifyResult?.status === 'verified' ? (
               <div className="verify-anim">
-                <div className="verify-badge verify-badge-ok">✓</div>
+                <div className="verify-badge verify-badge-ok"><Check size={30} strokeWidth={3} /></div>
                 <p className="verify-anim-title">Verified</p>
                 <p className="verify-anim-amount">{formatTaka(Number(verifyResult.amount ?? 0))}</p>
                 <p className="verify-anim-sub">
                   Added to your wallet.
                   {verifyResult.credited === false
-                    ? ' The payment is verified; the admin will approve the credit shortly.'
+                    ? 'The payment is verified; the admin will approve the credit shortly.'
                     : null}
                 </p>
               </div>
             ) : null}
             {verifyResult?.status === 'already_used' ? (
               <div className="verify-anim">
-                <div className="verify-badge verify-badge-bad">✗</div>
+                <div className="verify-badge verify-badge-bad"><X size={30} strokeWidth={3} /></div>
                 <p className="verify-anim-title">Already used</p>
                 <p className="verify-anim-sub">This transaction has already been used.</p>
               </div>
             ) : null}
             {verifyResult?.status === 'wrong' ? (
               <div className="verify-anim">
-                <div className="verify-badge verify-badge-bad">✗</div>
+                <div className="verify-badge verify-badge-bad"><X size={30} strokeWidth={3} /></div>
                 <p className="verify-anim-title">Wrong transaction</p>
                 <p className="verify-anim-sub">
                   {verifyResult.message ?? 'This transaction is wrong. Check the TrxID / number and try again.'}

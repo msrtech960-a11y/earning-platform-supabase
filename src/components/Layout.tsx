@@ -124,7 +124,7 @@ export function UserLayout() {
           ),
         )}
         <div className="desktop-sidebar-foot">
-          {mode === 'publisher' ? '📣 Publisher mode' : '💰 Worker mode'} · Earn Taka
+          {mode === 'publisher' ? 'Publisher mode' : 'Worker mode'} · Earn Taka
         </div>
       </aside>
       <div className="dash-content">
@@ -187,7 +187,7 @@ export function AdminLayout() {
   return (
     <div className="admin-body">
       <aside className="admin-sidebar">
-        <div className="brand-name brand-with-logo"><img className="brand-logo" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png" alt="TazUp logo" />TazUp</div>
+        <div className="brand-name brand-with-logo"><img className="brand-logo" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png" alt="TazUp logo" /> TazUp</div>
         <div className="admin-sub">Admin Panel · {profile?.email ?? ''}</div>
         <nav className="admin-nav-scroll">
         {ADMIN_NAV.map((n) => (

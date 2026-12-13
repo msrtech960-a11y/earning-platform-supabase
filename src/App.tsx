@@ -5,6 +5,7 @@
 // lands on a user route is bounced to /admin.
 // ---------------------------------------------------------------------------
 import type { ReactNode } from 'react'
+import { Rocket, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { initAds, updateAdsForRoute, isNativeApp, watchConfigForAds } from './services/admob.service'
@@ -164,7 +165,7 @@ function MaintenanceBanner() {
   if (!maintenance.enabled) return null
   return (
     <div className="maintenance-banner" role="status">
-      🛠️ {maintenance.message || 'TazUp is under maintenance. Please check back soon.'}
+       <Wrench size={15} className="inline-ico" /> {maintenance.message || 'TazUp is under maintenance. Please check back soon.'}
     </div>
   )
 }
@@ -198,7 +199,7 @@ function UpdateGate() {
   return (
     <div className="update-overlay" role="alertdialog" aria-modal="true" aria-label="Update required">
       <div className="update-popup">
-        <div className="update-popup-icon" aria-hidden="true">🚀</div>
+        <div className="update-popup-icon" aria-hidden="true"><Rocket size={34} strokeWidth={2.2} /></div>
         <h2>Update required</h2>
         <p>
           A new version of TazUp is available. Please update the app to continue.

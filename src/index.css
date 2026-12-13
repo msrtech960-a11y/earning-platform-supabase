@@ -3219,3 +3219,36 @@ a{transition:color .16s}
   background: rgba(255,255,255,0.35); cursor: pointer;
 }
 .proof-viewer-dots button.active { background: #f5c542; width: 22px; }
+
+/* --- Gradient icon tiles everywhere (William 2026-12-13) --- */
+.ico-3d-violet { background: linear-gradient(145deg, #8b5cf6, #5b21b6); color: #fff; }
+.ico-3d-rose { background: linear-gradient(145deg, #fb7185, #be123c); color: #fff; }
+.ico-3d-teal { background: linear-gradient(145deg, #2dd4bf, #0f766e); color: #fff; }
+.ico-3d-amber { background: linear-gradient(145deg, #fbbf24, #b45309); color: #fff; }
+.h-ico { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.h-ico-center { justify-content: center; }
+.inline-ico { vertical-align: -3px; flex: 0 0 auto; }
+.btn .inline-ico, .chip .inline-ico { vertical-align: -3px; }
+.empty-icon { display: flex; justify-content: center; margin-bottom: 10px; }
+.auth-feature { display: flex; align-items: center; gap: 10px; }
+.vc-sum-label { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+.vc-summary-row > span:first-child { min-width: 0; }
+.vc-action-badge { display: inline-flex; align-items: center; gap: 5px; }
+.vc-action-badge-view { background: #ede9fe; color: #5b21b6; }
+.vc-action-badge-like { background: #ffe4e6; color: #9f1239; }
+.vc-action-badge-comment { background: #ccfbf1; color: #115e59; }
+.vc-action-badge-share { background: #fef3c7; color: #92400e; }
+.campaign-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.campaign-card-top .list-row-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.campaign-meta { margin-top: 4px; overflow-wrap: anywhere; }
+.campaign-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.campaign-chips .vc-action-badges { margin-top: 0; }
+.vc-proof-top { flex-wrap: wrap; }
+.vc-proof-label { flex: 1 1 160px; min-width: 0; }
+.vc-proof-label-text { min-width: 0; }
+.vc-proof-label-text strong { white-space: normal; overflow-wrap: anywhere; }
+.vc-proof-stepper { flex: 0 0 auto; margin-left: auto; }
+.proof-slot-empty { display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.platform-icon-fallback { display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #8b5cf6, #1d2b53); color: #fff; border-radius: 9px; }
+.mode-popup-feature { display: block; }
+.avatar-tap-cam { display: inline-flex; align-items: center; justify-content: center; }

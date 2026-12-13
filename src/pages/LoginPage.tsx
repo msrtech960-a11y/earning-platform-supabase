@@ -9,7 +9,7 @@ import { isNativeApp } from '../services/admob.service'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Eye, EyeOff, KeyRound, Lock, LogIn, Mail, ShieldCheck, Wallet, Zap } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, Lock, LogIn, Mail, ShieldCheck, Wallet, Zap, Clapperboard, Megaphone } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { Button, Icon3D, Notice, TextInput } from '../components/ui'
 
@@ -139,9 +139,9 @@ export function LoginPage() {
             <h1>Welcome back</h1>
             <p>Log in to continue earning Taka.</p>
             <ul className="auth-perks">
-              <li>🎬 Watch videos &amp; complete tasks to earn</li>
-              <li>📣 Publish campaigns and grow your links</li>
-              <li>💸 Fast Taka withdrawal, anytime</li>
+              <li className="auth-feature"><Icon3D icon={Clapperboard} tone="violet" size="sm" /> Watch videos &amp; complete tasks to earn</li>
+              <li className="auth-feature"><Icon3D icon={Megaphone} tone="amber" size="sm" /> Publish campaigns and grow your links</li>
+              <li className="auth-feature"><Icon3D icon={Wallet} tone="green" size="sm" /> Fast Taka withdrawal, anytime</li>
             </ul>
           </div>
 

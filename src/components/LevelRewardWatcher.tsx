@@ -5,6 +5,7 @@
 // Bronze, and so on. Each completion pops a confetti "Level Up!" modal;
 // closing it immediately checks for the next level.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Gift, PartyPopper } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { claimLevelRewards, type ClaimedLevel } from '../lib/levels'
 import { LevelIcon } from './LevelIcon'
@@ -79,14 +80,14 @@ export function LevelRewardWatcher() {
         <div className="levelup-icon">
           <LevelIcon value={celebration.emoji} size={84} />
         </div>
-        <h2>Level Up! 🎉</h2>
+        <h2 className="h-ico h-ico-center"><PartyPopper size={24} className="inline-ico" /> Level Up!</h2>
         <p className="levelup-level">{celebration.level} level complete</p>
         {celebration.reward > 0 ? (
           <p className="levelup-reward">+{formatTaka(celebration.reward)}</p>
         ) : null}
         <p className="levelup-sub">Reward added to your Earning balance</p>
         <button type="button" className="levelup-btn" onClick={close}>
-          Collect 🎁
+          <Gift size={17} className="inline-ico" /> Collect
         </button>
       </div>
     </div>

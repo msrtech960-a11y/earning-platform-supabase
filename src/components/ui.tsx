@@ -4,11 +4,12 @@
 // ---------------------------------------------------------------------------
 import { useState } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { Inbox } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Profile } from '../lib/types'
 import { LevelIcon } from './LevelIcon'
 
-export type IconTone = 'navy' | 'gold' | 'green' | 'red' | 'blue' | 'grey'
+export type IconTone = 'navy' | 'gold' | 'green' | 'red' | 'blue' | 'grey' | 'violet' | 'rose' | 'teal' | 'amber'
 
 /**
  * Icon3D — a Lucide icon inside a raised 3D tile: layered gradient,
@@ -154,6 +155,7 @@ export function EmptyState({
 }) {
   return (
     <div className="empty-state">
+      <div className="empty-icon"><Icon3D icon={Inbox} tone="violet" size="md" /></div>
       <div className="empty-title">{title}</div>
       {body ? <p className="empty-body">{body}</p> : null}
       {action ? <div className="empty-action">{action}</div> : null}
@@ -278,11 +280,11 @@ export interface MemberLevel {
 
 const MEMBER_LEVELS: { name: string; emoji: string; min: number }[] = [
   { name: 'Starter', emoji: 'icon:trophy', min: 0 },
-  { name: 'Bronze', emoji: '🥉', min: 100 },
-  { name: 'Silver', emoji: '🥈', min: 500 },
-  { name: 'Gold', emoji: '🥇', min: 2000 },
-  { name: 'Diamond', emoji: '💎', min: 10000 },
-  { name: 'Legend', emoji: '👑', min: 50000 },
+  { name: 'Bronze', emoji: 'icon:bronze-medal', min: 100 },
+  { name: 'Silver', emoji: 'icon:silver-medal', min: 500 },
+  { name: 'Gold', emoji: 'icon:gold-medal', min: 2000 },
+  { name: 'Diamond', emoji: 'icon:gem', min: 10000 },
+  { name: 'Legend', emoji: 'icon:crown', min: 50000 },
 ]
 
 /**

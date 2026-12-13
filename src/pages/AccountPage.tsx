@@ -16,14 +16,13 @@ import {
   Copy,
   Eye,
   EyeOff,
-  KeyRound,
   Link2,
   Lock,
   LogOut,
   TrendingUp,
   Users,
   Wallet,
-} from 'lucide-react'
+  ArrowLeftRight, CalendarDays, Camera, Crown, Gift, HardHat, ImagePlus, KeyRound, Megaphone, Save, Star, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -57,29 +56,31 @@ const AVATAR_IMAGE_BASE =
 const avatarPics = (kind: string) =>
   [1, 2, 3, 4].map((n) => `${AVATAR_IMAGE_BASE}/avatar-${kind}-${n}.png`)
 const AVATAR_CATEGORIES: { title: string; label: string; pictures: string[] }[] = [
-  { title: '⭐ Featured', label: 'featured', pictures: ['/img/3d-avatar.png'] },
-  { title: '👦 Boys', label: 'boy', pictures: avatarPics('boy') },
-  { title: '👧 Girls', label: 'girl', pictures: avatarPics('girl') },
-  { title: '👨 Men', label: 'man', pictures: avatarPics('men') },
-  { title: '👩 Women', label: 'woman', pictures: avatarPics('women') },
-  { title: '👴👵 Elderly', label: 'elderly', pictures: avatarPics('elderly') },
+  { title: 'Featured', label: 'featured', pictures: ['/img/3d-avatar.png'] },
+  { title: 'Boys', label: 'boy', pictures: avatarPics('boy') },
+  { title: 'Girls', label: 'girl', pictures: avatarPics('girl') },
+  { title: 'Men', label: 'man', pictures: avatarPics('men') },
+  { title: 'Women', label: 'woman', pictures: avatarPics('women') },
+  { title: 'Elderly', label: 'elderly', pictures: avatarPics('elderly') },
 ]
 
 const MODE_META: Record<
   AccountMode,
-  { emoji: string; title: string; sub: string; features: string[] }
+  { icon: typeof HardHat; tone: 'violet' | 'amber'; title: string; sub: string; features: string[] }
 > = {
   worker: {
-    emoji: '👷',
+    icon: HardHat,
+    tone: 'violet',
     title: 'Worker',
     sub: 'Earn by tasks & videos',
-    features: ['🎯 Complete tasks & earn', '🎬 Watch videos & earn', '💸 Withdraw your money'],
+    features: ['Complete tasks & earn', 'Watch videos & earn', 'Withdraw your money'],
   },
   publisher: {
-    emoji: '📢',
+    icon: Megaphone,
+    tone: 'amber',
     title: 'Publisher',
     sub: 'Boost links & videos',
-    features: ['🚀 Boost links & videos', '📊 Analytics on Home', '💳 Deposit for boosting'],
+    features: ['Boost links & videos', 'Analytics on Home', 'Deposit for boosting'],
   },
 }
 
@@ -313,7 +314,7 @@ export function AccountPage() {
             title="Tap to change avatar"
           >
             <Avatar name={profile?.name} imageUrl={currentImage} size="xl" verified={verified} />
-            <span className="avatar-tap-cam" aria-hidden="true">📸</span>
+            <span className="avatar-tap-cam" aria-hidden="true"><Camera size={16} strokeWidth={2.4} /></span>
           </button>
           <div className="profile-hero-info">
             <h2 className="profile-hero-name">
@@ -321,14 +322,14 @@ export function AccountPage() {
               <VerifyBadgeButton />
             </h2>
             <p className="profile-email">{profile?.email ?? user?.email ?? ''}</p>
-            <p className="profile-joined">📅 Member since {formatDateOnly(profile?.created_at)}</p>
+            <p className="profile-joined"><CalendarDays size={14} className="inline-ico" /> Member since {formatDateOnly(profile?.created_at)}</p>
             <div className="profile-hero-level">
               <LevelChip totalEarned={Number(wallet?.total_earned ?? 0)} levels={levels} claimedIds={claimedLevelIds} />
             </div>
           </div>
         </div>
         <div className="profile-hero-foot">
-          <Badge tone={isAdmin ? 'gold' : 'navy'}>{isAdmin ? '👑 Admin' : '⭐ Member'}</Badge>
+          <Badge tone={isAdmin ? 'gold' : 'navy'}>{isAdmin ? <><Crown size={13} className="inline-ico" /> Admin</> : <><Star size={13} className="inline-ico" /> Member</>}</Badge>
           <span className="profile-balance">
             <Wallet size={15} /> {formatTaka(mode === 'publisher' ? (wallet?.publisher_balance ?? 0) : (wallet?.balance ?? 0))}
           </span>
@@ -397,10 +398,10 @@ export function AccountPage() {
           aria-label={`Account type: ${MODE_META[mode].title}. Tap to change.`}
         >
           <span className="account-type-icon" aria-hidden="true">
-            <span className="mode-option-emoji">{MODE_META[mode].emoji}</span>
+            <Icon3D icon={MODE_META[mode].icon} tone={MODE_META[mode].tone} size="md" />
           </span>
           <span className="account-type-text">
-            <span className="account-type-label">🔀 Account type</span>
+            <span className="account-type-label"><ArrowLeftRight size={15} className="inline-ico" /> Account type</span>
             <span className="account-type-value">
               {MODE_META[mode].title} · {MODE_META[mode].sub}
             </span>
@@ -417,17 +418,17 @@ export function AccountPage() {
       {/* ---- Earnings stats ---- */}
       <div className="stat-grid mt">
         <StatCard
-          label={mode === 'publisher' ? '📣 Publisher balance' : '💰 Worker balance'}
+          label={mode === 'publisher' ? 'Publisher balance' : 'Worker balance'}
           value={formatTaka(mode === 'publisher' ? (wallet?.publisher_balance ?? 0) : (wallet?.balance ?? 0))}
           icon={<Icon3D icon={Wallet} tone="gold" size="sm" />}
         />
         <StatCard
-          label="📈 Total earned"
+          label="Total earned"
           value={formatTaka(wallet?.total_earned ?? 0)}
           icon={<Icon3D icon={TrendingUp} tone="green" size="sm" />}
         />
         <StatCard
-          label="💸 Total withdrawn"
+          label="Total withdrawn"
           value={formatTaka(wallet?.total_withdrawn ?? 0)}
           icon={<Icon3D icon={ArrowDownToLine} tone="blue" size="sm" />}
         />
@@ -440,7 +441,7 @@ export function AccountPage() {
         <div className="account-section-head">
           <img className="account-section-img" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-gift-coins.png" alt="Referral gift with gold coins" />
           <div>
-            <h3>🎁 Refer &amp; earn</h3>
+            <h3 className="h-ico"><Icon3D icon={Gift} tone="rose" size="sm" /> Refer &amp; earn</h3>
             <p>Share your link — you earn a commission on every verified deposit your referrals make.</p>
           </div>
         </div>
@@ -487,7 +488,7 @@ export function AccountPage() {
         <div className="account-section-head">
           <img className="account-section-img" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-shield-lock.png" alt="Shield with a gold padlock" />
           <div>
-            <h3>🔐 Change password</h3>
+            <h3 className="h-ico"><Icon3D icon={KeyRound} tone="blue" size="sm" /> Change password</h3>
             <p>Your old password is checked first — only then is the new one saved.</p>
           </div>
         </div>
@@ -601,15 +602,15 @@ export function AccountPage() {
         <div className="sheet-overlay" role="dialog" aria-modal="true" aria-label="Choose your avatar">
           <div className="sheet">
             <div className="sheet-head">
-              <h3>📸 Choose your avatar</h3>
+              <h3 className="h-ico"><Icon3D icon={ImagePlus} tone="violet" size="sm" /> Choose your avatar</h3>
               <button
                 type="button"
                 className="sheet-close"
                 onClick={() => setPickerOpen(false)}
                 aria-label="Close"
               >
-                ✕
-              </button>
+                
+              <X size={17} strokeWidth={2.6} /></button>
             </div>
             <div className="sheet-preview">
               <Avatar
@@ -646,7 +647,7 @@ export function AccountPage() {
                 onClick={() => void saveAvatar()}
                 disabled={savingAvatar || !selectedImage}
               >
-                {savingAvatar ? 'Saving…' : 'Save 💾'}
+                {savingAvatar ? 'Saving…' : <><Save size={15} className="inline-ico" /> Save</>}
               </Button>
               <Button tone="ghost" block onClick={() => setPickerOpen(false)} disabled={savingAvatar}>
                 Cancel
@@ -667,15 +668,15 @@ export function AccountPage() {
           <div className="mode-popup" onClick={(e) => e.stopPropagation()}>
             <>
                 <div className="mode-popup-head">
-                  <h3>🔀 Switch account mode</h3>
+                  <h3 className="h-ico"><Icon3D icon={ArrowLeftRight} tone="teal" size="sm" /> Switch account mode</h3>
                   <button
                     type="button"
                     className="sheet-close"
                     onClick={closeModePopup}
                     aria-label="Close"
                   >
-                    ✕
-                  </button>
+                    
+                  <X size={17} strokeWidth={2.6} /></button>
                 </div>
                 <p className="small muted mode-popup-sub">
                   Choose how you want to use your account. Your balance stays the same.
@@ -692,16 +693,14 @@ export function AccountPage() {
                       }`}
                       onClick={() => setSelectedMode(m)}
                     >
-                      <span className="mode-popup-option-icon" aria-hidden="true">
-                        {MODE_META[m].emoji}
-                      </span>
+                      <Icon3D icon={MODE_META[m].icon} tone={MODE_META[m].tone} size="lg" />
                       <span className="mode-popup-option-main">
                         <span className="mode-popup-option-title">
                           {MODE_META[m].title}
                           {mode === m ? <span className="mode-current-badge">Current</span> : null}
                         </span>
                         {MODE_META[m].features.map((f) => (
-                          <span key={f} className="mode-popup-feature">{f}</span>
+                          <span key={f} className="mode-popup-feature">{f.trim()}</span>
                         ))}
                       </span>
                       <span
@@ -724,8 +723,8 @@ export function AccountPage() {
                     {modeBusy
                       ? 'Switching…'
                       : selectedMode === mode
-                        ? `Already ${MODE_META[mode].title} ✓`
-                        : `Confirm — become ${MODE_META[selectedMode].title} ${MODE_META[selectedMode].emoji}`}
+                        ? `Already ${MODE_META[mode].title} `
+                        : `Confirm — become ${MODE_META[selectedMode].title}`}
                   </Button>
                 </div>
             </>

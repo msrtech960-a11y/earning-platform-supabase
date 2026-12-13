@@ -134,7 +134,7 @@ export function AdminUsers() {
       // Most likely migration 0007 (is_verified column) has not run yet.
       setError(`Could not ${next ? 'verify' : 'unverify'} ${p.email}. Run migration 0007 first. (${err.message})`)
     } else {
-      setNotice(`${p.email} ${next ? 'is now verified ✅' : 'is no longer verified'}.`)
+      setNotice(`${p.email} ${next ? 'is now verified ' : 'is no longer verified'}.`)
       await audit(user?.id, profile?.role ?? 'admin', next ? 'user_verify' : 'user_unverify', 'profile', p.id, p.email)
       await load()
     }
@@ -249,7 +249,7 @@ export function AdminUsers() {
                             disabled={busyId === p.id}
                             onClick={() => void toggleVerified(p)}
                           >
-                            {p.is_verified ? 'Unverify' : '✅ Verify'}
+                            {p.is_verified ? 'Unverify' : 'Verify'}
                           </Button>
                           <Button tone="gold" className="btn-sm" onClick={() => setDetail(p)}>
                             Detail

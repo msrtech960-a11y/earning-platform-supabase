@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
-import { ListChecks } from 'lucide-react'
+import { CheckCircle2, Clapperboard, ClipboardList, Inbox, Lightbulb, ListChecks, Target } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -140,7 +140,7 @@ export function TasksPage() {
       <div className="page">
         <Card>
           <EmptyState
-            title="🎯 Coming soon"
+            title="Coming soon"
             body="Tasks are not available right now. Please check back later."
           />
         </Card>
@@ -181,9 +181,9 @@ export function TasksPage() {
 
   const submissionsCard = (
     <Card className="mt">
-      <h3>📬 My submissions ({mySubs.length})</h3>
+      <h3 className="h-ico"><Icon3D icon={Inbox} tone="blue" size="sm" /> My submissions ({mySubs.length})</h3>
       {mySubs.length === 0 ? (
-        <EmptyState title="📭 No submissions yet" body="Start a task and submit your proof — it will appear here." />
+        <EmptyState title="No submissions yet" body="Start a task and submit your proof — it will appear here." />
       ) : (
         mySubs.map((s) => (
           <div key={s.id} className="list-row">
@@ -209,11 +209,11 @@ export function TasksPage() {
           />
         </span>
         <div className="hero-strip-info">
-          <h2>{publisher ? '📢 Publish tasks' : '🎯 Earn Taka with tasks'}</h2>
+          <h2>{publisher ? 'Publish tasks' : 'Earn Taka with tasks'}</h2>
           <p>
             {publisher
-              ? 'Workers complete your tasks — track every completion 🚀'
-              : 'Small tasks, real Taka — rewards go straight to your wallet 🏆'}
+              ? 'Workers complete your tasks — track every completion '
+              : 'Small tasks, real Taka — rewards go straight to your wallet '}
           </p>
         </div>
       </div>
@@ -221,20 +221,20 @@ export function TasksPage() {
       <div className="task-stats-strip">
         {publisher ? (
           <>
-            <span>📋 {myTasks.length} my tasks</span>
-            <span>✅ {myCompletions} completions</span>
-            <span>🎬 Video campaigns in Videos</span>
+            <span><ClipboardList size={15} className="inline-ico" /> {myTasks.length} my tasks</span>
+            <span><CheckCircle2 size={15} className="inline-ico" /> {myCompletions} completions</span>
+            <span><Clapperboard size={15} className="inline-ico" /> Video campaigns in Videos</span>
           </>
         ) : (
           <>
-            <span>🎯 {tasks.length} tasks available</span>
-            <span>✅ {approvedCount} approved</span>
+            <span><Target size={15} className="inline-ico" /> {tasks.length} tasks available</span>
+            <span><CheckCircle2 size={15} className="inline-ico" /> {approvedCount} approved</span>
             <span>⏳ {pendingCount} pending</span>
           </>
         )}
       </div>
       <p className="task-tip">
-        💡 Tip: {publisher
+         <Lightbulb size={15} className="inline-ico" /> Tip: {publisher
           ? 'clear proof instructions get faster, better completions.'
           : 'submit clear proof screenshots — approved tasks pay faster.'}
       </p>
@@ -251,9 +251,9 @@ export function TasksPage() {
           </Link>
 
           <Card className="mt">
-            <h3>📋 My tasks ({myTasks.length})</h3>
+            <h3 className="h-ico"><Icon3D icon={ClipboardList} tone="violet" size="sm" /> My tasks ({myTasks.length})</h3>
             {myTasks.length === 0 ? (
-              <EmptyState title="📝 You have not created any tasks" body="Create one from the button above." />
+              <EmptyState title="You have not created any tasks" body="Create one from the button above." />
             ) : (
               myTasks.map((t) => {
                 const platform = matchPlatform(t.platform)
@@ -276,7 +276,7 @@ export function TasksPage() {
                           completion · {formatDate(t.created_at)}
                         </div>
                         <div className="list-row-sub">
-                          ✅ {taskSubs[t.id]?.approved ?? 0} completed · 📬 {taskSubs[t.id]?.total ?? 0}{' '}
+                           {taskSubs[t.id]?.approved ?? 0} completed ·  {taskSubs[t.id]?.total ?? 0}{' '}
                           submissions
                         </div>
                       </div>
@@ -314,14 +314,14 @@ export function TasksPage() {
               className={`tab${tab === 'tasks' ? ' active' : ''}`}
               onClick={() => setTab('tasks')}
             >
-              🎯 Tasks
+               Tasks
             </button>
             <button
               type="button"
               className={`tab${tab === 'submissions' ? ' active' : ''}`}
               onClick={() => setTab('submissions')}
             >
-              📬 My submissions
+               My submissions
             </button>
           </div>
 
@@ -349,7 +349,7 @@ export function TasksPage() {
           ) : visibleTasks.length === 0 ? (
             <Card>
               <EmptyState
-                title="🌵 No tasks right now"
+                title="No tasks right now"
                 body="No active tasks at the moment. Check back soon — new tasks arrive often."
               />
             </Card>

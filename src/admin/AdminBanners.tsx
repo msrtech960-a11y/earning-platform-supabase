@@ -5,6 +5,7 @@
 // Needs migration 0016; shows a clear notice until it has run.
 // ---------------------------------------------------------------------------
 import { useEffect, useState, type ChangeEvent } from 'react'
+import { ImagePlus, Megaphone } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchSettings, settingBool } from '../lib/data'
@@ -19,8 +20,7 @@ import {
   PageHead,
   Spinner,
   TextArea,
-  TextInput,
-} from '../components/ui'
+  TextInput, Icon3D } from '../components/ui'
 
 const BUCKET = 'home-banners'
 
@@ -147,7 +147,7 @@ export function AdminBanners() {
       setError(res.error.message)
       return
     }
-    setNotice(editingId ? '✅ Banner updated.' : '✅ Banner added — Home-এ slider-এ দেখাবে।')
+    setNotice(editingId ? 'Banner updated.' : 'Banner added — Home-এ slider-এ দেখাবে।')
     resetForm()
     await load()
   }
@@ -194,7 +194,7 @@ export function AdminBanners() {
       }
     }
     setSavingLive(false)
-    setNotice('✅ Live message saved — Home-এ দেখাবে।')
+    setNotice('Live message saved — Home-এ দেখাবে।')
   }
 
   if (loading) return <Spinner />
@@ -202,19 +202,19 @@ export function AdminBanners() {
   return (
     <div className="page">
       <PageHead
-        title="🖼️ Banners & Live Message"
+        title="Banners & Live Message"
       />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
       {tableMissing ? (
         <Notice tone="warn">
-          ⚠️ home_banners table এখনো তৈরি হয়নি — Supabase SQL Editor-এ migration{' '}
-          <b>0016_home_banners_live_message.sql</b> Run করুন, তারপর এই পেজ refresh করুন।
+           home_banners table এখনো তৈরি হয়নি — Supabase SQL Editor-এ migration{' '}
+          <b>0016_home_banners_live_message.sql</b>Run করুন, তারপর এই পেজ refresh করুন।
         </Notice>
       ) : null}
 
       <Card className="mt">
-        <h3>{editingId ? '✏️ Edit banner' : '➕ Add banner'}</h3>
+        <h3>{editingId ? 'Edit banner' : 'Add banner'}</h3>
         <Field label="Banner title">
           <TextInput
             value={title}
@@ -231,7 +231,7 @@ export function AdminBanners() {
         </Field>
         <Field label="…or upload image">
           <input type="file" accept="image/*" onChange={onImageFile} disabled={uploading} />
-          {uploading ? <span className="small muted"> Uploading…</span> : null}
+          {uploading ? <span className="small muted">Uploading…</span> : null}
         </Field>
         {imageUrl.trim() ? (
           <img
@@ -279,10 +279,10 @@ export function AdminBanners() {
       </Card>
 
       <Card className="mt">
-        <h3>🖼️ Banners ({banners.length})</h3>
+        <h3 className="h-ico"><Icon3D icon={ImagePlus} tone="violet" size="sm" /> Banners ({banners.length})</h3>
         {banners.length === 0 ? (
           <EmptyState
-            title="📭 No banners yet"
+            title="No banners yet"
           />
         ) : (
           banners.map((b) => (
@@ -296,7 +296,7 @@ export function AdminBanners() {
                 <div className="list-row-title">{b.title || '(no title)'}</div>
                 <div className="list-row-sub">
                   Order {b.sort_order}
-                  {b.link_url ? ` · 🔗 ${b.link_url}` : ' · no link'}
+                  {b.link_url ? ` ·  ${b.link_url}` : ' · no link'}
                 </div>
               </div>
               <Badge tone={b.is_active ? 'green' : 'grey'}>
@@ -317,12 +317,12 @@ export function AdminBanners() {
       </Card>
 
       <Card className="mt">
-        <h3>📣 Live message</h3>
+        <h3 className="h-ico"><Icon3D icon={Megaphone} tone="amber" size="sm" /> Live message</h3>
         <Field label="Message text">
           <TextArea
             value={liveMessage}
             onChange={(e) => setLiveMessage(e.target.value)}
-            placeholder="e.g. 🎉 আজ সব video task-এ bonus reward! তাড়াতাড়ি complete করুন।"
+            placeholder="e.g.  আজ সব video task-এ bonus reward! তাড়াতাড়ি complete করুন।"
             rows={3}
           />
         </Field>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ImagePlus, Rocket } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import {
@@ -14,8 +15,7 @@ import {
   TextInput,
   formatDate,
   formatTaka,
-  statusBadge,
-} from '../components/ui'
+  statusBadge, Icon3D } from '../components/ui'
 import type { AdminVideo, Profile, UserVideo, VideoCampaign } from '../lib/types'
 
 
@@ -199,7 +199,7 @@ export function AdminVideos() {
       return
     }
     setNotice(
-      `🖼 Proof image price saved: ${formatTaka(price)} per image. New video campaigns will use this price (existing campaigns keep their snapshot).`,
+      `Proof image price saved: ${formatTaka(price)} per image. New video campaigns will use this price (existing campaigns keep their snapshot).`,
     )
     await audit(user?.id, profile?.role ?? 'admin', 'proof_image_price_update', 'platform_setting', 'proof_image_price', String(price))
   }
@@ -291,7 +291,7 @@ export function AdminVideos() {
       </Card>
 
       <Card>
-        <h2>🖼 Proof image price (video campaigns)</h2>
+        <h2 className="h-ico"><Icon3D icon={ImagePlus} tone="teal" size="sm" /> Proof image price (video campaigns)</h2>
         <Field label="Proof image price (Tk per image)">
           <TextInput
             type="number"
@@ -310,7 +310,7 @@ export function AdminVideos() {
       </Card>
 
       <Card>
-        <h2>🚀 Video campaigns ({campaigns.length})</h2>
+        <h2 className="h-ico"><Icon3D icon={Rocket} tone="violet" size="sm" /> Video campaigns ({campaigns.length})</h2>
         {campaigns.length === 0 ? (
           <EmptyState title="No video campaigns yet" />
         ) : (

@@ -6,7 +6,7 @@
 import { HomeBannerSlider, LiveMessageBar } from '../components/HomeBanner'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownToLine } from 'lucide-react'
+import { ArrowDownToLine, BarChart3, CheckCircle2, Clapperboard, CreditCard, Eye, Gift, Megaphone, Rocket, Target, Wallet } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -20,8 +20,7 @@ import {
   formatDate,
   formatTaka,
   StatCard,
-  statusBadge,
-} from '../components/ui'
+  statusBadge, Icon3D } from '../components/ui'
 
 export function HomePage() {
   const { user, mode } = useAuth()
@@ -91,11 +90,11 @@ export function HomePage() {
 
       {!publisher && ((appConfig.adNetwork === 'unity' && appConfig.unity.enabled && appConfig.unity.rewardedEnabled) || (appConfig.adNetwork !== 'unity' && appConfig.admob.enabled && appConfig.admob.rewardedEnabled)) ? (
         <Card className="mt">
-          <h3>🎁 Watch ad</h3>
+          <h3 className="h-ico"><Icon3D icon={Gift} tone="rose" size="sm" /> Watch ad</h3>
           <p className="small muted">
             Watch a short ad to support TazUp. Thank you!
           </p>
-          {adThanks ? <p className="small">✅ Thanks for watching!</p> : null}
+          {adThanks ? <p className="small"><CheckCircle2 size={15} className="inline-ico" /> Thanks for watching!</p> : null}
           <Button
             tone="gold"
             block
@@ -108,7 +107,7 @@ export function HomePage() {
                 .finally(() => setAdBusy(false))
             }}
           >
-            {adBusy ? 'Loading ad…' : '🎁 Watch ad'}
+            {adBusy ? 'Loading ad…' : <><Gift size={16} className="inline-ico" /> Watch ad</>}
           </Button>
           {!isNativeApp() ? (
             <p className="small muted">Ads are available in the TazUp app.</p>
@@ -132,21 +131,21 @@ export function HomePage() {
           </div>
 
           <Card className="mt">
-            <h3>📊 Publisher analytics</h3>
+            <h3 className="h-ico"><Icon3D icon={BarChart3} tone="violet" size="sm" /> Publisher analytics</h3>
             <div className="stat-grid">
-              <StatCard label="💳 Total deposited" value={formatTaka(pub?.deposited ?? 0)} />
-              <StatCard label="📢 Published" value={String(pubPublished)} sub="tasks + boosts + videos" />
-              <StatCard label="✅ Completions" value={String(pubTaskDone + pubViews)} sub="tasks done + boost views" />
-              <StatCard label="👀 Boost views" value={String(pubViews)} />
-              <StatCard label="💸 Spent on boosts" value={formatTaka(pubSpent)} />
+              <StatCard icon={<Icon3D icon={CreditCard} tone="blue" size="sm" />} label="Total deposited" value={formatTaka(pub?.deposited ?? 0)} />
+              <StatCard icon={<Icon3D icon={Megaphone} tone="violet" size="sm" />} label="Published" value={String(pubPublished)} sub="tasks + boosts + videos" />
+              <StatCard icon={<Icon3D icon={CheckCircle2} tone="green" size="sm" />} label="Completions" value={String(pubTaskDone + pubViews)} sub="tasks done + boost views" />
+              <StatCard icon={<Icon3D icon={Eye} tone="teal" size="sm" />} label="Boost views" value={String(pubViews)} />
+              <StatCard icon={<Icon3D icon={Wallet} tone="amber" size="sm" />} label="Spent on boosts" value={formatTaka(pubSpent)} />
             </div>
           </Card>
 
           <Card className="mt">
-            <h3>🚀 My published items</h3>
+            <h3 className="h-ico"><Icon3D icon={Rocket} tone="amber" size="sm" /> My published items</h3>
             {pubPublished === 0 ? (
               <EmptyState
-                title="📭 Nothing published yet"
+                title="Nothing published yet"
                 body="Create a task, boost a link, or post a video — its results will show here."
               />
             ) : (
@@ -154,9 +153,9 @@ export function HomePage() {
                 {(pub?.boosts ?? []).map((b) => (
                   <div key={`boost-${b.id}`} className="list-row">
                     <div className="list-row-main">
-                      <div className="list-row-title">🚀 {b.title}</div>
+                      <div className="list-row-title h-ico"><Icon3D icon={Rocket} tone="violet" size="sm" /> {b.title}</div>
                       <div className="list-row-sub">
-                        Boost · 👀 {Number(b.completed_views)}/{Number(b.total_views)} views · 💸 spent{' '}
+                        Boost ·  {Number(b.completed_views)}/{Number(b.total_views)} views ·  spent{' '}
                         {formatTaka(b.spent)}
                       </div>
                     </div>
@@ -166,9 +165,9 @@ export function HomePage() {
                 {(pub?.tasks ?? []).map((t) => (
                   <div key={`task-${t.id}`} className="list-row">
                     <div className="list-row-main">
-                      <div className="list-row-title">🎯 {t.title}</div>
+                      <div className="list-row-title h-ico"><Icon3D icon={Target} tone="teal" size="sm" /> {t.title}</div>
                       <div className="list-row-sub">
-                        Task · ✅ {pub?.taskDone[t.id] ?? 0} completed · {formatTaka(t.reward)} each
+                        Task ·  {pub?.taskDone[t.id] ?? 0} completed · {formatTaka(t.reward)} each
                       </div>
                     </div>
                     {statusBadge(t.status)}
@@ -177,7 +176,7 @@ export function HomePage() {
                 {(pub?.videos ?? []).map((v) => (
                   <div key={`video-${v.id}`} className="list-row">
                     <div className="list-row-main">
-                      <div className="list-row-title">🎬 {v.title}</div>
+                      <div className="list-row-title h-ico"><Icon3D icon={Clapperboard} tone="rose" size="sm" /> {v.title}</div>
                       <div className="list-row-sub">
                         Video · fee {formatTaka(v.fee)} · {formatDate(v.created_at)}
                       </div>

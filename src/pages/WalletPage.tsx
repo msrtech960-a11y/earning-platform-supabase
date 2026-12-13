@@ -7,13 +7,13 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpFromLine, Nfc } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, Nfc, ReceiptText } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
 import { useLiveTick } from '../lib/liveSync'
 import type { Wallet, WalletTransaction } from '../lib/types'
-import { Card, EmptyState, formatDate, formatTaka, Spinner } from '../components/ui'
+import { Card, EmptyState, formatDate, formatTaka, Spinner, Icon3D } from '../components/ui'
 import { DepositPage } from './DepositPage'
 import { WithdrawPage } from './WithdrawPage'
 
@@ -146,9 +146,9 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
       <div className="wallet-embed">{(separate ? section : tab) === 'deposit' ? <DepositPage /> : <WithdrawPage />}</div>
 
       <Card>
-        <h3>🧾 Transaction history</h3>
+        <h3 className="h-ico"><Icon3D icon={ReceiptText} tone="teal" size="sm" /> Transaction history</h3>
         {txns.length === 0 ? (
-          <EmptyState title="📭 No transactions yet" body="Complete a task or video to earn your first Taka." />
+          <EmptyState title="No transactions yet" body="Complete a task or video to earn your first Taka." />
         ) : (
           txns.map((t) => {
             const neg = NEGATIVE_TYPES.has(t.type)

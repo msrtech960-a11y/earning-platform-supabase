@@ -9,7 +9,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { Eye, EyeOff, Gift, Lock, Mail, ShieldCheck, User, UserPlus, Wallet, Zap } from 'lucide-react'
+import { Eye, EyeOff, Gift, Lock, Mail, ShieldCheck, User, UserPlus, Wallet, Zap, Clapperboard } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { Button, Icon3D, Notice, TextInput } from '../components/ui'
@@ -53,7 +53,7 @@ export function RegisterPage() {
       const { data } = await supabase.rpc('apply_referral', { p_code: code })
       const r = data as { ok?: boolean; reason?: string } | null
       if (r && !r.ok && r.reason === 'code_not_found') {
-        referralNote = ' Note: that referral code was not found, so no referrer was linked.'
+        referralNote = 'Note: that referral code was not found, so no referrer was linked.'
       }
     }
     if (res.needsConfirmation) {
@@ -77,9 +77,9 @@ export function RegisterPage() {
             <h1>Create your account</h1>
             <p>Start earning Taka in under a minute.</p>
             <ul className="auth-perks">
-              <li>🎁 Free to join — start earning today</li>
-              <li>🎬 Videos, tasks &amp; publisher campaigns</li>
-              <li>💸 Real Taka payout to bKash / Nagad</li>
+              <li className="auth-feature"><Icon3D icon={Gift} tone="rose" size="sm" /> Free to join — start earning today</li>
+              <li className="auth-feature"><Icon3D icon={Clapperboard} tone="violet" size="sm" /> Videos, tasks &amp; publisher campaigns</li>
+              <li className="auth-feature"><Icon3D icon={Wallet} tone="green" size="sm" /> Real Taka payout to bKash / Nagad</li>
             </ul>
           </div>
 

@@ -23,7 +23,8 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { showInterstitialAd } from '../services/admob.service'
-import { ImagePlus, Minus, Plus } from 'lucide-react'
+import { Check, Clapperboard, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, Play, Plus, ReceiptText, Rocket, Share2, Target, ThumbsUp, Trash2, TriangleAlert, Wallet, X } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
@@ -36,6 +37,7 @@ import type {
 import {
   Button,
   Card,
+  Icon3D,
   EmptyState,
   Field,
   Notice,
@@ -46,35 +48,23 @@ import {
   statusBadge,
 } from './ui'
 
-export const CAMPAIGN_PLATFORMS: { name: VideoCampaignPlatform; emoji: string }[] = [
-  { name: 'YouTube', emoji: '▶️' },
-  { name: 'Facebook', emoji: '📘' },
-  { name: 'TikTok', emoji: '🎵' },
-  { name: 'Instagram', emoji: '📸' },
-  { name: 'X (Twitter)', emoji: '𝕏' },
-  { name: 'Telegram', emoji: '✈️' },
-  { name: 'WhatsApp', emoji: '💬' },
-  { name: 'Snapchat', emoji: '👻' },
-  { name: 'LinkedIn', emoji: '💼' },
-  { name: 'Pinterest', emoji: '📌' },
-  { name: 'Website', emoji: '🌐' },
-  { name: 'Other', emoji: '✨' },
+export const CAMPAIGN_PLATFORMS: { name: VideoCampaignPlatform }[] = [
+  { name: 'YouTube' }, { name: 'Facebook' }, { name: 'TikTok' }, { name: 'Instagram' },
+  { name: 'X (Twitter)' }, { name: 'Telegram' }, { name: 'WhatsApp' }, { name: 'Snapchat' },
+  { name: 'LinkedIn' }, { name: 'Pinterest' }, { name: 'Website' }, { name: 'Other' },
 ]
 
-export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; emoji: string; hint: string }[] = [
-  { type: 'view', label: 'View', emoji: '👁', hint: 'Watch the video' },
-  { type: 'like', label: 'Like', emoji: '👍', hint: 'Like the video' },
-  { type: 'comment', label: 'Comment', emoji: '💬', hint: 'Write a comment' },
-  { type: 'share', label: 'Share', emoji: '🔗', hint: 'Share the video' },
+export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; icon: LucideIcon; tone: 'violet' | 'rose' | 'teal' | 'amber'; hint: string }[] = [
+  { type: 'view', label: 'View', icon: Eye, tone: 'violet', hint: 'Watch the video' },
+  { type: 'like', label: 'Like', icon: ThumbsUp, tone: 'rose', hint: 'Like the video' },
+  { type: 'comment', label: 'Comment', icon: MessageCircle, tone: 'teal', hint: 'Write a comment' },
+  { type: 'share', label: 'Share', icon: Share2, tone: 'amber', hint: 'Share the video' },
 ]
 
 function actionMeta(type: string) {
   return CAMPAIGN_ACTIONS.find((a) => a.type === type) ?? CAMPAIGN_ACTIONS[0]
 }
 
-function platformEmoji(name: string) {
-  return CAMPAIGN_PLATFORMS.find((p) => p.name === name)?.emoji ?? '✨'
-}
 
 const PLATFORM_SLUGS: Record<string, string> = {
   YouTube: 'youtube',
@@ -98,7 +88,7 @@ export function platformSlug(name: string): string {
 const PLATFORM_IMG_BASE =
   'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/platforms'
 
-/** Platform PNG logo with emoji fallback if the image fails to load. */
+/** Platform PNG logo with gradient-tile fallback if the image fails to load. */
 export function PlatformIcon({
   platform,
   size = 'md',
@@ -110,7 +100,7 @@ export function PlatformIcon({
   if (failed) {
     return (
       <span className={`platform-icon platform-icon-${size} platform-icon-fallback`} aria-hidden="true">
-        {platformEmoji(platform)}
+        <Globe size={size === 'lg' ? 26 : size === 'md' ? 20 : 16} strokeWidth={2.2} />
       </span>
     )
   }
@@ -151,8 +141,8 @@ function ActionBadges({ actions }: { actions: string[] | null | undefined }) {
       {actions.map((t) => {
         const meta = actionMeta(t)
         return (
-          <span key={t} className="vc-action-badge">
-            {meta.emoji} {meta.label}
+          <span key={t} className={`vc-action-badge vc-action-badge-${t}`}>
+            <meta.icon size={14} strokeWidth={2.4} /> {meta.label}
           </span>
         )
       })}
@@ -318,7 +308,7 @@ function PublisherCampaigns() {
       return setError(`Could not create the campaign (${result?.reason ?? 'unknown error'}).`)
     }
     setMsg(
-      `🎉 Campaign created and live for workers! ${formatTaka(Number(result.total_cost ?? totalCost))} was deducted from your balance.`,
+      `Campaign created and live for workers! ${formatTaka(Number(result.total_cost ?? totalCost))} was deducted from your balance.`,
     )
     setTitle('')
     setLink('')
@@ -343,7 +333,7 @@ function PublisherCampaigns() {
         const { error: delErr } = await supabase.storage.from('proof-images').remove(paths)
         deleteNote = delErr
           ? ' (Proof images could not be deleted from storage — please tell the admin.)'
-          : ' Proof images deleted from storage 🗑'
+          : 'Proof images deleted from storage'
       }
     }
     const { data, error: rpcErr } = await supabase.rpc(
@@ -362,7 +352,7 @@ function PublisherCampaigns() {
     }
     setMsg(
       approve
-        ? `✅ Approved — ${formatTaka(Number(result.reward ?? sub.reward))} paid to the worker.${deleteNote}`
+        ? `Approved — ${formatTaka(Number(result.reward ?? sub.reward))} paid to the worker.${deleteNote}`
         : 'Submission rejected. The slot is free for another worker.',
     )
     await load()
@@ -415,10 +405,10 @@ function PublisherCampaigns() {
                 className={`vc-action-card vc-action-${a.type}${selected[a.type] ? ' vc-action-card-active' : ''}`}
                 onClick={() => setSelected((prev) => ({ ...prev, [a.type]: !prev[a.type] }))}
               >
-                <span className="vc-action-icon-tile" aria-hidden="true"><span>{a.emoji}</span></span>
+                <Icon3D icon={a.icon} tone={a.tone} size="md" className="vc-action-icon-tile" />
                 <span className="vc-action-card-label">{a.label}</span>
                 <span className="vc-action-card-hint">{a.hint}</span>
-                {selected[a.type] ? <span className="vc-action-card-check" aria-hidden="true">✓</span> : null}
+                {selected[a.type] ? <span className="vc-action-card-check" aria-hidden="true"><Check size={14} strokeWidth={3.2} /></span> : null}
               </button>
             ))}
           </div>
@@ -525,19 +515,19 @@ function PublisherCampaigns() {
 
           <div className="vc-summary">
             <div className="vc-summary-row">
-              <span>🎯 Reward per task</span>
+              <span className="vc-sum-label"><Icon3D icon={Target} tone="violet" size="sm" /> Reward per task</span>
               <span>{rewardNum > 0 ? formatTaka(rewardNum) : '—'}</span>
             </div>
             <div className="vc-summary-row">
-              <span>🔢 Number of tasks</span>
+              <span className="vc-sum-label"><Icon3D icon={ReceiptText} tone="blue" size="sm" /> Number of tasks</span>
               <span>{quantityNum >= 1 ? quantityNum : '—'}</span>
             </div>
             <div className="vc-summary-row">
-              <span>🖼 Proof images</span>
+              <span className="vc-sum-label"><Icon3D icon={ImagePlus} tone="teal" size="sm" /> Proof images</span>
               <span>{proofImages >= 1 && proofImages <= 5 ? proofImages : '1–5'}</span>
             </div>
             <div className="vc-summary-row vc-summary-total">
-              <span>💰 Total cost</span>
+              <span className="vc-sum-label"><Icon3D icon={Wallet} tone="gold" size="sm" /> Total cost</span>
               <span>
                 {totalLoading
                   ? 'Calculating…'
@@ -547,14 +537,14 @@ function PublisherCampaigns() {
               </span>
             </div>
             <div className="vc-summary-row vc-summary-balance">
-              <span>👛 Your balance</span>
+              <span className="vc-sum-label"><Icon3D icon={Wallet} tone="green" size="sm" /> Your balance</span>
               <span>{formatTaka(balance)}</span>
             </div>
           </div>
 
           {insufficient && totalCost !== null ? (
             <Notice tone="warn">
-              ⚠️ Insufficient balance — you need {formatTaka(totalCost - balance)} more.{' '}
+              <TriangleAlert size={16} className="inline-ico" /> Insufficient balance — you need {formatTaka(totalCost - balance)} more.{' '}
               <Link to="/wallet">Deposit from Wallet →</Link>
             </Notice>
           ) : null}
@@ -565,19 +555,20 @@ function PublisherCampaigns() {
             type="submit"
             disabled={busy || insufficient || totalCost === null || totalLoading}
           >
+            <Rocket size={18} className="inline-ico" />{' '}
             {busy
               ? 'Creating…'
               : totalCost !== null
-                ? `🚀 Create campaign (${formatTaka(totalCost)})`
-                : '🚀 Create campaign'}
+                ? `Create campaign (${formatTaka(totalCost)})`
+                : 'Create campaign'}
           </Button>
         </form>
       </Card>
 
       <Card className="mt">
-        <h3>📢 My video campaigns ({campaigns.length})</h3>
+        <h3 className="h-ico"><Icon3D icon={Megaphone} tone="violet" size="sm" /> My video campaigns ({campaigns.length})</h3>
         {campaigns.length === 0 ? (
-          <EmptyState title="🚀 No campaigns yet" body="Create your first video campaign above." />
+          <EmptyState title="No campaigns yet" body="Create your first video campaign above." />
         ) : (
           campaigns.map((c) => {
             const qty = c.quantity ?? 0
@@ -585,27 +576,27 @@ function PublisherCampaigns() {
             const pct = qty > 0 ? Math.min(100, Math.round((done / qty) * 100)) : 0
             return (
               <div key={c.id} className="campaign-card">
-                <div className="campaign-card-head">
-                  <div className="list-row-main">
-                    <div className="list-row-title">{c.title}</div>
-                    <div className="list-row-sub">
-                      {formatDate(c.created_at)} · Total {formatTaka(c.total_cost)} · 🖼 {c.proof_images}{' '}
-                      proof {c.proof_images === 1 ? 'image' : 'images'}
-                      {c.reward_per_task !== null && c.reward_per_task !== undefined
-                        ? ` · ${formatTaka(c.reward_per_task)} per task`
-                        : ''}
-                    </div>
-                    <ActionBadges actions={c.required_actions} />
-                  </div>
+                <div className="campaign-card-top">
+                  <div className="list-row-title">{c.title}</div>
+                  {statusBadge(c.status)}
+                </div>
+                <div className="list-row-sub campaign-meta">
+                  {formatDate(c.created_at)} · Total {formatTaka(c.total_cost)} · {c.proof_images}{' '}
+                  proof {c.proof_images === 1 ? 'image' : 'images'}
+                  {c.reward_per_task !== null && c.reward_per_task !== undefined
+                    ? ` · ${formatTaka(c.reward_per_task)} per task`
+                    : ''}
+                </div>
+                <div className="campaign-chips">
                   <span className="vc-platform-tag">
                     <PlatformIcon platform={c.platform} size="sm" /> {c.platform}
                   </span>
-                  {statusBadge(c.status)}
+                  <ActionBadges actions={c.required_actions} />
                 </div>
                 {qty > 0 ? (
                   <div className="campaign-progress">
                     <div className="campaign-progress-label">
-                      <span>✅ Tasks completed</span>
+                      <span className="vc-sum-label"><Check size={15} strokeWidth={3} className="inline-ico" /> Tasks completed</span>
                       <span>
                         {done}/{qty} done
                       </span>
@@ -622,9 +613,9 @@ function PublisherCampaigns() {
       </Card>
 
       <Card className="mt">
-        <h3>🧾 Proof submissions to review ({pendingSubs.length})</h3>
+        <h3 className="h-ico"><Icon3D icon={ReceiptText} tone="teal" size="sm" /> Proof submissions to review ({pendingSubs.length})</h3>
         {pendingSubs.length === 0 ? (
-          <EmptyState title="📭 Nothing to review" body="Worker proof submissions will appear here." />
+          <EmptyState title="Nothing to review" body="Worker proof submissions will appear here." />
         ) : (
           pendingSubs.map((s) => (
             <SubmissionRow
@@ -677,15 +668,15 @@ function SubmissionRow({
       {urls.length > 0 ? (
         <ProofThumbs urls={urls} />
       ) : sub.status === 'approved' ? (
-        <p className="small muted vc-proof-deleted">🗑 Proof deleted after approval</p>
+        <p className="small muted vc-proof-deleted"><Trash2 size={14} className="inline-ico" /> Proof deleted after approval</p>
       ) : null}
       {onReview && sub.status === 'pending' ? (
         <div className="row-actions">
           <Button tone="green" className="btn-sm" disabled={busy} onClick={() => void onReview(sub, true)}>
-            {busy ? 'Working…' : `✅ Approve & pay ${formatTaka(sub.reward)}`}
+            {busy ? 'Working…' : <><Check size={15} className="inline-ico" /> Approve &amp; pay {formatTaka(sub.reward)}</>}
           </Button>
           <Button tone="danger" className="btn-sm" disabled={busy} onClick={() => void onReview(sub, false)}>
-            ❌ Reject
+            <X size={15} className="inline-ico" /> Reject
           </Button>
         </div>
       ) : null}
@@ -820,7 +811,7 @@ async function compressProof(file: File): Promise<File> {
     }
     setOpenId('')
     setFiles([])
-    setMsg('🎉 Proof submitted! The publisher will review it — you get paid on approval.')
+    setMsg('Proof submitted! The publisher will review it — you get paid on approval.')
     showInterstitialAd()
     await load()
   }
@@ -848,7 +839,7 @@ async function compressProof(file: File): Promise<File> {
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
       <Card className="mt">
         <div className="vc-hero vc-hero-worker">
-          <div className="vc-hero-icon" aria-hidden="true">🎬</div>
+          <Icon3D icon={Clapperboard} tone="violet" size="lg" />
           <div>
             <h3>Video campaigns — earn Taka</h3>
             <p>
@@ -866,7 +857,7 @@ async function compressProof(file: File): Promise<File> {
               className={`chip vc-platform-chip${platformFilter === 'All' ? ' chip-active' : ''}`}
               onClick={() => setPlatformFilter('All')}
             >
-              🌍 All platforms
+              <Globe size={15} className="inline-ico" /> All platforms
             </button>
             {filterPlatforms.map((p) => (
               <button
@@ -896,10 +887,10 @@ async function compressProof(file: File): Promise<File> {
           </div>
         ) : null}
         {campaigns.length === 0 ? (
-          <EmptyState title="📭 No campaigns right now" body="Publisher video campaigns will appear here." />
+          <EmptyState title="No campaigns right now" body="Publisher video campaigns will appear here." />
         ) : visibleCampaigns.length === 0 ? (
           <EmptyState
-            title={`📭 No ${platformFilter} campaigns`}
+            title={`No ${platformFilter} campaigns`}
             body="No video tasks on this platform right now — try All platforms."
           />
         ) : (
@@ -921,7 +912,7 @@ async function compressProof(file: File): Promise<File> {
                       {Number(c.reward_per_task ?? 0) >= topThreshold ? <span className="top-job-badge">TOP JOB</span> : null}
                     </div>
                     <div className="list-row-sub">
-                      🖼 Upload {c.proof_images} proof {c.proof_images === 1 ? 'image' : 'images'} ·{' '}
+                      Upload {c.proof_images} proof {c.proof_images === 1 ? 'image' : 'images'} ·{' '}
                       {formatDate(c.created_at)}
                     </div>
                   </div>
@@ -955,20 +946,20 @@ async function compressProof(file: File): Promise<File> {
                     className="btn-sm"
                     onClick={() => window.open(c.link, '_blank', 'noopener,noreferrer')}
                   >
-                    ▶️ Open video
+                    <Play size={15} className="inline-ico" /> Open video
                   </Button>
                   {mine ? (
                     <span className="small vc-my-status">
                       Your proof: {statusBadge(mine.status)}
                       {mine.status === 'pending' ? ' waiting for publisher review' : ''}
-                      {mine.status === 'approved' ? ` — ${formatTaka(mine.reward)} paid ✅` : ''}
+                      {mine.status === 'approved' ? ` — ${formatTaka(mine.reward)} paid` : ''}
                       {mine.status === 'rejected' ? ' — rejected by the publisher' : ''}
                     </span>
                   ) : remaining <= 0 ? (
                     <span className="small muted">Full — no slots left</span>
                   ) : (
                     <Button tone="gold" className="btn-sm" onClick={() => openSubmit(c)}>
-                      {isOpen ? 'Close' : '📸 Submit proof'}
+                      {isOpen ? 'Close' : <><ImagePlus size={15} className="inline-ico" /> Submit proof</>}
                     </Button>
                   )}
                 </div>
@@ -988,9 +979,8 @@ async function compressProof(file: File): Promise<File> {
                           {file ? (
                             <img src={URL.createObjectURL(file)} alt={`Proof ${i + 1} preview`} />
                           ) : (
-                            <span>
-                              🖼
-                              <br />
+                            <span className="proof-slot-empty">
+                              <ImagePlus size={22} strokeWidth={2.2} />
                               Image {i + 1}
                             </span>
                           )}

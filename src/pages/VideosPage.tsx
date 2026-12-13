@@ -7,9 +7,10 @@
 // at the owner's request, 2026-12-12.)
 // ---------------------------------------------------------------------------
 import { useAuth } from '../lib/auth'
+import { Clapperboard, Megaphone } from 'lucide-react'
 import { useAppConfig } from '../lib/appConfig'
 import { VideoCampaigns } from '../components/VideoCampaigns'
-import { Card, EmptyState } from '../components/ui'
+import { Card, EmptyState, Icon3D } from '../components/ui'
 
 export function VideosPage() {
   const { mode } = useAuth()
@@ -22,7 +23,7 @@ export function VideosPage() {
       <div className="page">
         <Card>
           <EmptyState
-            title="🎬 Coming soon"
+            title="Coming soon"
             body="Video tasks are not available right now. Please check back later."
           />
         </Card>
@@ -41,11 +42,11 @@ export function VideosPage() {
           />
         </span>
         <div className="hero-strip-info">
-          <h2>{publisher ? '📢 Video campaigns' : '🎬 Video tasks'}</h2>
+          <h2 className="h-ico"><Icon3D icon={publisher ? Megaphone : Clapperboard} tone="violet" size="sm" /> {publisher ? 'Video campaigns' : 'Video tasks'}</h2>
           <p>
             {publisher
-              ? 'Your campaigns run in every other account 🚀'
-              : 'Pick a platform, do the actions, send proof, get paid 🍿'}
+              ? 'Your campaigns run in every other account '
+              : 'Pick a platform, do the actions, send proof, get paid '}
           </p>
         </div>
       </div>

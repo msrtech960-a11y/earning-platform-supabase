@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { X } from 'lucide-react'
 
 // In-app gallery viewer for proof screenshots — clicking a proof image
 // opens this instead of leaving the app for the raw storage link.
@@ -116,7 +117,7 @@ export function ProofImageViewer({
             +
           </button>
           <button type="button" aria-label="Close" className="proof-viewer-close" onClick={onClose}>
-            ✕
+            <X size={18} strokeWidth={2.6} />
           </button>
         </div>
       </div>
