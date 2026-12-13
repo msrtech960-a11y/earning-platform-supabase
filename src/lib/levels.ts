@@ -12,12 +12,12 @@ export interface LevelRow {
 }
 
 export const DEFAULT_LEVELS: Omit<LevelRow, 'id'>[] = [
-  { name: 'Starter', emoji: '🌱', threshold: 0, reward: 0, sort_order: 0, is_active: true },
-  { name: 'Bronze', emoji: '🥉', threshold: 100, reward: 0, sort_order: 1, is_active: true },
-  { name: 'Silver', emoji: '🥈', threshold: 500, reward: 0, sort_order: 2, is_active: true },
-  { name: 'Gold', emoji: '🥇', threshold: 2000, reward: 0, sort_order: 3, is_active: true },
-  { name: 'Diamond', emoji: '💎', threshold: 10000, reward: 0, sort_order: 4, is_active: true },
-  { name: 'Legend', emoji: '👑', threshold: 50000, reward: 0, sort_order: 5, is_active: true },
+  { name: 'Starter', emoji: 'icon:sprout', threshold: 0, reward: 0, sort_order: 0, is_active: true },
+  { name: 'Bronze', emoji: 'icon:bronze-medal', threshold: 100, reward: 0, sort_order: 1, is_active: true },
+  { name: 'Silver', emoji: 'icon:silver-medal', threshold: 500, reward: 0, sort_order: 2, is_active: true },
+  { name: 'Gold', emoji: 'icon:gold-medal', threshold: 2000, reward: 0, sort_order: 3, is_active: true },
+  { name: 'Diamond', emoji: 'icon:gem', threshold: 10000, reward: 0, sort_order: 4, is_active: true },
+  { name: 'Legend', emoji: 'icon:crown', threshold: 50000, reward: 0, sort_order: 5, is_active: true },
 ]
 
 export async function fetchLevels(): Promise<LevelRow[]> {
@@ -33,7 +33,7 @@ export async function fetchLevels(): Promise<LevelRow[]> {
   return (data as Record<string, unknown>[]).map((r) => ({
     id: String(r.id),
     name: String(r.name),
-    emoji: String(r.emoji ?? '⭐'),
+    emoji: String(r.emoji ?? 'icon:trophy'),
     threshold: Number(r.threshold ?? 0),
     reward: Number(r.reward ?? 0),
     sort_order: Number(r.sort_order ?? 0),
@@ -54,3 +54,23 @@ export async function claimLevelRewards(): Promise<ClaimedLevel[]> {
   const res = data as { ok?: boolean; claimed?: ClaimedLevel[] }
   return res.ok && Array.isArray(res.claimed) ? res.claimed : []
 }
+
+export interface LevelPreset { name: string; icon: string; threshold: number; reward: number }
+
+/** Beautiful preset level names — click to pick in Admin, editable after. */
+export const LEVEL_PRESETS: LevelPreset[] = [
+  { name: 'Starter', icon: 'icon:sprout', threshold: 0, reward: 0 },
+  { name: 'Rising Star', icon: 'icon:star', threshold: 50, reward: 2 },
+  { name: 'Bronze', icon: 'icon:bronze-medal', threshold: 100, reward: 5 },
+  { name: 'Silver', icon: 'icon:silver-medal', threshold: 500, reward: 10 },
+  { name: 'Gold', icon: 'icon:gold-medal', threshold: 2000, reward: 25 },
+  { name: 'Platinum', icon: 'icon:shield', threshold: 5000, reward: 50 },
+  { name: 'Diamond', icon: 'icon:gem', threshold: 10000, reward: 100 },
+  { name: 'Elite', icon: 'icon:flame', threshold: 15000, reward: 150 },
+  { name: 'Master', icon: 'icon:laurel', threshold: 20000, reward: 200 },
+  { name: 'Grandmaster', icon: 'icon:trophy', threshold: 30000, reward: 300 },
+  { name: 'Champion', icon: 'icon:champion', threshold: 40000, reward: 400 },
+  { name: 'Legend', icon: 'icon:crown', threshold: 50000, reward: 500 },
+  { name: 'Royal', icon: 'icon:royal', threshold: 75000, reward: 750 },
+  { name: 'Ultimate', icon: 'icon:rocket', threshold: 100000, reward: 1000 },
+]

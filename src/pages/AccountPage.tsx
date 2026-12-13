@@ -32,6 +32,7 @@ import { fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
 import { claimLevelRewards, fetchLevels, type LevelRow } from '../lib/levels'
 import type { AccountMode, Wallet as WalletData } from '../lib/types'
 import { VerifyBadgeButton } from '../components/VerifyCard'
+import { LevelIcon } from '../components/LevelIcon'
 import {
   Avatar,
   Badge,
@@ -343,17 +344,18 @@ export function AccountPage() {
         return (
           <Card className="mt">
             <div className="level-progress-head">
-              <span className="png-tile png-tile-sm">
-                <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-trophy.png" alt="Gold trophy" />
+              <span className="level-icon-tile">
+                <LevelIcon value={level.emoji} size={52} />
               </span>
               <div>
-                <h3>
-                  {level.emoji} {level.name} member
+                <h3 className="level-card-title">
+                  {level.name} member
+                  {level.next ? <LevelIcon value={level.next.emoji} size={26} /> : null}
                 </h3>
                 <p className="small muted">
                   {level.next
-                    ? `Earn ${formatTaka(Math.max(0, level.next.min - totalEarned))} more to reach ${level.next.emoji} ${level.next.name}`
-                    : '👑 You reached the highest level — Legend!'}
+                    ? `Earn ${formatTaka(Math.max(0, level.next.min - totalEarned))} more to reach ${level.next.name}`
+                    : 'You reached the highest level!'}
                   {level.next && level.nextReward > 0 ? ` · Reward ${formatTaka(level.nextReward)}` : ''}
                 </p>
               </div>

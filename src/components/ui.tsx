@@ -6,6 +6,7 @@ import { useState } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import type { Profile } from '../lib/types'
+import { LevelIcon } from './LevelIcon'
 
 export type IconTone = 'navy' | 'gold' | 'green' | 'red' | 'blue' | 'grey'
 
@@ -311,7 +312,7 @@ export function LevelChip({ totalEarned, levels }: { totalEarned: number; levels
   const level = memberLevel(totalEarned, levels)
   return (
     <span className="level-chip">
-      <span aria-hidden="true">{level.emoji}</span> {level.name} member
+      <LevelIcon value={level.emoji} size={20} /> {level.name} member
     </span>
   )
 }

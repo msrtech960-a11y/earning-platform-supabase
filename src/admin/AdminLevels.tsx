@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { Badge, Button, Card, EmptyState, Field, formatTaka, Notice, PageHead, Spinner, TextInput } from '../components/ui'
+import { LEVEL_ICON_KEYS, LevelIcon } from '../components/LevelIcon'
+import { LEVEL_PRESETS } from '../lib/levels'
 
 interface LevelRow {
   id: string
@@ -22,10 +24,9 @@ export function AdminLevels() {
   const [notice, setNotice] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState('')
-  const [emoji, setEmoji] = useState('⭐')
+  const [emoji, setEmoji] = useState('icon:trophy')
   const [threshold, setThreshold] = useState('')
   const [reward, setReward] = useState('')
-  const [sortOrder, setSortOrder] = useState('0')
   const [isActive, setIsActive] = useState(true)
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -43,7 +44,7 @@ export function AdminLevels() {
     else {
       setTableMissing(false)
       setLevels(((data ?? []) as Record<string, unknown>[]).map((r) => ({
-        id: String(r.id), name: String(r.name), emoji: String(r.emoji ?? '⭐'),
+        id: String(r.id), name: String(r.name), emoji: String(r.emoji ?? 'icon:trophy'),
         threshold: Number(r.threshold ?? 0), reward: Number(r.reward ?? 0),
         sort_order: Number(r.sort_order ?? 0), is_active: Boolean(r.is_active),
       })))
@@ -52,14 +53,14 @@ export function AdminLevels() {
   }
 
   function resetForm() {
-    setEditingId(null); setName(''); setEmoji('⭐'); setThreshold('')
-    setReward(''); setSortOrder(String(levels.length)); setIsActive(true)
+    setEditingId(null); setName(''); setEmoji('icon:trophy'); setThreshold('')
+    setReward(''); setIsActive(true)
   }
 
   function startEdit(l: LevelRow) {
     setEditingId(l.id); setName(l.name); setEmoji(l.emoji)
     setThreshold(String(l.threshold)); setReward(String(l.reward))
-    setSortOrder(String(l.sort_order)); setIsActive(l.is_active)
+    setIsActive(l.is_active)
     setNotice(''); window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -69,9 +70,10 @@ export function AdminLevels() {
     if (!Number.isFinite(th) || th < 0) { setError('Threshold ঠিকমতো দিন।'); return }
     if (!Number.isFinite(rw) || rw < 0) { setError('Reward ঠিকমতো দিন।'); return }
     setSaving(true); setError('')
+    const autoOrder = levels.filter((l) => l.id !== editingId && l.threshold < th).length
     const payload = {
-      name: name.trim(), emoji: emoji.trim() || '⭐', threshold: th, reward: rw,
-      sort_order: Number(sortOrder) || 0, is_active: isActive,
+      name: name.trim(), emoji: emoji.trim() || 'icon:trophy', threshold: th, reward: rw,
+      sort_order: autoOrder, is_active: isActive,
       updated_at: new Date().toISOString(),
     }
     const { error: err } = editingId
@@ -103,20 +105,35 @@ export function AdminLevels() {
 
       <Card>
         <h3>{editingId ? 'Edit level' : 'New level'}</h3>
+        <Field label="Preset level (click to pick, then edit)">
+          <div className="level-preset-grid">
+            {LEVEL_PRESETS.map((p) => (
+              <button key={p.name} type="button" className={`level-preset${name === p.name ? ' selected' : ''}`}
+                onClick={() => { setName(p.name); setEmoji(p.icon); setThreshold(String(p.threshold)); setReward(String(p.reward)) }}>
+                <LevelIcon value={p.icon} size={34} />
+                <span>{p.name}</span>
+              </button>
+            ))}
+          </div>
+        </Field>
         <Field label="Level name">
           <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Bronze" />
         </Field>
-        <Field label="Icon / emoji">
-          <TextInput value={emoji} onChange={(e) => setEmoji(e.target.value)} placeholder="🥉" />
+        <Field label="Level icon">
+          <div className="level-icon-grid">
+            {LEVEL_ICON_KEYS.map((k) => (
+              <button key={k} type="button" aria-label={k} className={`level-icon-pick${emoji === `icon:${k}` ? ' selected' : ''}`}
+                onClick={() => setEmoji(`icon:${k}`)}>
+                <LevelIcon value={`icon:${k}`} size={36} />
+              </button>
+            ))}
+          </div>
         </Field>
         <Field label="Required total earning (Tk)">
           <TextInput value={threshold} onChange={(e) => setThreshold(e.target.value)} inputMode="decimal" placeholder="100" />
         </Field>
         <Field label="Reward (Tk)">
           <TextInput value={reward} onChange={(e) => setReward(e.target.value)} inputMode="decimal" placeholder="5" />
-        </Field>
-        <Field label="Order">
-          <TextInput value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} inputMode="numeric" />
         </Field>
         <label className="check-row">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Active
@@ -134,7 +151,7 @@ export function AdminLevels() {
         ) : levels.map((l) => (
           <div key={l.id} className="list-row">
             <div className="list-row-main">
-              <div className="list-row-title">{l.emoji} {l.name} {!l.is_active ? <Badge tone="grey">Inactive</Badge> : null}</div>
+              <div className="list-row-title level-row-title"><LevelIcon value={l.emoji} size={30} /> {l.name} {!l.is_active ? <Badge tone="grey">Inactive</Badge> : null}</div>
               <div className="list-row-sub">Earn {formatTaka(l.threshold)} · Reward {formatTaka(l.reward)}</div>
             </div>
             <div className="row-actions">
