@@ -2472,13 +2472,19 @@ body.is-native .lp-app-strip { display: none; }
 .dash-content { display: contents; }
 .dual-balance { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 8px; }
 .dual-balance-card {
-  border-radius: 18px; padding: 16px; color: #fff;
-  box-shadow: 0 14px 30px rgba(19,30,61,.22);
+  position: relative; overflow: hidden;
+  border-radius: 22px; padding: 18px 16px; color: #fff;
+  box-shadow: 0 16px 34px rgba(19,30,61,.28), inset 0 1px 0 rgba(255,255,255,.25);
 }
-.dual-balance-card.earning { background: linear-gradient(150deg, #2b3a6b, #131e3d); }
-.dual-balance-card.boosting { background: linear-gradient(150deg, #16a34a, #0d7a38); }
+.dual-balance-card::after {
+  content: ''; position: absolute; width: 130px; height: 130px; border-radius: 50%;
+  right: -46px; top: -58px; background: rgba(255,255,255,.14);
+}
+.dual-balance-card.earning { background: linear-gradient(150deg, #33477f, #131e3d 75%); }
+.dual-balance-card.boosting { background: linear-gradient(150deg, #22c55e, #0d7a38 78%); }
 .dual-balance-card.is-current { outline: 3px solid #f5c542; outline-offset: 2px; }
-.dual-balance-value { font-size: 24px; font-weight: 900; margin: 4px 0 6px; }
+.dual-balance-card .balance-label { font-size: 14px; font-weight: 800; opacity: .92; }
+.dual-balance-value { font-size: 27px; font-weight: 900; margin-top: 8px; letter-spacing: -.01em; }
 .dual-balance-note { font-size: 12px; font-weight: 650; color: rgba(255,255,255,.85); line-height: 1.45; }
 .dual-balance-sub { margin: 2px 2px 14px; }
 .job-toolbar {

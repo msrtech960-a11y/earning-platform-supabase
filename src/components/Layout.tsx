@@ -89,7 +89,6 @@ const DESK_NAV: { to?: string; label: string; icon: LucideIcon; soon?: boolean }
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
   { to: '/videos', label: 'Advertisement', icon: Rocket },
   { to: '/support', label: 'Ticket', icon: Ticket },
-  { to: '/wallet', label: 'Wallet', icon: Wallet },
   { to: '/account', label: 'Account', icon: UserRound },
 ]
 

@@ -82,16 +82,10 @@ export function WalletPage() {
         <div className={`dual-balance-card earning${!publisher ? ' is-current' : ''}`}>
           <div className="balance-label">💰 Earning balance</div>
           <div className="dual-balance-value">{formatTaka(wallet?.balance ?? 0)}</div>
-          <div className="dual-balance-note">
-            Task/video earnings · Withdraw only · Cannot boost
-          </div>
         </div>
         <div className={`dual-balance-card boosting${publisher ? ' is-current' : ''}`}>
           <div className="balance-label">📣 Deposit balance</div>
           <div className="dual-balance-value">{formatTaka(wallet?.publisher_balance ?? 0)}</div>
-          <div className="dual-balance-note">
-            Deposits land here · Boost + Verify · Cannot withdraw
-          </div>
         </div>
       </div>
       <p className="small muted dual-balance-sub">
