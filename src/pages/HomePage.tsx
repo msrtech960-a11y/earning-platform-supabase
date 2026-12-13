@@ -1,43 +1,34 @@
 // ---------------------------------------------------------------------------
-// HomePage — user dashboard (/home): profile, balance, stats.
-// Transactions/notifications/member-status removed (William 2026-12-13);
-// member status now lives on Account, balances in Wallet.
+// HomePage — user dashboard (/home). William 2026-12-13: profile card,
+// balance, withdraw button and total-earning/tasks/pending stats removed;
+// top is now the admin banner slider + live message bar.
 // ---------------------------------------------------------------------------
-import { VerifyBadgeButton } from '../components/VerifyCard'
+import { HomeBannerSlider, LiveMessageBar } from '../components/HomeBanner'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ChevronRight, Clock, TrendingUp } from 'lucide-react'
+import { ArrowDownToLine } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { fetchWallet } from '../lib/data'
 import { useAppConfig } from '../lib/appConfig'
 import { useLiveTick } from '../lib/liveSync'
 import { isNativeApp, showRewardedAd } from '../services/admob.service'
-import type { Boost, Task, UserVideo, Wallet } from '../lib/types'
+import type { Boost, Task, UserVideo } from '../lib/types'
 import {
-  Avatar,
   Button,
   Card,
   EmptyState,
   formatDate,
   formatTaka,
-  Icon3D,
-  isVerifiedProfile,
-  Spinner,
   StatCard,
   statusBadge,
 } from '../components/ui'
 
 export function HomePage() {
-  const { user, profile, mode } = useAuth()
+  const { user, mode } = useAuth()
   const appConfig = useAppConfig()
   const [adBusy, setAdBusy] = useState(false)
   const [adThanks, setAdThanks] = useState(false)
   const publisher = mode === 'publisher'
-  const [wallet, setWallet] = useState<Wallet | null>(null)
-  const [tasksDone, setTasksDone] = useState(0)
-  const [pendingWithdrawals, setPendingWithdrawals] = useState(0)
-  const [loading, setLoading] = useState(true)
   const [pub, setPub] = useState<{
     deposited: number
     tasks: Task[]
@@ -47,34 +38,6 @@ export function HomePage() {
   } | null>(null)
 
   const liveTick = useLiveTick()
-  useEffect(() => {
-    if (!user) return
-    let cancelled = false
-    ;(async () => {
-      const [w, subRes, wdRes] = await Promise.all([
-        fetchWallet(user.id),
-        supabase
-          .from('task_submissions')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', user.id)
-          .eq('status', 'approved'),
-        supabase
-          .from('withdrawals')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', user.id)
-          .eq('status', 'pending'),
-      ])
-      if (cancelled) return
-      setWallet(w)
-      setTasksDone(subRes.count ?? 0)
-      setPendingWithdrawals(wdRes.count ?? 0)
-      setLoading(false)
-    })()
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, profile?.id, liveTick])
 
   useEffect(() => {
     if (!user || !publisher) return
@@ -116,16 +79,6 @@ export function HomePage() {
     }
   }, [user?.id, publisher, liveTick])
 
-  if (loading) return <Spinner />
-
-  const workerBalance = Number(wallet?.balance ?? 0)
-  const publisherBalance = Number(wallet?.publisher_balance ?? 0)
-  const balance = publisher ? publisherBalance : workerBalance
-  const totalEarned = Number(wallet?.total_earned ?? 0)
-  const totalWithdrawn = Number(wallet?.total_withdrawn ?? 0)
-  const verified = isVerifiedProfile(profile)
-  const avatarImage =
-    profile?.avatar_url ?? (user?.user_metadata?.avatar_url as string | undefined) ?? null
   const pubViews = (pub?.boosts ?? []).reduce((n, b) => n + Number(b.completed_views ?? 0), 0)
   const pubSpent = (pub?.boosts ?? []).reduce((n, b) => n + Number(b.spent ?? 0), 0)
   const pubTaskDone = Object.values(pub?.taskDone ?? {}).reduce((n, c) => n + c, 0)
@@ -133,42 +86,8 @@ export function HomePage() {
 
   return (
     <div className="page">
-      {/* ---- Profile header ---- */}
-      <Link to="/account" className="profile-button" aria-label="Open your profile">
-        <span className="profile-button-avatar">
-          <Avatar name={profile?.name} imageUrl={avatarImage} size="lg" verified={verified} />
-        </span>
-        <span className="profile-button-info">
-          <span className="profile-header-welcome">Welcome back 👋</span>
-          <span className="profile-header-name">
-            {profile?.name ?? 'User'}
-            <VerifyBadgeButton />
-          </span>
-          <span className="profile-button-meta">
-            <span className="profile-button-mode">{publisher ? '📣 Publisher' : '🛠️ Worker'}</span>
-          </span>
-        </span>
-        <ChevronRight size={22} className="profile-button-chevron" />
-      </Link>
-
-
-      <div className="balance-card">
-        <div className="balance-head">
-          <div>
-            <div className="balance-label">{publisher ? '📣 Publisher balance' : '💰 Worker balance'}</div>
-            <div className="balance-value">{formatTaka(balance)}</div>
-          </div>
-          <span className="png-tile png-tile-md">
-            <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-wallet.png" alt="Wallet with gold coins" />
-          </span>
-        </div>
-        <div className="balance-sub">
-          {publisher
-            ? `Deposit balance for campaigns · Worker balance ${formatTaka(workerBalance)}`
-            : `Earned ${formatTaka(totalEarned)} · Withdrawn ${formatTaka(totalWithdrawn)}`}
-        </div>
-      </div>
-
+      <HomeBannerSlider />
+      <LiveMessageBar />
 
       {!publisher && appConfig.admob.enabled && appConfig.admob.rewardedEnabled ? (
         <Card className="mt">
@@ -220,7 +139,6 @@ export function HomePage() {
               <StatCard label="✅ Completions" value={String(pubTaskDone + pubViews)} sub="tasks done + boost views" />
               <StatCard label="👀 Boost views" value={String(pubViews)} />
               <StatCard label="💸 Spent on boosts" value={formatTaka(pubSpent)} />
-              <StatCard label="📣 Publisher balance" value={formatTaka(publisherBalance)} />
             </div>
           </Card>
 
@@ -271,25 +189,7 @@ export function HomePage() {
             )}
           </Card>
         </>
-      ) : (
-        <>
-      <div className="quick-actions mt">
-        <Link to="/wallet?tab=withdraw">
-          <Button tone="gold" block>
-            <ArrowUpFromLine size={18} /> Withdraw
-          </Button>
-        </Link>
-      </div>
-
-      <div className="stat-grid">
-        <StatCard label="💰 Total earned" value={formatTaka(totalEarned)} icon={<Icon3D icon={TrendingUp} tone="green" size="sm" />} />
-        <StatCard label="✅ Tasks completed" value={String(tasksDone)} icon={<Icon3D icon={CheckCircle2} tone="blue" size="sm" />} />
-        <StatCard label="⏳ Pending withdrawals" value={String(pendingWithdrawals)} icon={<Icon3D icon={Clock} tone="gold" size="sm" />} />
-      </div>
-
-
-        </>
-      )}
+      ) : null}
     </div>
   )
 }

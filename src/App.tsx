@@ -42,6 +42,7 @@ import { AdminWithdrawalGateway } from './admin/AdminWithdrawalGateway'
 import { AdminReferrals } from './admin/AdminReferrals'
 import { AdminTickets } from './admin/AdminTickets'
 import { AdminSettings } from './admin/AdminSettings'
+import { AdminBanners } from './admin/AdminBanners'
 import { AdminAuditLogs } from './admin/AdminAuditLogs'
 import { Button, Card, EmptyState, Spinner } from './components/ui'
 
@@ -262,6 +263,7 @@ export default function App() {
             <Route path="referrals" element={<AdminReferrals />} />
             <Route path="tickets" element={<AdminTickets />} />
             <Route path="settings" element={<AdminSettings />} />
+            <Route path="banners" element={<AdminBanners />} />
             <Route path="audit-logs" element={<AdminAuditLogs />} />
           </Route>
 

@@ -173,6 +173,7 @@ const ADMIN_NAV: { to: string; label: string; end?: boolean; icon: LucideIcon }[
   { to: '/admin/gateway', label: 'Reader Gateway', icon: Radio },
   { to: '/admin/payment-gateway', label: 'Payment Gateway', icon: CreditCard },
   { to: '/admin/tickets', label: 'Support Tickets', icon: LifeBuoy },
+  { to: '/admin/banners', label: 'Banners & Live Message', icon: Megaphone },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
   { to: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollText },
 ]

@@ -2555,3 +2555,41 @@ body.is-native .lp-app-strip { display: none; }
   body:not(.is-native) .job-row .task-reward { color: #16a34a; font-size: 18px; font-weight: 900; }
   body:not(.is-native) .dual-balance-value { font-size: 30px; }
 }
+
+/* --- Home banner slider + live message (William 2026-12-13) --- */
+.home-banner { position: relative; overflow: hidden; border-radius: 20px; box-shadow: 0 10px 28px rgba(19,30,61,.16); background: #eef3f8; }
+.home-banner-track { display: flex; transition: transform 520ms cubic-bezier(.22,.8,.3,1); }
+.home-banner-slide { position: relative; flex: 0 0 100%; aspect-ratio: 21 / 9; }
+.home-banner-slide.is-clickable { cursor: pointer; }
+.home-banner-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.home-banner-title {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 16px 12px;
+  color: #fff; font-weight: 800; font-size: 17px; line-height: 1.3;
+  background: linear-gradient(to top, rgba(10,16,38,.72), rgba(10,16,38,0));
+}
+.home-banner-dots { position: absolute; right: 12px; bottom: 10px; display: flex; gap: 6px; }
+.home-banner-dots button {
+  width: 8px; height: 8px; border-radius: 999px; border: 0; padding: 0;
+  background: rgba(255,255,255,.55); cursor: pointer; transition: all 220ms ease;
+}
+.home-banner-dots button.is-active { width: 22px; background: #f5c542; }
+.live-message {
+  margin-top: 12px; display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(90deg, #1d2b53, #24366b); color: #fff;
+  border-radius: 14px; padding: 10px 14px; overflow: hidden;
+  box-shadow: 0 6px 18px rgba(19,30,61,.18);
+}
+.live-message-icon {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 10px; background: #f5c542; color: #1d2b53;
+}
+.live-message-viewport { flex: 1; overflow: hidden; white-space: nowrap; }
+.live-message-text {
+  display: inline-block; padding-left: 100%; font-weight: 700; font-size: 14px;
+  animation: liveMessageScroll 16s linear infinite;
+}
+@keyframes liveMessageScroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@media (min-width: 1024px) {
+  body:not(.is-native) .home-banner-slide { aspect-ratio: 32 / 9; }
+  body:not(.is-native) .home-banner-title { font-size: 22px; padding: 34px 22px 16px; }
+}
