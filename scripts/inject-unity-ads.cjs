@@ -171,12 +171,19 @@ if (!main.includes('UnityAdsPlugin')) {
   if (!main.includes('import android.os.Bundle;')) {
     main = main.replace(/package [^;]+;/, (m) => `${m}\n\nimport android.os.Bundle;`)
   }
-  if (main.includes('class MainActivity extends BridgeActivity {')) {
+  if (main.includes('super.onCreate(savedInstanceState);')) {
+    // Template already has onCreate — register before super, do NOT
+    // add a second onCreate (duplicate method compile error).
+    main = main.replace(
+      'super.onCreate(savedInstanceState);',
+      'registerPlugin(UnityAdsPlugin.class);\n        super.onCreate(savedInstanceState);',
+    )
+  } else if (main.includes('class MainActivity extends BridgeActivity {')) {
     main = main.replace(
       'class MainActivity extends BridgeActivity {',
       `class MainActivity extends BridgeActivity {
     @Override
-    public void onCreate(Bundle savedInstanceState) {
+    protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(UnityAdsPlugin.class);
         super.onCreate(savedInstanceState);
     }
