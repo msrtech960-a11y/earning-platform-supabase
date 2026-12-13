@@ -41,6 +41,7 @@ export function AdminSettings() {
   const [autoPayment, setAutoPayment] = useState(false)
   const [verifyPrice, setVerifyPrice] = useState('100')
   const [verifyEnabled, setVerifyEnabled] = useState(true)
+  const [apkDownloadUrl, setApkDownloadUrl] = useState('')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -61,6 +62,8 @@ export function AdminSettings() {
     setAutoPayment(settingBool(settings, 'auto_payment', false))
     setVerifyPrice(String(settingNum(settings, 'verify_price', 100)))
     setVerifyEnabled(settingBool(settings, 'verify_enabled', true))
+    const apkVal = settings['apk_download_url']
+    setApkDownloadUrl(typeof apkVal === 'string' ? apkVal : '')
     setLoading(false)
   }
 
@@ -78,6 +81,7 @@ export function AdminSettings() {
       ['auto_payment', autoPayment],
       ['verify_price', Math.max(0, Number(verifyPrice))],
       ['verify_enabled', verifyEnabled],
+      ['apk_download_url', apkDownloadUrl.trim()],
     ]
     for (const [key, value] of entries) {
       if (typeof value === 'number' && !Number.isFinite(value)) {
@@ -140,6 +144,11 @@ export function AdminSettings() {
           <input type="checkbox" checked={verifyEnabled} onChange={(e) => setVerifyEnabled(e.target.checked)} />
           Verification purchase enabled
         </label>
+        <h3 className="mt">📱 Android app download link</h3>
+        <p className="small muted">Direct APK download link shown in the website download popup and banner (website only, never inside the app). Leave empty to use the GitHub releases page.</p>
+        <Field label="APK download URL">
+          <TextInput value={apkDownloadUrl} onChange={(e) => setApkDownloadUrl(e.target.value)} placeholder="https://…/tazup.apk" />
+        </Field>
         <div className="mt">
           <Button disabled={saving} onClick={() => void saveSettings()}>
             Save settings

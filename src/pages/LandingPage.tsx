@@ -24,6 +24,7 @@ import { useAuth } from '../lib/auth'
 import type { PublicWithdrawal } from '../lib/types'
 import { formatDate, formatTaka, VerifiedBadge } from '../components/ui'
 import { isNativeApp } from '../services/admob.service'
+import { AppDownloadPopup } from '../components/AppDownloadPrompt'
 
 const IMG = 'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images'
 
@@ -219,6 +220,7 @@ export function LandingPage() {
         </nav>
         <small>© {new Date().getFullYear()} TazUp. Earn real Taka, withdraw with proof.</small>
       </footer>
+      <AppDownloadPopup />
     </div>
   )
 }

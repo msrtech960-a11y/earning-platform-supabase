@@ -9,6 +9,7 @@ import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import { Button, Icon3D } from './ui'
+import { AppDownloadBanner } from './AppDownloadPrompt'
 
 const NAV: { to: string; label: string; icon: LucideIcon; feature?: 'videos' | 'tasks' }[] = [
   { to: '/home', label: 'Home', icon: Home },
@@ -91,6 +92,7 @@ export function UserLayout() {
         <div className="desktop-sidebar-foot">Earn Taka · Worker &amp; Publisher</div>
       </aside>
       <main className="page-main">
+        <AppDownloadBanner />
         <Outlet />
       </main>
       <nav className="bottom-nav" aria-label="Main navigation">
