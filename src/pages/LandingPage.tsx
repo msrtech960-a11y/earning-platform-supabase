@@ -24,7 +24,7 @@ import { useAuth } from '../lib/auth'
 import type { PublicWithdrawal } from '../lib/types'
 import { formatDate, formatTaka, VerifiedBadge } from '../components/ui'
 import { isNativeApp } from '../services/admob.service'
-import { AppDownloadPopup } from '../components/AppDownloadPrompt'
+import { AppDownloadPopup, useApkUrl } from '../components/AppDownloadPrompt'
 
 const IMG = 'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images'
 
@@ -47,6 +47,7 @@ export function LandingPage() {
   const { user, isAdmin, loading } = useAuth()
   const [proofs, setProofs] = useState<PublicWithdrawal[]>([])
   const [proofsError, setProofsError] = useState(false)
+  const apkUrl = useApkUrl()
 
   useEffect(() => {
     let cancelled = false
@@ -71,6 +72,11 @@ export function LandingPage() {
 
   return (
     <div className="lp">
+      <div className="lp-app-strip">
+        <img src={`${IMG}/tazup-icon.png`} alt="" />
+        <span><strong>TazUp Android app</strong><small>Earn faster on your phone — free download</small></span>
+        <a className="lp-app-strip-btn" href={apkUrl}><ArrowDownToLine size={16} /> Download App</a>
+      </div>
       <header className="lp-nav">
         <span className="brand-name brand-with-logo">
           <img className="brand-logo" src={`${IMG}/tazup-icon.png`} alt="TazUp logo" />
@@ -83,6 +89,7 @@ export function LandingPage() {
           <Link to="/about">About</Link>
         </nav>
         <span className="lp-nav-actions">
+          <a className="lp-btn lp-btn-glass lp-nav-download" href={apkUrl}><ArrowDownToLine size={16} /> Download App</a>
           <Link className="lp-btn lp-btn-ghost" to="/login">Log in</Link>
           <Link className="lp-btn lp-btn-gold" to="/register">Create free account</Link>
         </span>
@@ -95,6 +102,7 @@ export function LandingPage() {
           <p>Complete tasks, watch videos and boost links on TazUp — then withdraw your earnings straight to your bKash or Nagad number. Free to join, clear rewards, proof of every payout.</p>
           <div className="lp-hero-cta">
             <Link className="lp-btn lp-btn-gold lp-btn-lg" to="/register">Start earning free</Link>
+            <a className="lp-btn lp-btn-glass lp-btn-lg" href={apkUrl}><ArrowDownToLine size={18} /> Download Android App</a>
             <a className="lp-btn lp-btn-glass lp-btn-lg" href="#how">See how it works</a>
           </div>
           <div className="lp-stats">

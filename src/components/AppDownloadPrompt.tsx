@@ -5,7 +5,7 @@
 // inside the native app (isNativeApp guard). Dismissal remembered 7 days;
 // landing popup also only once per browser session.
 // Download URL: platform_settings.apk_download_url (Admin -> Settings),
-// fallback = GitHub releases latest page.
+// fallback = direct APK asset (app-debug.apk) from latest GitHub release.
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import { Download, Smartphone, X } from 'lucide-react'
@@ -13,7 +13,7 @@ import { fetchSettings } from '../lib/data'
 import { isNativeApp } from '../services/admob.service'
 
 const FALLBACK_URL =
-  'https://github.com/msrtech960-a11y/earning-platform-supabase/releases/latest'
+  'https://github.com/msrtech960-a11y/earning-platform-supabase/releases/latest/download/app-debug.apk'
 const LOGO =
   'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png'
 const DISMISS_KEY = 'tazup-apk-prompt-dismissed-at'
@@ -22,7 +22,7 @@ const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000
 
 let cachedUrl: string | null = null
 
-function useApkUrl(): string {
+export function useApkUrl(): string {
   const [url, setUrl] = useState(cachedUrl ?? FALLBACK_URL)
   useEffect(() => {
     if (cachedUrl) return
@@ -95,8 +95,6 @@ export function AppDownloadPopup() {
         <a
           className="apk-popup-btn"
           href={url}
-          target="_blank"
-          rel="noopener noreferrer"
           onClick={close}
         >
           <Download size={18} /> Download App
@@ -136,8 +134,6 @@ export function AppDownloadBanner() {
       <a
         className="apk-banner-btn"
         href={url}
-        target="_blank"
-        rel="noopener noreferrer"
         onClick={close}
       >
         <Smartphone size={15} /> Download

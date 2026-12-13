@@ -2301,3 +2301,25 @@ body.is-native .apk-banner, body.is-native .apk-popup-backdrop { display: none !
 @media (prefers-reduced-motion: reduce) {
   .apk-popup, .apk-popup-backdrop, .apk-banner { animation: none !important; }
 }
+
+/* Permanent app download strip on landing (always visible, web only) */
+.lp-app-strip {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px clamp(16px, 4vw, 48px);
+  background: linear-gradient(90deg, #131e3d, #1d2b53 55%, #2a3a6e);
+  color: #fff; border-bottom: 1px solid rgba(245,197,66,.35);
+}
+.lp-app-strip img { width: 40px; height: 40px; border-radius: 11px; flex: none; }
+.lp-app-strip span { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.lp-app-strip strong { font-size: 15px; font-weight: 900; }
+.lp-app-strip small { font-size: 12.5px; color: rgba(255,255,255,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-app-strip-btn {
+  display: inline-flex; align-items: center; gap: 7px; flex: none;
+  background: #f5c542; color: #1d2b53; font-weight: 900; font-size: 14px;
+  padding: 10px 18px; border-radius: 999px; text-decoration: none;
+  box-shadow: 0 6px 18px rgba(245,197,66,.35); transition: transform .15s ease;
+}
+.lp-app-strip-btn:hover { transform: translateY(-1px); }
+.lp-nav-download { display: inline-flex; align-items: center; gap: 7px; }
+@media (max-width: 760px) { .lp-nav-download { display: none; } }
+body.is-native .lp-app-strip { display: none; }
