@@ -16,7 +16,8 @@
 # is injected into the manifest by scripts/inject-admob-manifest.cjs.
 # ---------------------------------------------------------------------------
 name: Build Android APK
-
+permissions:
+  contents: write
 on:
   push:
     branches: [main]
