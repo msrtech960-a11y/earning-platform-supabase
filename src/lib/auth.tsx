@@ -13,7 +13,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { supabase } from './supabase'
+import { ensureFreshSession, supabase } from './supabase'
 import { emitLiveSync, subscribeLiveSync } from './liveSync'
 import type { AccountMode, Profile } from './types'
 
@@ -137,6 +137,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user?.id])
 
+  // Mobile WebViews can suspend Supabase's auto-refresh timer while the
+  // app is backgrounded. On resume/focus/reconnect, refresh the persisted
+  // session if its access token expired or is about to expire, so users
+  // do not have to log out and back in to recover.
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') void ensureFreshSession()
+    }
+    const onVisibilityChange = () => refreshIfVisible()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('focus', refreshIfVisible)
+    window.addEventListener('pageshow', refreshIfVisible)
+    window.addEventListener('online', refreshIfVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('focus', refreshIfVisible)
+      window.removeEventListener('pageshow', refreshIfVisible)
+      window.removeEventListener('online', refreshIfVisible)
+    }
+  }, [])
+
   const refreshProfile = async () => {
     const {
       data: { session },
@@ -175,6 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           window.history.replaceState(null, '', `${window.location.pathname}#/login`)
         }
       }
+      await ensureFreshSession()
       await refreshProfile()
       if (alive) setLoading(false)
     })()

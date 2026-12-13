@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, CheckCircle2, ChevronRight, Copy, QrCode, Wallet } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { depositVerifyErrorMessage, invokeDepositVerify, supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchPaymentMethods } from '../lib/data'
 import { bengaliGuide, isBinance } from '../lib/paymentGuide'
@@ -135,7 +135,7 @@ export function DepositPage() {
           await refreshDeposits()
           return
         }
-        const { data, error: fnErr } = await supabase.functions.invoke('deposit-verify', { body: pollBody })
+        const { data, error: fnErr } = await invokeDepositVerify<DepositVerifyResult>(pollBody)
         if (fnErr) return // transient: keep polling until the timeout
         const res = data as DepositVerifyResult
         if (!res?.ok) return
@@ -175,26 +175,28 @@ export function DepositPage() {
     // Create the deposit + verification request on the server. The amount
     // comes from the real payment record — the client never guesses it and
     // never writes wallets or wallet_transactions.
-    const { data, error: fnErr } = await supabase.functions.invoke('deposit-verify', {
-      body: {
-        kind: selected.kind,
-        trx_id: selected.kind === 'auto' ? trxId.trim().toUpperCase() : undefined,
-        phone: phone.trim(),
-        method_name: selected.name,
-        method_number: selected.number ?? '',
-      },
+    const { data, error: fnErr } = await invokeDepositVerify<DepositVerifyResult>({
+      kind: selected.kind,
+      trx_id: selected.kind === 'auto' ? trxId.trim().toUpperCase() : undefined,
+      phone: phone.trim(),
+      method_name: selected.name,
+      method_number: selected.number ?? '',
     })
     if (fnErr || !data) {
       setVerifying(false)
       setSubmitted(false)
-      setError('Could not reach the verification service. Please try again.')
+      setError(depositVerifyErrorMessage(fnErr))
       return
     }
     const res = data as DepositVerifyResult
     if (!res.ok) {
       setVerifying(false)
       setSubmitted(false)
-      setError(res.error ?? 'Verification failed. Please try again.')
+      setError(
+        res.error === 'unauthorized'
+          ? depositVerifyErrorMessage(res)
+          : (res.error ?? 'Verification failed. Please try again.'),
+      )
       return
     }
     if (res.status === 'verified' || res.status === 'already_used' || res.status === 'wrong') {
