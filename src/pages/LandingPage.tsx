@@ -241,7 +241,7 @@ export function LandingPage() {
       </section>
 
       {/* Level Up — live from Admin levels */}
-      <section className="lp2-section" id="levels">
+      <section className="lp2-section lp2-levels-section" id="levels">
         <div className="lp2-section-head">
           <span className="lp2-kicker">Level Up &amp; Bonus</span>
           <h2>Earn more, level up, get bonus Taka</h2>
