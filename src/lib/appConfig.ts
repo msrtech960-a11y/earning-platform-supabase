@@ -66,7 +66,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
     testMode: false,
     gameId: '5594660',
     bannerEnabled: true,
-    bannerPlacement: 'Banner',
+    bannerPlacement: 'Banner_Android',
     interstitialEnabled: true,
     interstitialPlacement: 'Interstitial_Android',
     rewardedEnabled: true,

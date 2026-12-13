@@ -22,9 +22,16 @@ const manifestPath = path.join(root, 'android', 'app', 'src', 'main', 'AndroidMa
 const JAVA = `package com.tazup.app;
 
 import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -42,8 +49,14 @@ import com.unity3d.services.banners.UnityBannerSize;
 @CapacitorPlugin(name = "UnityAds")
 public class UnityAdsPlugin extends Plugin {
 
+    private static final String TAG = "TazUpUnityAds";
     private BannerView bannerView;
     private String initializedKey = "";
+    private final Handler retryHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingRetry;
+    private int bannerGeneration = 0;
+    private List<String> bannerCandidates = new ArrayList<>();
+    private String bannerPosition = "bottom";
 
     @PluginMethod
     public void initialize(PluginCall call) {
@@ -68,6 +81,7 @@ public class UnityAdsPlugin extends Plugin {
                 }
                 @Override
                 public void onInitializationFailed(UnityAds.UnityAdsInitializationError error, String message) {
+                    Log.e(TAG, "Unity Ads init failed: " + error + " " + message);
                     call.reject("Unity Ads init failed: " + message);
                 }
             });
@@ -75,28 +89,87 @@ public class UnityAdsPlugin extends Plugin {
 
     @PluginMethod
     public void showBanner(PluginCall call) {
-        String placement = call.getString("placement", "Banner");
-        String position = call.getString("position", "bottom");
+        String placement = call.getString("placement", "Banner_Android");
+        bannerPosition = call.getString("position", "bottom");
+        // Unity's default Android banner placement is Banner_Android
+        // (bidding projects: Banner_Android_Bidding). A wrong name
+        // fails silently with no fill, so try the configured name
+        // first, then the known defaults.
+        bannerCandidates = new ArrayList<>();
+        for (String candidate : new String[]{placement, "Banner_Android", "Banner_Android_Bidding", "Banner"}) {
+            if (candidate != null && !candidate.isEmpty() && !bannerCandidates.contains(candidate)) {
+                bannerCandidates.add(candidate);
+            }
+        }
         Activity activity = getActivity();
         activity.runOnUiThread(() -> {
+            bannerGeneration++;
+            cancelRetry();
             destroyBanner();
-            bannerView = new BannerView(activity, placement, new UnityBannerSize(320, 50));
-            bannerView.setListener(new BannerView.IListener() {
-                @Override public void onBannerLoaded(BannerView view) {}
-                @Override public void onBannerShown(BannerView view) {}
-                @Override public void onBannerClick(BannerView view) {}
-                @Override public void onBannerFailedToLoad(BannerView view, BannerErrorInfo errorInfo) {}
-                @Override public void onBannerLeftApplication(BannerView view) {}
-            });
-            float density = activity.getResources().getDisplayMetrics().density;
-            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                Math.round(320 * density), Math.round(50 * density));
-            params.gravity = ("top".equals(position) ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
-            ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
-            decor.addView(bannerView, params);
-            bannerView.load();
+            if (!UnityAds.isInitialized()) {
+                Log.w(TAG, "showBanner before Unity Ads initialized; JS should initialize first");
+            }
+            loadBannerCandidate(activity, 0, bannerGeneration);
             call.resolve();
         });
+    }
+
+    private void loadBannerCandidate(Activity activity, int index, int generation) {
+        if (generation != bannerGeneration || index >= bannerCandidates.size()) return;
+        String placement = bannerCandidates.get(index);
+        Log.d(TAG, "Loading Unity banner placement=" + placement + " position=" + bannerPosition);
+        destroyBanner();
+        bannerView = new BannerView(activity, placement, new UnityBannerSize(320, 50));
+        bannerView.setVisibility(View.INVISIBLE);
+        bannerView.setListener(new BannerView.IListener() {
+            @Override public void onBannerLoaded(BannerView view) {
+                Log.d(TAG, "Unity banner loaded placement=" + view.getPlacementId());
+                activity.runOnUiThread(() -> {
+                    if (generation != bannerGeneration) return;
+                    view.setVisibility(View.VISIBLE);
+                    view.bringToFront();
+                });
+            }
+            @Override public void onBannerShown(BannerView view) {
+                Log.d(TAG, "Unity banner shown placement=" + view.getPlacementId());
+            }
+            @Override public void onBannerClick(BannerView view) {}
+            @Override public void onBannerFailedToLoad(BannerView view, BannerErrorInfo errorInfo) {
+                String msg = errorInfo != null ? errorInfo.errorMessage : "unknown";
+                Log.w(TAG, "Unity banner failed placement=" + placement + " error=" + msg);
+                activity.runOnUiThread(() -> {
+                    if (generation != bannerGeneration) return;
+                    if (index + 1 < bannerCandidates.size()) {
+                        loadBannerCandidate(activity, index + 1, generation);
+                    } else {
+                        // No fill right now: retry the whole chain in 30s
+                        // while this banner spot stays active.
+                        cancelRetry();
+                        pendingRetry = () -> loadBannerCandidate(activity, 0, generation);
+                        retryHandler.postDelayed(pendingRetry, 30000);
+                    }
+                });
+            }
+            @Override public void onBannerLeftApplication(BannerView view) {}
+        });
+        float density = activity.getResources().getDisplayMetrics().density;
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+            Math.round(320 * density), Math.round(50 * density));
+        params.gravity = ("top".equals(bannerPosition) ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
+        // Attach as the last child of the content frame (above the
+        // Capacitor WebView), not the decor view.
+        ViewGroup parent = activity.findViewById(android.R.id.content);
+        if (parent == null) parent = (ViewGroup) activity.getWindow().getDecorView();
+        parent.addView(bannerView, params);
+        bannerView.bringToFront();
+        bannerView.load();
+    }
+
+    private void cancelRetry() {
+        if (pendingRetry != null) {
+            retryHandler.removeCallbacks(pendingRetry);
+            pendingRetry = null;
+        }
     }
 
     private void destroyBanner() {
@@ -112,6 +185,8 @@ public class UnityAdsPlugin extends Plugin {
     public void hideBanner(PluginCall call) {
         Activity activity = getActivity();
         activity.runOnUiThread(() -> {
+            bannerGeneration++;
+            cancelRetry();
             destroyBanner();
             call.resolve();
         });
@@ -125,6 +200,7 @@ public class UnityAdsPlugin extends Plugin {
                 UnityAds.show(activity, loadedPlacement, new IUnityAdsShowListener() {
                     private boolean earned = false;
                     @Override public void onUnityAdsShowFailure(String p, UnityAds.UnityAdsShowError error, String message) {
+                        Log.w(TAG, "Unity show failed placement=" + p + " error=" + error + " " + message);
                         JSObject ret = new JSObject();
                         ret.put("rewarded", false);
                         if (rewarded) call.resolve(ret); else call.reject("Unity show failed: " + message);
@@ -142,6 +218,7 @@ public class UnityAdsPlugin extends Plugin {
             }
             @Override
             public void onUnityAdsFailedToLoad(String p, UnityAds.UnityAdsLoadError error, String message) {
+                Log.w(TAG, "Unity load failed placement=" + p + " error=" + error + " " + message);
                 JSObject ret = new JSObject();
                 ret.put("rewarded", false);
                 if (rewarded) call.resolve(ret); else call.reject("Unity load failed: " + message);
