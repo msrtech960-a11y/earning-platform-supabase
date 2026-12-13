@@ -13,7 +13,7 @@ import type { VideoCampaign, VideoCampaignSubmission } from '../lib/types'
 import { Button, Card, EmptyState, Icon3D, Notice, Spinner, formatDate, formatTaka, statusBadge } from '../components/ui'
 import { PublisherProfileCard } from '../components/PublisherProfile'
 
-interface PublisherInfo { display_name: string | null; avatar_url: string | null; is_verified: boolean | null; created_at: string | null }
+interface PublisherInfo { display_name: string | null; name?: string | null; avatar_url: string | null; is_verified: boolean | null; created_at: string | null }
 
 export function VideoCampaignDetailPage() {
   const { id } = useParams<{ id: string }>()

@@ -3288,8 +3288,9 @@ a{transition:color .16s}
 .vc-steps{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:10px;line-height:1.5}
 .vc-guideline{display:flex;gap:10px;align-items:flex-start;margin-top:16px;background:#f1f6ff;border:1px solid #d6e4ff;border-radius:16px;padding:13px 14px;line-height:1.45}
 .vc-guideline-vpn{background:#e9f9f0;border-color:#b7e4c7}
-.vc-publisher-card{display:flex;gap:14px;align-items:center}
-.vc-publisher-name{font-weight:800;font-size:16px;display:flex;gap:6px;align-items:center}
+.vc-publisher-card{display:flex;gap:11px;align-items:center;padding:12px 14px;border-radius:18px}
+.vc-publisher-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.vc-publisher-name{font-weight:800;font-size:15px;line-height:1.25;display:flex;gap:5px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vc-verified-ico{color:#1d9bf0}
 .vc-detail-note{margin-top:14px}
 .vc-vpn-box{background:#f7f9fd;border:1px solid #e7ecf6;border-radius:18px;padding:14px;margin-bottom:16px}
@@ -3350,8 +3351,8 @@ a{transition:color .16s}
 .vc-description-text{white-space:pre-wrap;line-height:1.55;margin:6px 0 2px}
 .vc-campaign-desc{white-space:pre-wrap;margin:6px 0 0}
 
-.vc-publisher-stats{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px;font-weight:600}
-.vc-publisher-stats>span{display:inline-flex;align-items:center;gap:7px}
+.vc-publisher-stats{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:5px;font-size:12.5px;font-weight:700;color:#34405e}
+.vc-publisher-stats>span{display:inline-flex;align-items:center;gap:5px;background:#f4f7fd;border:1px solid #e4ebf8;border-radius:999px;padding:2px 9px 2px 3px}
 .vc-publisher-stats small{color:#667085;font-weight:500}
 
 /* Premium toast notice */

@@ -8,6 +8,7 @@ import { Avatar, Card, Icon3D, formatDate } from './ui'
 
 interface PublisherStats {
   display_name: string | null
+  name?: string | null
   avatar_url: string | null
   is_verified: boolean | null
   created_at: string | null
@@ -34,11 +35,11 @@ export function PublisherProfileCard({ publisherId, fallback }: {
     return () => { cancelled = true }
   }, [publisherId, liveTick])
 
-  const name = pub?.display_name || 'TazUp publisher'
+  const name = pub?.display_name?.trim() || pub?.name?.trim() || 'Publisher'
   return (
     <Card className="mt vc-publisher-card">
-      <Avatar name={name} imageUrl={pub?.avatar_url} size="lg" verified={!!pub?.is_verified} />
-      <div className="vc-job-main">
+      <Avatar name={name} imageUrl={pub?.avatar_url} size="md" verified={!!pub?.is_verified} />
+      <div className="vc-publisher-main">
         <div className="vc-publisher-name">
           {name}
           {pub?.is_verified ? <BadgeCheck size={17} className="vc-verified-ico" /> : null}
@@ -48,9 +49,8 @@ export function PublisherProfileCard({ publisherId, fallback }: {
         </div>
         {pub?.total_published !== undefined ? (
           <div className="vc-publisher-stats">
-            <span><Icon3D icon={Megaphone} tone="violet" size="sm" /> {pub.total_published} published
-              <small> ({pub.campaigns_published ?? 0} video · {pub.tasks_published ?? 0} tasks)</small></span>
-            <span><Icon3D icon={Link2} tone="blue" size="sm" /> {pub.links_given ?? 0} links given</span>
+            <span><Icon3D icon={Megaphone} tone="violet" size="sm" /> {pub.total_published} published <small>{pub.campaigns_published ?? 0} video · {pub.tasks_published ?? 0} tasks</small></span>
+            <span><Icon3D icon={Link2} tone="blue" size="sm" /> {pub.links_given ?? 0} links</span>
           </div>
         ) : null}
       </div>
