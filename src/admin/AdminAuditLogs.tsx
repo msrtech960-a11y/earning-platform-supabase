@@ -88,11 +88,11 @@ export function AdminAuditLogs() {
                   <tr key={l.id}>
                     <td className="mono small">{emails[l.actor_id] ?? `${l.actor_id.slice(0, 8)}…`}</td>
                     <td>{l.actor_role}</td>
-                    <td className="mono small">{l.action}</td>
+                    <td><span className="audit-action">{l.action}</span></td>
                     <td className="small">{l.entity_type}</td>
-                    <td className="mono small">{l.entity_id ?? '—'}</td>
+                    <td className="mono small audit-id" title={l.entity_id ?? undefined}>{l.entity_id ? `${l.entity_id.slice(0, 8)}…` : '—'}</td>
                     <td className="small">{l.details}</td>
-                    <td className="small">{formatDate(l.created_at)}</td>
+                    <td className="small audit-date">{formatDate(l.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

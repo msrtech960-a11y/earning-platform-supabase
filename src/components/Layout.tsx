@@ -185,12 +185,14 @@ export function AdminLayout() {
       <aside className="admin-sidebar">
         <div className="brand-name brand-with-logo"><img className="brand-logo" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png" alt="TazUp logo" />TazUp</div>
         <div className="admin-sub">Admin Panel · {profile?.email ?? ''}</div>
+        <nav className="admin-nav-scroll">
         {ADMIN_NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'active' : '')}>
             <n.icon size={17} />
             {n.label}
           </NavLink>
         ))}
+        </nav>
         <div className="admin-logout">
           <Button
             tone="ghost"
