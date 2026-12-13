@@ -209,6 +209,7 @@ export interface PaymentMethod {
   link: string | null
   image_url: string | null
   kind: 'auto' | 'qr'
+  description?: string | null
   created_at: string
   updated_at: string
 }

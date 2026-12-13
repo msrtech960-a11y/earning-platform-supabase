@@ -13,6 +13,7 @@ import { ArrowLeft, CheckCircle2, ChevronRight, Copy, QrCode, Wallet } from 'luc
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchPaymentMethods } from '../lib/data'
+import { bengaliGuide, isBinance } from '../lib/paymentGuide'
 import type { Deposit, DepositVerifyResult, PaymentMethod } from '../lib/types'
 import {
   Button,
@@ -236,21 +237,12 @@ export function DepositPage() {
             <h3>{selected.name}</h3>
           </div>
           <ol className="guide-steps">
-            {selected.kind === 'auto' ? (
-              <>
-                <li><span>1</span><p>Open your <b>{selected.name}</b> app and choose <b>Send Money</b>.</p></li>
-                <li><span>2</span><p>Send money to the number above{selected.number ? <> (<b className="mono">{selected.number}</b>)</> : null}. Any amount you want to deposit.</p></li>
-                <li><span>3</span><p>After payment, copy the <b>TrxID</b> from your payment confirmation message.</p></li>
-                <li><span>4</span><p>Paste the <b>TrxID</b> and your own number below, then tap <b>Verify</b>. The money is added automatically.</p></li>
-              </>
-            ) : (
-              <>
-                <li><span>1</span><p>Open any payment app ({selected.name} / bKash / Nagad / bank app) and choose <b>Scan QR</b>.</p></li>
-                <li><span>2</span><p>Scan the QR code above and complete the payment.</p></li>
-                <li><span>3</span><p>Come back here and paste the <b>number you paid from</b> below.</p></li>
-                <li><span>4</span><p>Tap <b>Verify</b> — the money is added automatically.</p></li>
-              </>
-            )}
+            {(selected.description?.trim() || bengaliGuide(selected.kind === 'qr' ? 'QR' : selected.name, selected.number))
+              .split('\n')
+              .filter((line) => line.trim())
+              .map((line, i) => (
+                <li key={i}><span>{i + 1}</span><p>{line.trim()}</p></li>
+              ))}
           </ol>
           {selected.kind === 'qr' && selected.image_url ? (
             <p>
@@ -274,7 +266,7 @@ export function DepositPage() {
           {selected.number ? (
             <div className="pay-number">
               <div>
-                <div className="pay-number-label">Send money to this number</div>
+                <div className="pay-number-label">{isBinance(selected.name) ? 'Binance UID' : 'Send money to this number'}</div>
                 <div className="pay-number-value mono">{selected.number}</div>
               </div>
               <Button tone="gold" className="btn-sm" onClick={() => void copyText(selected.number ?? '', 'number')}>

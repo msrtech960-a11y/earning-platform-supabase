@@ -8,7 +8,7 @@
 // on it and the link is copied.
 // ---------------------------------------------------------------------------
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowDownToLine,
@@ -84,18 +84,6 @@ const MODE_META: Record<
   },
 }
 
-// Deterministic CSS-confetti pieces for the mode-switch celebration.
-const CONFETTI = Array.from({ length: 16 }, (_, i) => {
-  const angle = (i / 16) * Math.PI * 2
-  const dist = 74 + (i % 4) * 22
-  return {
-    x: Math.round(Math.cos(angle) * dist),
-    y: Math.round(Math.sin(angle) * dist - 26),
-    r: (i * 67) % 360,
-    d: (i % 5) * 36,
-  }
-})
-
 export function AccountPage() {
   const { user, profile, isAdmin, signOut, mode, setMode } = useAuth()
   const appConfig = useAppConfig()
@@ -131,10 +119,8 @@ export function AccountPage() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [avatarMsg, setAvatarMsg] = useState('')
   const [savingAvatar, setSavingAvatar] = useState(false)
-  const [modeMsg, setModeMsg] = useState('')
   const [modePopupOpen, setModePopupOpen] = useState(false)
   const [selectedMode, setSelectedMode] = useState<AccountMode>('worker')
-  const [modeSuccess, setModeSuccess] = useState<AccountMode | null>(null)
   const [modeBusy, setModeBusy] = useState(false)
   const successTimer = useRef<number | null>(null)
 
@@ -142,7 +128,6 @@ export function AccountPage() {
   // the mode changes after the user selects + confirms inside it.
   const openModePopup = () => {
     setSelectedMode(mode)
-    setModeSuccess(null)
     setModePopupOpen(true)
   }
 
@@ -150,7 +135,6 @@ export function AccountPage() {
     if (successTimer.current) window.clearTimeout(successTimer.current)
     successTimer.current = null
     setModePopupOpen(false)
-    setModeSuccess(null)
   }
 
   const confirmMode = async () => {
@@ -162,13 +146,7 @@ export function AccountPage() {
     setModeBusy(true)
     await setMode(selectedMode)
     setModeBusy(false)
-    setModeMsg(
-      selectedMode === 'publisher'
-        ? '📢 Publisher mode on — deposit money and boost your links & videos.'
-        : '👷 Worker mode on — complete tasks & watch videos to earn.',
-    )
-    setModeSuccess(selectedMode)
-    successTimer.current = window.setTimeout(closeModePopup, 1600)
+    closeModePopup()
   }
 
   useEffect(() => {
@@ -316,7 +294,6 @@ export function AccountPage() {
     }
     setSavedAvatar(selectedImage)
     setPickerOpen(false)
-    setAvatarMsg('Avatar saved ✅')
   }
 
   const link = profile?.referral_code ? referralLink(profile.referral_code) : ''
@@ -422,7 +399,6 @@ export function AccountPage() {
             Change <span aria-hidden="true">›</span>
           </span>
         </button>
-        {modeMsg ? <Notice tone="ok">{modeMsg}</Notice> : null}
       </Card>
 
         </>
@@ -704,36 +680,9 @@ export function AccountPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Switch account mode"
-          onClick={modeSuccess ? closeModePopup : undefined}
         >
           <div className="mode-popup" onClick={(e) => e.stopPropagation()}>
-            {modeSuccess ? (
-              <div className="mode-success" onClick={closeModePopup}>
-                <div className="mode-success-stage" aria-hidden="true">
-                  <span className="mode-success-ring" />
-                  <span className="mode-success-icon">{MODE_META[modeSuccess].emoji}</span>
-                  {CONFETTI.map((c, i) => (
-                    <span
-                      key={i}
-                      className="mode-confetti"
-                      style={
-                        {
-                          '--cx': `${c.x}px`,
-                          '--cy': `${c.y}px`,
-                          '--cr': `${c.r}deg`,
-                          animationDelay: `${c.d}ms`,
-                        } as CSSProperties
-                      }
-                    />
-                  ))}
-                </div>
-                <h3 className="mode-success-title">
-                  You are now a {MODE_META[modeSuccess].title} {MODE_META[modeSuccess].emoji}
-                </h3>
-                <p className="small muted">{MODE_META[modeSuccess].sub} — enjoy!</p>
-              </div>
-            ) : (
-              <>
+            <>
                 <div className="mode-popup-head">
                   <h3>🔀 Switch account mode</h3>
                   <button
@@ -796,8 +745,7 @@ export function AccountPage() {
                         : `Confirm — become ${MODE_META[selectedMode].title} ${MODE_META[selectedMode].emoji}`}
                   </Button>
                 </div>
-              </>
-            )}
+            </>
           </div>
         </div>
       ) : null}

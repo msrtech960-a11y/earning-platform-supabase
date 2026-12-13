@@ -26,6 +26,8 @@ import {
   formatDate,
 } from '../components/ui'
 import type { PaymentMethod } from '../lib/types'
+import { METHOD_TYPES, bengaliGuide, isBinance } from '../lib/paymentGuide'
+import type { MethodType } from '../lib/paymentGuide'
 
 async function audit(
   userId: string | undefined,
@@ -56,6 +58,8 @@ export function AdminPaymentGateway() {
   const [mNumber, setMNumber] = useState('')
   const [mLink, setMLink] = useState('')
   const [mImageUrl, setMImageUrl] = useState('')
+  const [mDescription, setMDescription] = useState('')
+  const [mType, setMType] = useState<MethodType>('bKash')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -115,6 +119,18 @@ export function AdminPaymentGateway() {
     }
   }
 
+  /** Clicking a method type auto-generates the Bengali guideline. */
+  function pickType(t: MethodType) {
+    const meta = METHOD_TYPES.find((x) => x.type === t)
+    setMType(t)
+    setMName(t === 'QR' ? 'Bangla QR' : t)
+    if (meta) {
+      setMKind(meta.kind)
+      setMCurrency(meta.currency)
+    }
+    setMDescription(bengaliGuide(t, mNumber))
+  }
+
   function startEdit(m: PaymentMethod) {
     setEditingId(m.id)
     setMName(m.name)
@@ -123,6 +139,7 @@ export function AdminPaymentGateway() {
     setMNumber(m.number ?? '')
     setMLink(m.link ?? '')
     setMImageUrl(m.image_url ?? '')
+    setMDescription(m.description ?? bengaliGuide(m.kind === 'qr' ? 'QR' : m.name, m.number))
     setNotice('')
   }
 
@@ -134,6 +151,7 @@ export function AdminPaymentGateway() {
     setMNumber('')
     setMLink('')
     setMImageUrl('')
+    setMDescription('')
   }
 
   async function saveMethod() {
@@ -144,7 +162,7 @@ export function AdminPaymentGateway() {
       return
     }
     if (mKind === 'auto' && !mNumber.trim()) {
-      setError('Auto methods need a payment number.')
+      setError(isBinance(mName) ? 'Binance methods need a UID.' : 'Auto methods need a payment number.')
       return
     }
     if (mKind === 'qr' && !mImageUrl.trim() && !mLink.trim() && !mNumber.trim()) {
@@ -158,9 +176,15 @@ export function AdminPaymentGateway() {
       number: mNumber.trim() || null,
       link: mLink.trim() || null,
       image_url: mImageUrl.trim() || null,
+      description: mDescription.trim() || bengaliGuide(mKind === 'qr' ? 'QR' : mName.trim(), mNumber),
     }
     if (editingId) {
-      const { error: err } = await supabase.from('payment_methods').update(payload).eq('id', editingId)
+      let { error: err } = await supabase.from('payment_methods').update(payload).eq('id', editingId)
+      if (err && /description/.test(err.message)) {
+        const { description: _d, ...rest } = payload
+        ;({ error: err } = await supabase.from('payment_methods').update(rest).eq('id', editingId))
+        if (!err) setNotice('Saved — run migration 0017 to store the description.')
+      }
       if (err) {
         setError(err.message)
         return
@@ -168,7 +192,12 @@ export function AdminPaymentGateway() {
       setNotice(`Payment method "${payload.name}" updated.`)
       await audit(user?.id, profile?.role ?? 'admin', 'payment_method_update', 'payment_method', editingId, payload.name)
     } else {
-      const { data, error: err } = await supabase.from('payment_methods').insert(payload).select().single()
+      let { data, error: err } = await supabase.from('payment_methods').insert(payload).select().single()
+      if (err && /description/.test(err.message)) {
+        const { description: _d, ...rest } = payload
+        ;({ data, error: err } = await supabase.from('payment_methods').insert(rest).select().single())
+        if (!err) setNotice('Created — run migration 0017 to store the description.')
+      }
       if (err) {
         setError(err.message)
         return
@@ -267,6 +296,20 @@ export function AdminPaymentGateway() {
 
       <Card>
         <h2>{editingId ? 'Edit payment method' : 'Add payment method'}</h2>
+        <Field label="Method type" hint="Click a type — the Bengali guideline below is generated automatically.">
+          <div className="row-actions" style={{ flexWrap: 'wrap' }}>
+            {METHOD_TYPES.map((t) => (
+              <Button
+                key={t.type}
+                tone={mType === t.type ? 'navy' : 'ghost'}
+                className="btn-sm"
+                onClick={() => pickType(t.type)}
+              >
+                {t.type}
+              </Button>
+            ))}
+          </div>
+        </Field>
         <Field label="Name">
           <TextInput value={mName} onChange={(e) => setMName(e.target.value)} placeholder="e.g. bKash" />
         </Field>
@@ -279,7 +322,7 @@ export function AdminPaymentGateway() {
             <option value="qr">qr</option>
           </SelectInput>
         </Field>
-        <Field label="Number" hint="Required for auto methods.">
+        <Field label={isBinance(mName) ? 'Binance UID' : 'Number'} hint={isBinance(mName) ? 'Users send USDT to this UID.' : 'Required for auto methods.'}>
           <TextInput value={mNumber} onChange={(e) => setMNumber(e.target.value)} />
         </Field>
         <Field label="Link">
@@ -296,6 +339,15 @@ export function AdminPaymentGateway() {
         ) : null}
         <Field label="Image URL" hint="QR picture — required for QR unless a link or number is given.">
           <TextInput value={mImageUrl} onChange={(e) => setMImageUrl(e.target.value)} placeholder="https://…" />
+        </Field>
+        <Field label="Description / guideline (Bengali)" hint="Shown on the user payment page. One step per line — edit freely.">
+          <textarea
+            className="input"
+            rows={5}
+            value={mDescription}
+            onChange={(e) => setMDescription(e.target.value)}
+            placeholder="Method type select করলেই বাংলা guideline তৈরি হবে…"
+          />
         </Field>
         <div className="row-actions mt">
           <Button onClick={() => void saveMethod()}>{editingId ? 'Save changes' : 'Add method'}</Button>
