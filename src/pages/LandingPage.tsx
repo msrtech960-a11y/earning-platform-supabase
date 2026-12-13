@@ -31,7 +31,7 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { formatTaka } from '../components/ui'
+import { formatTaka, Icon3D, type IconTone } from '../components/ui'
 import { isNativeApp } from '../services/admob.service'
 import { AppDownloadPopup, useApkUrl } from '../components/AppDownloadPrompt'
 import { fetchLevels, type LevelRow } from '../lib/levels'
@@ -39,9 +39,10 @@ import { LevelIcon } from '../components/LevelIcon'
 
 const IMG = 'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images'
 
-const SERVICES = [
+const SERVICES: { icon: typeof ListChecks; tone: IconTone; img: string; title: string; body: string; points: string[]; cta: string }[] = [
   {
     icon: ListChecks,
+    tone: 'violet',
     img: `${IMG}/3d-play.png`,
     title: 'Work & Earn',
     body: 'Pick small online jobs and video tasks, send your proof, and get paid in real Taka for every approved submission.',
@@ -50,6 +51,7 @@ const SERVICES = [
   },
   {
     icon: Megaphone,
+    tone: 'rose',
     img: `${IMG}/3d-trophy.png`,
     title: 'Post a Job',
     body: 'Grow your channel, page or link with real people. Set your reward and quantity — you only approve genuine proof.',
@@ -58,6 +60,7 @@ const SERVICES = [
   },
   {
     icon: Wallet,
+    tone: 'teal',
     img: `${IMG}/3d-wallet.png`,
     title: 'Deposit & Withdraw',
     body: 'Add money with bKash or Nagad and verify in seconds. Withdraw your earnings back to your own number anytime.',
@@ -104,10 +107,10 @@ export function LandingPage() {
   if (isNativeApp()) return <Navigate to="/login" replace />
 
   const statCards = [
-    { icon: Users, value: stats.users ? stats.users.toLocaleString() : '—', label: 'Registered members' },
-    { icon: ListChecks, value: stats.tasks ? stats.tasks.toLocaleString() : '—', label: 'Tasks posted' },
-    { icon: Clapperboard, value: stats.videos ? stats.videos.toLocaleString() : '—', label: 'Video campaigns' },
-    { icon: Banknote, value: stats.paid ? formatTaka(stats.paid) : '—', label: 'Paid to members' },
+    { icon: Users, tone: 'violet' as IconTone, value: stats.users ? stats.users.toLocaleString() : '—', label: 'Registered members' },
+    { icon: ListChecks, tone: 'teal' as IconTone, value: stats.tasks ? stats.tasks.toLocaleString() : '—', label: 'Tasks posted' },
+    { icon: Clapperboard, tone: 'rose' as IconTone, value: stats.videos ? stats.videos.toLocaleString() : '—', label: 'Video campaigns' },
+    { icon: Banknote, tone: 'amber' as IconTone, value: stats.paid ? formatTaka(stats.paid) : '—', label: 'Paid to members' },
   ]
 
   return (
@@ -138,7 +141,7 @@ export function LandingPage() {
       {/* Hero */}
       <section className="lp2-hero">
         <div className="lp2-hero-copy">
-          <span className="lp2-eyebrow"><ShieldCheck size={15} /> Real Taka · bKash &amp; Nagad payouts</span>
+          <span className="lp2-eyebrow"><Icon3D icon={ShieldCheck} tone="green" size="sm" /> Real Taka · bKash &amp; Nagad payouts</span>
           <h1>Small tasks.<br />Real Taka.<span className="lp2-accent"> Paid to you.</span></h1>
           <p>TazUp connects people who need online work done with people ready to do it. Complete tasks and video jobs, or post your own and grow — every approved job pays real money.</p>
           <div className="lp2-hero-cta">
@@ -146,9 +149,9 @@ export function LandingPage() {
             <a className="lp2-btn lp2-btn-outline lp2-btn-lg" href="#services">How it works</a>
           </div>
           <ul className="lp2-hero-points">
-            <li><Check size={16} /> Free to join — no deposit needed</li>
-            <li><Check size={16} /> Withdraw to bKash or Nagad</li>
-            <li><Check size={16} /> Public proof of every payout</li>
+            <li><Icon3D icon={Check} tone="green" size="sm" /> Free to join — no deposit needed</li>
+            <li><Icon3D icon={Check} tone="teal" size="sm" /> Withdraw to bKash or Nagad</li>
+            <li><Icon3D icon={Check} tone="amber" size="sm" /> Public proof of every payout</li>
           </ul>
         </div>
         <div className="lp2-hero-art" aria-hidden="true">
@@ -159,8 +162,8 @@ export function LandingPage() {
           <img className="lp2-art-float lp2-art-a" src={`${IMG}/3d-gift-coins.png`} alt="" />
           <img className="lp2-art-float lp2-art-b" src={`${IMG}/3d-play.png`} alt="" />
           <img className="lp2-art-float lp2-art-c" src={`${IMG}/3d-verified.png`} alt="" />
-          <span className="lp2-art-chip lp2-chip-a"><BadgeCheck size={16} /> Task approved</span>
-          <span className="lp2-art-chip lp2-chip-b"><Banknote size={16} /> Withdrawn to bKash</span>
+          <span className="lp2-art-chip lp2-chip-a"><Icon3D icon={BadgeCheck} tone="green" size="sm" /> Task approved</span>
+          <span className="lp2-art-chip lp2-chip-b"><Icon3D icon={Banknote} tone="amber" size="sm" /> Withdrawn to bKash</span>
         </div>
       </section>
 
@@ -168,7 +171,7 @@ export function LandingPage() {
       <section className="lp2-stats">
         {statCards.map((s) => (
           <article key={s.label} className="lp2-stat">
-            <span className="lp2-stat-ico"><s.icon size={22} /></span>
+            <span className="lp2-stat-ico"><Icon3D icon={s.icon} tone={s.tone} size="lg" /></span>
             <strong>{s.value}</strong>
             <small>{s.label}</small>
           </article>
@@ -186,10 +189,10 @@ export function LandingPage() {
           {SERVICES.map((s) => (
             <article key={s.title} className="lp2-service">
               <img src={s.img} alt="" loading="lazy" />
-              <h3><s.icon size={19} /> {s.title}</h3>
+              <h3><Icon3D icon={s.icon} tone={s.tone} size="md" /> {s.title}</h3>
               <p>{s.body}</p>
               <ul>
-                {s.points.map((pt) => <li key={pt}><Check size={15} /> {pt}</li>)}
+                {s.points.map((pt) => <li key={pt}><Icon3D icon={Check} tone={s.tone} size="sm" /> {pt}</li>)}
               </ul>
               <Link className="lp2-btn lp2-btn-green" to="/register">{s.cta} <ArrowRight size={16} /></Link>
             </article>
@@ -216,15 +219,15 @@ export function LandingPage() {
                   : <>Your starting level</>}
               </p>
               {lv.reward > 0 ? (
-                <span className="lp2-level-bonus"><Gift size={15} /> +{formatTaka(lv.reward)} bonus</span>
+                <span className="lp2-level-bonus"><Icon3D icon={Gift} tone="gold" size="sm" /> +{formatTaka(lv.reward)} bonus</span>
               ) : (
-                <span className="lp2-level-bonus lp2-level-bonus-soft"><BadgeCheck size={15} /> Level badge</span>
+                <span className="lp2-level-bonus lp2-level-bonus-soft"><Icon3D icon={BadgeCheck} tone="blue" size="sm" /> Level badge</span>
               )}
             </article>
           ))}
         </div>
         <p className="lp2-levels-note">
-          <Check size={16} /> Bonus is paid once per level, straight into your Earning balance — the more you earn, the higher you climb.
+          <Icon3D icon={Check} tone="green" size="sm" /> Bonus is paid once per level, straight into your Earning balance — the more you earn, the higher you climb.
         </p>
         <div className="lp2-levels-cta">
           <Link className="lp2-btn lp2-btn-green lp2-btn-lg" to="/register">Start earning <ArrowRight size={18} /></Link>
@@ -255,10 +258,10 @@ export function LandingPage() {
 
       <div className="lp2-social">
         <span>Follow TazUp</span>
-        <a href="#top" aria-label="Facebook"><ThumbsUp size={18} /></a>
-        <a href="#top" aria-label="YouTube"><Play size={18} /></a>
-        <a href="#top" aria-label="Telegram"><Send size={18} /></a>
-        <a href="#top" aria-label="Messenger"><MessageCircle size={18} /></a>
+        <a href="#top" aria-label="Facebook"><Icon3D icon={ThumbsUp} tone="blue" size="md" /></a>
+        <a href="#top" aria-label="YouTube"><Icon3D icon={Play} tone="red" size="md" /></a>
+        <a href="#top" aria-label="Telegram"><Icon3D icon={Send} tone="teal" size="md" /></a>
+        <a href="#top" aria-label="Messenger"><Icon3D icon={MessageCircle} tone="violet" size="md" /></a>
       </div>
 
       <footer className="lp2-footer">

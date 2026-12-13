@@ -3252,3 +3252,13 @@ a{transition:color .16s}
 .platform-icon-fallback { display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #8b5cf6, #1d2b53); color: #fff; border-radius: 9px; }
 .mode-popup-feature { display: block; }
 .avatar-tap-cam { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Landing gradient icon tiles (same Icon3D as app) */
+.lp2 .lp2-stat-ico { width:auto; height:auto; background:none; border-radius:0; }
+.lp2 .lp2-social a { width:auto; height:auto; background:none; border-radius:14px; }
+.lp2 .lp2-social a:hover { background:none; }
+.lp2 .lp2-eyebrow .ico-3d-sm, .lp2 .lp2-hero-points .ico-3d-sm, .lp2 .lp2-art-chip .ico-3d-sm, .lp2 .lp2-level-bonus .ico-3d-sm, .lp2 .lp2-levels-note .ico-3d-sm { width:26px; height:26px; border-radius:8px; }
+.lp2 .lp2-eyebrow .ico-3d-sm svg, .lp2 .lp2-hero-points .ico-3d-sm svg, .lp2 .lp2-art-chip .ico-3d-sm svg, .lp2 .lp2-level-bonus .ico-3d-sm svg, .lp2 .lp2-levels-note .ico-3d-sm svg { width:15px; height:15px; }
+.lp2 .lp2-service li { display:flex; align-items:center; gap:9px; }
+.lp2 .lp2-service li .ico-3d-sm { width:24px; height:24px; border-radius:7px; flex:none; }
+.lp2 .lp2-service li .ico-3d-sm svg { width:14px; height:14px; }
