@@ -21,14 +21,25 @@ const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee', 'v
 
 type WalletTab = 'deposit' | 'withdraw'
 
-export function WalletPage() {
+export function WalletPage({ section }: { section?: WalletTab } = {}) {
+  // Desktop: Deposit / Withdraw are separate sections (William 2026-12-13);
+  // mobile/app keep the single Wallet with tabs.
+  const [isDesktop, setIsDesktop] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const update = () => setIsDesktop(mq.matches && !document.body.classList.contains('is-native'))
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+  const separate = !!section && isDesktop
   const { user, mode } = useAuth()
   const [params, setParams] = useSearchParams()
   const publisher = mode === 'publisher'
   const allowed: WalletTab = publisher ? 'deposit' : 'withdraw'
   const requested = params.get('tab')
   const [tab, setTab] = useState<WalletTab>(
-    requested === 'deposit' || requested === 'withdraw' ? requested : allowed,
+    section ?? (requested === 'deposit' || requested === 'withdraw' ? requested : allowed),
   )
   const [wallet, setWallet] = useState<Wallet | null>(null)
   const [txns, setTxns] = useState<WalletTransaction[]>([])
@@ -73,7 +84,14 @@ export function WalletPage() {
 
   return (
     <div className="page">
-      <PageHead title="Wallet" sub="Deposit, withdraw and your balance — all in one place." />
+      {separate ? (
+        <PageHead
+          title={section === 'deposit' ? 'Deposit' : 'Withdraw'}
+          sub={section === 'deposit' ? 'Add Taka to your Deposit balance.' : 'Cash out from your Earning balance.'}
+        />
+      ) : (
+        <PageHead title="Wallet" sub="Deposit, withdraw and your balance — all in one place." />
+      )}
 
       {/* Both balances, both modes (William 2026-12-13):
           Earning = withdraw only, cannot boost.
@@ -94,6 +112,7 @@ export function WalletPage() {
       </p>
 
       {/* ---- Deposit | Withdraw tabs ---- */}
+      {!separate && (
       <div className="wallet-tabs" role="tablist" aria-label="Wallet actions">
         <button
           type="button"
@@ -114,8 +133,9 @@ export function WalletPage() {
           <ArrowUpFromLine size={18} /> Withdraw
         </button>
       </div>
+      )}
 
-      <div className="wallet-embed">{tab === 'deposit' ? <DepositPage /> : <WithdrawPage />}</div>
+      <div className="wallet-embed">{(separate ? section : tab) === 'deposit' ? <DepositPage /> : <WithdrawPage />}</div>
 
       <Card>
         <h3>🧾 Transaction history</h3>

@@ -232,8 +232,8 @@ export default function App() {
             <Route path="/videos" element={<VideosPage />} />
             <Route path="/wallet" element={<WalletPage />} />
             <Route path="/transactions" element={<TransactionsPage />} />
-            <Route path="/withdraw" element={<Navigate to="/wallet?tab=withdraw" replace />} />
-            <Route path="/deposit" element={<Navigate to="/wallet?tab=deposit" replace />} />
+            <Route path="/withdraw" element={<WalletPage section="withdraw" />} />
+            <Route path="/deposit" element={<WalletPage section="deposit" />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/support" element={<SupportPage />} />
           </Route>
