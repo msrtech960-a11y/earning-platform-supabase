@@ -142,7 +142,6 @@ export function LandingPage() {
           <a href="#activity"><History size={15} /> Withdraw History</a>
           <Link to="/support"><Headset size={15} /> Live Support</Link>
           <a href="#levels"><BadgeCheck size={15} /> Level Up</a>
-          <a href="#referral"><Gift size={15} /> Referral</a>
         </nav>
         <span className="lp2-header-actions">
           <a className="lp2-btn lp2-btn-outline lp2-hide-sm" href={apkUrl}><ArrowDownToLine size={16} /> Download App</a>
@@ -274,17 +273,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Referral */}
-      <section className="lp2-band lp2-band-referral" id="referral">
-        <img src={`${IMG}/3d-gift-coins.png`} alt="" loading="lazy" />
-        <div>
-          <span className="lp2-kicker lp2-kicker-light">Referral program</span>
-          <h2>Invite friends, earn together</h2>
-          <p>Share your referral link and earn a bonus on your friends&apos; verified deposits — paid by TazUp, never taken from them.</p>
-        </div>
-        <Link className="lp2-btn lp2-btn-gold lp2-btn-lg" to="/register">Get my link <ArrowRight size={18} /></Link>
-      </section>
-
       {/* App download */}
       <section className="lp2-band lp2-band-app">
         <img src={`${IMG}/tazup-icon.png`} alt="TazUp app icon" loading="lazy" />
@@ -303,7 +291,7 @@ export function LandingPage() {
         <p>Join free today. Complete your first job, watch your balance grow, and withdraw to your own bKash or Nagad number.</p>
         <span className="lp2-cta-actions">
           <Link className="lp2-btn lp2-btn-gold lp2-btn-lg" to="/register">Create free account</Link>
-          <Link className="lp2-btn lp2-btn-white lp2-btn-lg" to="/login">I already have an account</Link>
+          <Link className="lp2-btn lp2-btn-outline lp2-btn-lg" to="/login">I already have an account</Link>
         </span>
       </section>
 
@@ -329,7 +317,6 @@ export function LandingPage() {
             <a href="#services">Services</a>
             <a href="#activity">Withdraw History</a>
             <a href="#levels">Level Up</a>
-            <a href="#referral">Referral</a>
             <Link to="/how-it-works">How It Works</Link>
           </nav>
           <nav>
@@ -347,7 +334,7 @@ export function LandingPage() {
             <Link to="/support">Contact</Link>
           </nav>
         </div>
-        <small>© {new Date().getFullYear()} TazUp. Earn real Taka, withdraw with proof.</small>
+        <small>© 2027 TazUp. Earn real Taka, withdraw with proof.</small>
       </footer>
       <AppDownloadPopup />
     </div>
