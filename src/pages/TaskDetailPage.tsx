@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { showInterstitialAd } from '../services/admob.service'
 import { ProofThumbs } from '../components/ProofImageViewer'
+import { PublisherProfileCard } from '../components/PublisherProfile'
 import type { Task, TaskSubmission } from '../lib/types'
 import {
   Badge,
@@ -164,6 +165,8 @@ export function TaskDetailPage() {
           ) : null}
         </div>
       </Card>
+
+      <PublisherProfileCard publisherId={task.created_by} />
 
       {isCreator ? (
         <Card className="mt">

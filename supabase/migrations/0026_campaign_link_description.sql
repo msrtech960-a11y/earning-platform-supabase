@@ -171,3 +171,46 @@ comment on function public.create_video_campaign(text, text, text, text[], numer
 revoke all on function public.create_video_campaign(text, text, text, text[], numeric, int, int, boolean, text, text) from public;
 grant execute on function public.create_video_campaign(text, text, text, text[], numeric, int, int, boolean, text, text) to authenticated;
 
+
+-- Publisher profile stats for worker detail pages (live counts).
+create or replace function public.publisher_stats(p_publisher_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_pub record;
+  v_campaigns int;
+  v_tasks int;
+  v_links int;
+begin
+  if auth.uid() is null then
+    return jsonb_build_object('ok', false, 'reason', 'not_signed_in');
+  end if;
+  select display_name, avatar_url, is_verified, created_at into v_pub
+    from public.profiles where id = p_publisher_id;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+  select count(*) into v_campaigns from public.video_campaigns where publisher_id = p_publisher_id;
+  select count(*) into v_tasks from public.tasks where created_by = p_publisher_id;
+  select
+    (select count(*) from public.video_campaigns where publisher_id = p_publisher_id and link is not null and trim(link) <> '')
+    + (select count(*) from public.tasks where created_by = p_publisher_id and url is not null and trim(url) <> '')
+    into v_links;
+  return jsonb_build_object('ok', true, 'publisher', jsonb_build_object(
+    'display_name', v_pub.display_name,
+    'avatar_url', v_pub.avatar_url,
+    'is_verified', coalesce(v_pub.is_verified, false),
+    'created_at', v_pub.created_at,
+    'campaigns_published', v_campaigns,
+    'tasks_published', v_tasks,
+    'total_published', v_campaigns + v_tasks,
+    'links_given', v_links
+  ));
+end;
+$$;
+comment on function public.publisher_stats(uuid) is 'Public publisher profile + live published/link counts for worker detail pages (0026).';
+revoke all on function public.publisher_stats(uuid) from public;
+grant execute on function public.publisher_stats(uuid) to authenticated;

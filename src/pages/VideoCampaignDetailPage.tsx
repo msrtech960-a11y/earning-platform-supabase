@@ -3,14 +3,15 @@
 // proof upload. Card click on Videos page lands here.
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, BadgeCheck, Camera, Check, ImagePlus, Link2, ListChecks, Play, Search, ShieldCheck, Users, Wallet } from 'lucide-react'
+import { ArrowLeft, Camera, Check, ImagePlus, Link2, ListChecks, Play, Search, ShieldCheck, Users, Wallet } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useLiveTick } from '../lib/liveSync'
 import { showInterstitialAd } from '../services/admob.service'
 import { ActionBadges, CAMPAIGN_ACTIONS, PlatformIcon, VpnBadge, campaignOpenLabel, compressProof } from '../components/VideoCampaigns'
 import type { VideoCampaign, VideoCampaignSubmission } from '../lib/types'
-import { Avatar, Button, Card, EmptyState, Icon3D, Notice, Spinner, formatDate, formatTaka, statusBadge } from '../components/ui'
+import { Button, Card, EmptyState, Icon3D, Notice, Spinner, formatDate, formatTaka, statusBadge } from '../components/ui'
+import { PublisherProfileCard } from '../components/PublisherProfile'
 
 interface PublisherInfo { display_name: string | null; avatar_url: string | null; is_verified: boolean | null; created_at: string | null }
 
@@ -167,16 +168,7 @@ export function VideoCampaignDetailPage() {
         </div>
       </Card>
 
-      <Card className="mt vc-publisher-card">
-        <Avatar name={publisher?.display_name ?? 'Publisher'} imageUrl={publisher?.avatar_url} size="lg" verified={!!publisher?.is_verified} />
-        <div className="vc-job-main">
-          <div className="vc-publisher-name">
-            {publisher?.display_name || 'TazUp publisher'}
-            {publisher?.is_verified ? <BadgeCheck size={17} className="vc-verified-ico" /> : null}
-          </div>
-          <div className="vc-job-meta">Publisher{publisher?.created_at ? ` · Member since ${formatDate(publisher.created_at)}` : ''}</div>
-        </div>
-      </Card>
+      <PublisherProfileCard publisherId={campaign.publisher_id} fallback={publisher} />
 
       <Card className="mt">
         {campaign.link ? (
