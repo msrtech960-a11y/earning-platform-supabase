@@ -2387,15 +2387,6 @@ body.is-native .lp-app-strip { display: none; }
 .lp2-kicker-light { color:#ffe08a; }
 .lp2-section-head h2 { font-size:36px; font-weight:900; letter-spacing:-.02em; margin-bottom:10px; }
 .lp2-section-head p { color:#64748b; font-size:16.5px; line-height:1.6; }
-.lp2-empty { text-align:center; background:#f7faf8; border:1.5px dashed #cfe3d5; color:#52627a; border-radius:20px; padding:34px 24px; font-size:15.5px; }
-.lp2-activity { max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:10px; }
-.lp2-activity-row { display:flex; align-items:center; gap:14px; background:#fff; border:1px solid #e6edf5; border-radius:18px; padding:14px 18px; transition:box-shadow .15s, transform .15s; }
-.lp2-activity-row:hover { box-shadow:0 12px 26px rgba(29,43,83,.08); transform:translateY(-1px); }
-.lp2-avatar { width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:50%; background:linear-gradient(140deg,#1d2b53,#2b3a6b); color:#ffd95e; font-weight:900; font-size:17px; }
-.lp2-activity-main { flex:1; display:flex; flex-direction:column; gap:1px; min-width:0; }
-.lp2-activity-name { display:inline-flex; align-items:center; gap:5px; font-weight:800; color:var(--navy); }
-.lp2-activity-sub { color:#7c8aa0; font-size:13.5px; }
-.lp2-activity-amount { font-weight:900; color:var(--lp-green); font-size:17px; }
 .lp2-services { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
 .lp2-service { background:#fff; border:1px solid #e6edf5; border-radius:26px; padding:32px 28px; display:flex; flex-direction:column; transition:transform .15s, box-shadow .15s; }
 .lp2-service:hover { transform:translateY(-4px); box-shadow:0 22px 44px rgba(29,43,83,.1); }

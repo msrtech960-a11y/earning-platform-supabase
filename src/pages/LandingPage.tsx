@@ -19,7 +19,6 @@ import {
   ThumbsUp,
   Gift,
   Headset,
-  History,
   ListChecks,
   Megaphone,
   MessageCircle,
@@ -32,8 +31,7 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import type { PublicWithdrawal } from '../lib/types'
-import { formatDate, formatTaka, VerifiedBadge } from '../components/ui'
+import { formatTaka } from '../components/ui'
 import { isNativeApp } from '../services/admob.service'
 import { AppDownloadPopup, useApkUrl } from '../components/AppDownloadPrompt'
 import { fetchLevels, type LevelRow } from '../lib/levels'
@@ -72,24 +70,12 @@ type Stats = { users: number | null; tasks: number | null; videos: number | null
 
 export function LandingPage() {
   const { user, isAdmin, loading } = useAuth()
-  const [proofs, setProofs] = useState<PublicWithdrawal[]>([])
-  const [proofsError, setProofsError] = useState(false)
   const [stats, setStats] = useState<Stats>({ users: null, tasks: null, videos: null, paid: null })
   const [levels, setLevels] = useState<LevelRow[]>([])
   const apkUrl = useApkUrl()
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
-      const { data, error } = await supabase
-        .from('public_withdrawals')
-        .select('*')
-        .order('paid_at', { ascending: false })
-        .limit(8)
-      if (cancelled) return
-      if (error) { setProofsError(true); return }
-      setProofs((data ?? []) as PublicWithdrawal[])
-    })()
     ;(async () => {
       const count = async (table: string) => {
         const { count: c, error } = await supabase.from(table).select('id', { count: 'exact', head: true })
@@ -139,7 +125,6 @@ export function LandingPage() {
           <span>Taz<em>Up</em></span>
         </Link>
         <nav className="lp2-nav">
-          <a href="#activity"><History size={15} /> Withdraw History</a>
           <Link to="/support"><Headset size={15} /> Live Support</Link>
           <a href="#levels"><BadgeCheck size={15} /> Level Up</a>
         </nav>
@@ -188,33 +173,6 @@ export function LandingPage() {
             <small>{s.label}</small>
           </article>
         ))}
-      </section>
-
-      {/* Recent activity */}
-      <section className="lp2-section" id="activity">
-        <div className="lp2-section-head">
-          <span className="lp2-kicker">Withdraw History</span>
-          <h2>Recent activity</h2>
-          <p>Real members, real payments — names are masked for privacy.</p>
-        </div>
-        {proofsError ? (
-          <div className="lp2-empty">Withdrawal history could not be loaded right now. Please refresh the page.</div>
-        ) : proofs.length === 0 ? (
-          <div className="lp2-empty">No withdrawals paid out yet — create your free account and be the first name on this list.</div>
-        ) : (
-          <div className="lp2-activity">
-            {proofs.map((p) => (
-              <div key={p.id} className="lp2-activity-row">
-                <span className="lp2-avatar">{(p.user_name || 'U').trim().charAt(0).toUpperCase()}</span>
-                <span className="lp2-activity-main">
-                  <span className="lp2-activity-name">{p.user_name} <VerifiedBadge size={15} /></span>
-                  <span className="lp2-activity-sub">withdrew via {p.method} · {formatDate(p.paid_at)}</span>
-                </span>
-                <span className="lp2-activity-amount">+{formatTaka(p.amount)}</span>
-              </div>
-            ))}
-          </div>
-        )}
       </section>
 
       {/* Services */}
@@ -315,7 +273,6 @@ export function LandingPage() {
           <nav>
             <h4>Platform</h4>
             <a href="#services">Services</a>
-            <a href="#activity">Withdraw History</a>
             <a href="#levels">Level Up</a>
             <Link to="/how-it-works">How It Works</Link>
           </nav>
