@@ -9,7 +9,7 @@
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import { VideoCampaigns } from '../components/VideoCampaigns'
-import { Card, EmptyState, PageHead } from '../components/ui'
+import { Card, EmptyState } from '../components/ui'
 
 export function VideosPage() {
   const { mode } = useAuth()
@@ -20,7 +20,6 @@ export function VideosPage() {
   if (!features.videos || !features.videoCampaigns) {
     return (
       <div className="page">
-        <PageHead title="Videos" sub="Video tasks from publishers." />
         <Card>
           <EmptyState
             title="🎬 Coming soon"
@@ -33,14 +32,6 @@ export function VideosPage() {
 
   return (
     <div className="page">
-      <PageHead
-        title="Videos"
-        sub={
-          publisher
-            ? 'Create video campaigns and review worker proof.'
-            : 'Complete video tasks from publishers and earn Taka.'
-        }
-      />
 
       <div className="hero-strip">
         <span className="png-tile png-tile-md">

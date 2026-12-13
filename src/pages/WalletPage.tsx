@@ -13,7 +13,7 @@ import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
 import { useLiveTick } from '../lib/liveSync'
 import type { Wallet, WalletTransaction } from '../lib/types'
-import { Card, EmptyState, formatDate, formatTaka, PageHead, Spinner } from '../components/ui'
+import { Card, EmptyState, formatDate, formatTaka, Spinner } from '../components/ui'
 import { DepositPage } from './DepositPage'
 import { WithdrawPage } from './WithdrawPage'
 
@@ -84,14 +84,6 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
 
   return (
     <div className="page">
-      {separate ? (
-        <PageHead
-          title={section === 'deposit' ? 'Deposit' : 'Withdraw'}
-          sub={section === 'deposit' ? 'Add Taka to your Deposit balance.' : 'Cash out from your Earning balance.'}
-        />
-      ) : (
-        <PageHead title="Wallet" sub="Deposit, withdraw and your balance — all in one place." />
-      )}
 
       {/* Both balances, both modes (William 2026-12-13):
           Earning = withdraw only, cannot boost.

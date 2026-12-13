@@ -46,7 +46,6 @@ import {
   LevelChip,
   memberLevel,
   Notice,
-  PageHead,
   Spinner,
   StatCard,
   TextInput,
@@ -324,7 +323,6 @@ export function AccountPage() {
 
   return (
     <div className="page">
-      <PageHead title="My Account" sub="Your profile, earnings and settings." />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
 

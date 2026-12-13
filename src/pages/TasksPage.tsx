@@ -22,7 +22,6 @@ import {
   formatTaka,
   Icon3D,
   Notice,
-  PageHead,
   Spinner,
   statusBadge,
 } from '../components/ui'
@@ -139,7 +138,6 @@ export function TasksPage() {
   if (!features.tasks) {
     return (
       <div className="page">
-        <PageHead title="Tasks" sub="Complete tasks and earn Taka." />
         <Card>
           <EmptyState
             title="🎯 Coming soon"
@@ -202,10 +200,6 @@ export function TasksPage() {
 
   return (
     <div className="page">
-      <PageHead
-        title="Tasks"
-        sub={publisher ? 'Create tasks and see completions.' : 'Complete tasks and earn Taka.'}
-      />
 
       <div className="hero-strip">
         <span className="png-tile png-tile-md">
