@@ -79,6 +79,8 @@ export interface Task {
   reward: number
   required_watch_seconds: number | null
   url: string | null
+  /** Publisher thumbnail image (migration 0028; may be absent). */
+  image_url?: string | null
   type: string | null
   country: string | null
   proxy: boolean
@@ -398,6 +400,8 @@ export interface VideoCampaign {
   link: string | null
   /** Publisher description / search guideline (0026). */
   description?: string | null
+  /** Publisher thumbnail image (migration 0028; may be absent). */
+  image_url?: string | null
   /** v2: actions the worker does together in one task. */
   required_actions: VideoCampaignActionType[] | null
   /** Tk paid to the worker per approved task. */

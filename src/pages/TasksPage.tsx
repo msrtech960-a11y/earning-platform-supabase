@@ -30,6 +30,9 @@ import {
   statusBadge,
 } from '../components/ui'
 import { COUNTRIES, TASK_TYPES } from './CreateTaskPage'
+import { CampaignImagePicker } from '../components/CampaignImagePicker'
+import type { CampaignImageState } from '../components/CampaignImagePicker'
+import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
 
 type Tab = 'tasks' | 'submissions'
 
@@ -249,7 +252,9 @@ export function TasksPage() {
                 return (
                   <div key={t.id} className="campaign-card task-tile">
                     <div className="campaign-card-head">
-                      {platform ? (
+                      {t.image_url ? (
+                        <img className="task-thumb" src={t.image_url} alt={t.title} loading="lazy" />
+                      ) : platform ? (
                         <span className="vc-tile-platform">
                           <PlatformIcon platform={platform} size="lg" />
                         </span>
@@ -361,7 +366,9 @@ export function TasksPage() {
               return (
                 <Card key={t.id} className="mt task-tile-card job-row">
                   <div className="campaign-card-head">
-                    {platform ? (
+                    {t.image_url ? (
+                      <img className="task-thumb" src={t.image_url} alt={t.title} loading="lazy" />
+                    ) : platform ? (
                       <span className="vc-tile-platform">
                         <PlatformIcon platform={platform} size="lg" />
                       </span>
@@ -444,7 +451,9 @@ function TaskEditPanel({ task, onDone, onError }: {
   const [reward, setReward] = useState(String(task.reward ?? ''))
   const [country, setCountry] = useState(task.country ?? 'Any country')
   const [proxy, setProxy] = useState(!!task.proxy)
+  const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
   const [busy, setBusy] = useState(false)
+  const { user } = useAuth()
 
   const save = async () => {
     const rewardNum = Number(reward)
@@ -452,6 +461,15 @@ function TaskEditPanel({ task, onDone, onError }: {
     if (!Number.isFinite(rewardNum) || rewardNum <= 0 || rewardNum > 100000) return onError('Reward must be more than 0 and at most 100,000 Tk.')
     if (link.trim() && !link.trim().startsWith('http')) return onError('Link must start with http:// or https://')
     setBusy(true)
+    let newImageUrl: string | null = null
+    if (imageState.file && user) {
+      try {
+        newImageUrl = await uploadCampaignImage(user.id, imageState.file)
+      } catch (e) {
+        setBusy(false)
+        return onError(e instanceof Error ? e.message : 'Image upload failed.')
+      }
+    }
     const { data, error } = await supabase.rpc('update_own_task', {
       p_task_id: task.id,
       p_title: title.trim(),
@@ -463,17 +481,30 @@ function TaskEditPanel({ task, onDone, onError }: {
       p_country: country === 'Any country' ? '' : country,
       p_proxy: proxy,
       p_publish: true,
+      p_image_url: newImageUrl ?? (imageState.removed ? '' : null),
     })
     setBusy(false)
-    if (error) return onError(/update_own_task|schema cache|function/i.test(error.message)
-      ? 'Edit is not active yet — migration 0027 must be run first.' : error.message)
+    if (error) {
+      if (newImageUrl) await deleteCampaignImage(newImageUrl)
+      return onError(/p_image_url/i.test(error.message)
+        ? 'Task image is not active yet — migration 0028 must be run first.'
+        : /update_own_task|schema cache|function/i.test(error.message)
+          ? 'Edit is not active yet — migration 0027 must be run first.' : error.message)
+    }
     const result = data as { ok?: boolean; reason?: string } | null
-    if (!result?.ok) return onError(`Could not save (${result?.reason ?? 'unknown error'}).`)
+    if (!result?.ok) {
+      if (newImageUrl) await deleteCampaignImage(newImageUrl)
+      return onError(`Could not save (${result?.reason ?? 'unknown error'}).`)
+    }
+    if ((newImageUrl || imageState.removed) && task.image_url) {
+      await deleteCampaignImage(task.image_url)
+    }
     onDone('Task updated and republished — workers see the new version now.', {
       title: title.trim(), description: description.trim(), type,
       platform: platformForTaskType(type), url: link.trim() || null,
       reward: rewardNum, country: country === 'Any country' ? null : country,
       proxy, status: 'active',
+      image_url: newImageUrl ?? (imageState.removed ? null : task.image_url ?? null),
     })
   }
 
@@ -481,6 +512,7 @@ function TaskEditPanel({ task, onDone, onError }: {
     <div className="vc-edit-panel">
       <Field label="Title"><TextInput value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} /></Field>
       <Field label="Description"><TextArea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} /></Field>
+      <CampaignImagePicker currentUrl={task.image_url} state={imageState} onChange={setImageState} label="Task image (optional)" />
       <Field label="Task type">
         <SelectInput value={type} onChange={(e) => setType(e.target.value)}>
           {TASK_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}

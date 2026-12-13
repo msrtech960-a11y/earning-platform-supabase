@@ -147,6 +147,9 @@ export function TaskDetailPage() {
           {task.country ? <Badge tone="navy">{task.country}</Badge> : null}{' '}
           {task.proxy ? <Badge tone="gold">Proxy allowed</Badge> : null}
         </p>
+        {task.image_url ? (
+          <img className="vc-detail-image" src={task.image_url} alt={task.title} loading="lazy" />
+        ) : null}
         <p>{task.description || 'No description.'}</p>
         <div className="kv">
           <div>

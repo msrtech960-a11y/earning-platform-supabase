@@ -11,6 +11,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { Button, Card, Field, Notice, PageHead, SelectInput, TextArea, TextInput, formatTaka } from '../components/ui'
+import { CampaignImagePicker } from '../components/CampaignImagePicker'
+import type { CampaignImageState } from '../components/CampaignImagePicker'
+import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
 
 export const TASK_TYPES: { value: string; label: string }[] = [
   { value: 'youtube_watch', label: 'YouTube — Watch video' },
@@ -73,6 +76,7 @@ export function CreateTaskPage() {
   const [reward, setReward] = useState('')
   const [country, setCountry] = useState('Any country')
   const [proxy, setProxy] = useState(false)
+  const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
   const [boostTitle, setBoostTitle] = useState('')
   const [boostLink, setBoostLink] = useState('')
   const [boostPlatform, setBoostPlatform] = useState<(typeof BOOST_PLATFORMS)[number]>('YouTube')
@@ -99,6 +103,16 @@ export function CreateTaskPage() {
     }
     setError('')
     setBusy(true)
+    let imageUrl: string | null = null
+    if (imageState.file) {
+      try {
+        imageUrl = await uploadCampaignImage(user.id, imageState.file)
+      } catch (e) {
+        setBusy(false)
+        setError(e instanceof Error ? e.message : 'Image upload failed.')
+        return
+      }
+    }
     const { data, error: insErr } = await supabase
       .from('tasks')
       .insert({
@@ -107,6 +121,7 @@ export function CreateTaskPage() {
         type,
         platform: platformForType(type),
         url: link.trim() || null,
+        ...(imageUrl ? { image_url: imageUrl } : {}),
         reward: rewardNum,
         country: country === 'Any country' ? null : country,
         proxy,
@@ -116,8 +131,13 @@ export function CreateTaskPage() {
       .select('id')
       .single()
     if (insErr || !data) {
+      if (imageUrl) await deleteCampaignImage(imageUrl)
       setBusy(false)
-      setError(insErr?.message ?? 'Could not save the task.')
+      setError(
+        imageUrl && /image_url|schema cache|column/i.test(insErr?.message ?? '')
+          ? 'Task image is not active yet — migration 0028 must be run first.'
+          : (insErr?.message ?? 'Could not save the task.'),
+      )
       return
     }
     if (publish) {
@@ -256,6 +276,7 @@ export function CreateTaskPage() {
                 placeholder="Watch the full video, like it, and submit a screenshot link…"
               />
             </Field>
+            <CampaignImagePicker state={imageState} onChange={setImageState} label="Task image (optional)" />
             <Field label="Task type">
               <SelectInput value={type} onChange={(e) => setType(e.target.value)}>
                 {TASK_TYPES.map((t) => (

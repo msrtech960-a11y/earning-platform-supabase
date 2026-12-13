@@ -26,6 +26,9 @@ import { supabase } from '../lib/supabase'
 import { BellPlus, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
+import { CampaignImagePicker } from './CampaignImagePicker'
+import type { CampaignImageState } from './CampaignImagePicker'
+import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
 import type {
@@ -246,6 +249,7 @@ function PublisherCampaigns() {
   const [proofImages, setProofImages] = useState(1)
   const [vpnRequired, setVpnRequired] = useState(false)
   const [vpnNote, setVpnNote] = useState('')
+  const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
 
   // Live total from the server (total only — proof fee stays hidden).
   const [totalCost, setTotalCost] = useState<number | null>(null)
@@ -356,6 +360,15 @@ function PublisherCampaigns() {
       )
     }
     setBusy(true)
+    let imageUrl = ''
+    if (imageState.file && user) {
+      try {
+        imageUrl = await uploadCampaignImage(user.id, imageState.file)
+      } catch (e) {
+        setBusy(false)
+        return setError(e instanceof Error ? e.message : 'Image upload failed.')
+      }
+    }
     const baseParams = {
       p_platform: platform,
       p_title: title.trim(),
@@ -370,11 +383,12 @@ function PublisherCampaigns() {
       p_vpn_required: vpnRequired,
       p_vpn_note: vpnRequired ? vpnNote.trim() : '',
       p_description: description.trim(),
+      p_image_url: imageUrl,
     })
     // Before migration 0026 the description param does not exist yet:
     // retry the old signature only when a link is given and no
     // description would be lost (never silently drop either).
-    if (rpcErr && addLink && !description.trim() && /p_description|p_vpn|create_video_campaign|schema cache|function/i.test(rpcErr.message)) {
+    if (rpcErr && addLink && !description.trim() && !imageUrl && /p_description|p_vpn|create_video_campaign|schema cache|function/i.test(rpcErr.message)) {
       const retry = await supabase.rpc('create_video_campaign', {
         ...baseParams,
         p_vpn_required: vpnRequired,
@@ -385,17 +399,23 @@ function PublisherCampaigns() {
         const retry2 = await supabase.rpc('create_video_campaign', baseParams)
         data = retry2.data; rpcErr = retry2.error
       }
+    } else if (rpcErr && imageUrl && /p_image_url|schema cache/i.test(rpcErr.message)) {
+      await deleteCampaignImage(imageUrl)
+      setBusy(false)
+      return setError('Campaign image is not active yet — migration 0028 must be run first.')
     } else if (rpcErr && /p_description|schema cache/i.test(rpcErr.message)) {
+      if (imageUrl) await deleteCampaignImage(imageUrl)
       setBusy(false)
       return setError('Optional link / description is not active yet — migration 0026 must be run first.')
     }
     setBusy(false)
-    if (rpcErr) return setError(rpcErr.message)
+    if (rpcErr) { if (imageUrl) await deleteCampaignImage(imageUrl); return setError(rpcErr.message) }
     const result = data as RpcResult | null
     if (!result?.ok && (result?.reason === 'invalid_action_type' || result?.reason === 'invalid_actions')) {
       return setError('This platform action is not active yet — migration 0025 must be run first.')
     }
     if (!result?.ok) {
+      if (imageUrl) await deleteCampaignImage(imageUrl)
       if (result?.reason === 'insufficient_balance') {
         return setError(
           `Insufficient balance: this campaign costs ${formatTaka(Number(result.total_cost ?? totalCost))} but your balance is ${formatTaka(Number(result.balance ?? balance))}. Deposit first, then create the campaign.`,
@@ -413,6 +433,7 @@ function PublisherCampaigns() {
     setQuantity('')
     setVpnRequired(false)
     setVpnNote('')
+    setImageState({ file: null, removed: false })
     await load()
   }
 
@@ -568,6 +589,8 @@ function PublisherCampaigns() {
               rows={3}
             />
           </Field>
+
+          <CampaignImagePicker state={imageState} onChange={setImageState} />
 
           <div className="vc-step">
             <span className="vc-step-num">4</span>
@@ -733,6 +756,7 @@ function PublisherCampaigns() {
             return (
               <div key={c.id} className="campaign-card">
                 <div className="campaign-card-top">
+                  {c.image_url ? <img className="task-thumb" src={c.image_url} alt={c.title} loading="lazy" /> : null}
                   <div className="list-row-title">{c.title}</div>
                   {statusBadge(c.status)}
                 </div>
@@ -818,7 +842,9 @@ function CampaignEditPanel({ campaign, onDone, onError }: {
   const [vpnRequired, setVpnRequired] = useState(!!campaign.vpn_required)
   const [vpnNote, setVpnNote] = useState(campaign.vpn_note ?? '')
   const [acts, setActs] = useState<string[]>(campaign.required_actions ?? ['view'])
+  const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
   const [busy, setBusy] = useState(false)
+  const { user } = useAuth()
   const available = actionsForPlatform(campaign.platform)
 
   const save = async () => {
@@ -827,6 +853,15 @@ function CampaignEditPanel({ campaign, onDone, onError }: {
     if (addLink && !link.trim().startsWith('http')) return onError(`${campaignLinkLabel(campaign.platform, acts)} must start with http:// or https://`)
     if (!addLink && !description.trim()) return onError('Without a link, write a description so workers can search it themselves.')
     setBusy(true)
+    let newImageUrl: string | null = null
+    if (imageState.file && user) {
+      try {
+        newImageUrl = await uploadCampaignImage(user.id, imageState.file)
+      } catch (e) {
+        setBusy(false)
+        return onError(e instanceof Error ? e.message : 'Image upload failed.')
+      }
+    }
     const { data, error } = await supabase.rpc('update_video_campaign', {
       p_campaign_id: campaign.id,
       p_title: title.trim(),
@@ -835,12 +870,24 @@ function CampaignEditPanel({ campaign, onDone, onError }: {
       p_actions: acts,
       p_vpn_required: vpnRequired,
       p_vpn_note: vpnRequired ? vpnNote.trim() : '',
+      p_image_url: newImageUrl ?? (imageState.removed ? '' : null),
     })
     setBusy(false)
-    if (error) return onError(/update_video_campaign|schema cache|function/i.test(error.message)
-      ? 'Edit is not active yet — migration 0027 must be run first.' : error.message)
+    if (error) {
+      if (newImageUrl) await deleteCampaignImage(newImageUrl)
+      return onError(/p_image_url/i.test(error.message)
+        ? 'Campaign image is not active yet — migration 0028 must be run first.'
+        : /update_video_campaign|schema cache|function/i.test(error.message)
+          ? 'Edit is not active yet — migration 0027 must be run first.' : error.message)
+    }
     const result = data as RpcResult | null
-    if (!result?.ok) return onError(`Could not save (${result?.reason ?? 'unknown error'}).`)
+    if (!result?.ok) {
+      if (newImageUrl) await deleteCampaignImage(newImageUrl)
+      return onError(`Could not save (${result?.reason ?? 'unknown error'}).`)
+    }
+    if ((newImageUrl || imageState.removed) && campaign.image_url) {
+      await deleteCampaignImage(campaign.image_url)
+    }
     await onDone('Campaign updated and republished — workers see the new version now.')
   }
 
@@ -879,6 +926,7 @@ function CampaignEditPanel({ campaign, onDone, onError }: {
         <textarea className="input vc-description-input" value={description}
           onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} />
       </Field>
+      <CampaignImagePicker currentUrl={campaign.image_url} state={imageState} onChange={setImageState} />
       <div className="vc-vpn-box">
         <button type="button" role="switch" aria-checked={vpnRequired}
           className={`vc-vpn-toggle${vpnRequired ? ' vc-vpn-on' : ''}`} onClick={() => setVpnRequired((v) => !v)}>
@@ -1090,7 +1138,9 @@ function WorkerCampaigns() {
                 onClick={() => navigate(`/videos/${c.id}`)}
                 aria-label={`Open ${c.title}`}>
                 <span className="vc-job-top">
-                  <span className="vc-job-logo"><PlatformIcon platform={c.platform} size="lg" /></span>
+                  <span className="vc-job-logo">{c.image_url
+                    ? <img className="vc-thumb" src={c.image_url} alt={c.title} loading="lazy" />
+                    : <PlatformIcon platform={c.platform} size="lg" />}</span>
                   <span className="vc-job-main">
                     <span className="vc-job-title">{c.title}
                       {Number(c.reward_per_task ?? 0) >= topThreshold ? <span className="top-job-badge">TOP JOB</span> : null}

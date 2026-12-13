@@ -112,7 +112,9 @@ export function VideoCampaignDetailPage() {
 
       <Card className="vc-detail-hero">
         <div className="vc-job-top">
-          <span className="vc-job-logo"><PlatformIcon platform={campaign.platform} size="lg" /></span>
+          <span className="vc-job-logo">{campaign.image_url
+            ? <img className="vc-thumb" src={campaign.image_url} alt={campaign.title} />
+            : <PlatformIcon platform={campaign.platform} size="lg" />}</span>
           <div className="vc-job-main">
             <div className="vc-detail-title">{campaign.title}</div>
             <div className="vc-job-reward">{formatTaka(campaign.reward_per_task ?? 0)}</div>
@@ -136,10 +138,13 @@ export function VideoCampaignDetailPage() {
         </div>
       </Card>
 
-      {campaign.description ? (
+      {campaign.description || campaign.image_url ? (
         <Card className="mt">
           <h3 className="h-ico"><Icon3D icon={Link2} tone="blue" size="sm" /> Publisher description</h3>
-          <p className="vc-description-text">{campaign.description}</p>
+          {campaign.image_url ? (
+            <img className="vc-detail-image" src={campaign.image_url} alt={campaign.title} loading="lazy" />
+          ) : null}
+          {campaign.description ? <p className="vc-description-text">{campaign.description}</p> : null}
         </Card>
       ) : null}
 
