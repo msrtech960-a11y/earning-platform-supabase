@@ -89,9 +89,9 @@ public class UnityAdsPlugin extends Plugin {
 
     @PluginMethod
     public void showBanner(PluginCall call) {
-        String placement = call.getString("placement", "Banner");
+        String placement = call.getString("placement", "Banner_Android");
         bannerPosition = call.getString("position", "bottom");
-        // William confirmed this project's banner placement is "Banner".
+        // William created banner placement "Banner_Android" in Unity dashboard.
         // A wrong name fails silently with no fill, so try the
         // configured name first, then the known defaults as fallback.
         bannerCandidates = new ArrayList<>();
