@@ -4,7 +4,7 @@
 // ONE combined task: publisher selects ONE platform, clicks any of
 // View / Like / Comment / Share, and the worker does ALL selected actions
 // together in a single task. ONE reward per task, ONE quantity. Proof
-// images: maximum 2 (publisher chooses 1 or 2); the worker must upload
+// images: publisher types 1-5; the worker must upload
 // exactly that many or cannot submit.
 //
 // The proof charge is a hidden platform fee included in the total cost
@@ -246,7 +246,7 @@ function PublisherCampaigns() {
 
   // Debounced live total preview (server returns total only).
   useEffect(() => {
-    if (!(rewardNum > 0) || quantityNum < 1) {
+    if (!(rewardNum > 0) || quantityNum < 1 || proofImages < 1 || proofImages > 5) {
       setTotalCost(null)
       setTotalLoading(false)
       return
@@ -286,6 +286,7 @@ function PublisherCampaigns() {
     }
     if (!(rewardNum > 0)) return setError('Enter the reward per task (Tk).')
     if (quantityNum < 1) return setError('Enter how many tasks you want.')
+    if (proofImages < 1 || proofImages > 5) return setError('Proof images must be between 1 and 5.')
     if (totalCost === null) {
       return setError('Total cost is still calculating — wait a moment and try again.')
     }
@@ -378,16 +379,6 @@ function PublisherCampaigns() {
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
 
       <Card className="mt vc-create-card">
-        <div className="vc-hero">
-          <div className="vc-hero-icon" aria-hidden="true">🚀</div>
-          <div>
-            <h3>Create a video campaign</h3>
-            <p>
-              Pick a platform and the actions — workers do them all together in one task,
-              send proof screenshots, and you pay only when you approve.
-            </p>
-          </div>
-        </div>
         <form onSubmit={createCampaign}>
           <div className="vc-step">
             <span className="vc-step-num">1</span>
@@ -420,25 +411,16 @@ function PublisherCampaigns() {
                 key={a.type}
                 type="button"
                 aria-pressed={selected[a.type]}
-                className={`vc-action-card${selected[a.type] ? ' vc-action-card-active' : ''}`}
+                className={`vc-action-card vc-action-${a.type}${selected[a.type] ? ' vc-action-card-active' : ''}`}
                 onClick={() => setSelected((prev) => ({ ...prev, [a.type]: !prev[a.type] }))}
               >
-                <span className="vc-action-card-emoji" aria-hidden="true">{a.emoji}</span>
+                <span className="vc-action-icon-tile" aria-hidden="true"><span>{a.emoji}</span></span>
                 <span className="vc-action-card-label">{a.label}</span>
                 <span className="vc-action-card-hint">{a.hint}</span>
                 {selected[a.type] ? <span className="vc-action-card-check" aria-hidden="true">✓</span> : null}
               </button>
             ))}
           </div>
-          <p className="vc-combined-note">
-            🤝 The worker will do{' '}
-            <strong>
-              {selectedActions.length === 0
-                ? 'the selected actions'
-                : selectedActions.map((t) => actionMeta(t).label).join(' + ')}
-            </strong>{' '}
-            together in a single task — one reward for the whole task.
-          </p>
 
           <div className="vc-step">
             <span className="vc-step-num">3</span>
@@ -495,31 +477,40 @@ function PublisherCampaigns() {
           <div className="vc-step">
             <span className="vc-step-num">5</span>
             <span className="vc-step-title">Proof images</span>
-            <span className="vc-step-hint">maximum 2</span>
+            <span className="vc-step-hint">type 1–5</span>
           </div>
-          <div className="vc-proof-grid" role="radiogroup" aria-label="Proof images">
-            {[1, 2].map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={proofImages === n}
-                className={`vc-proof-card${proofImages === n ? ' vc-proof-card-active' : ''}`}
-                onClick={() => setProofImages(n)}
-              >
-                <span className="vc-proof-slots" aria-hidden="true">
-                  {Array.from({ length: n }, (_, i) => (
-                    <span key={i} className="vc-proof-slot-visual">🖼</span>
-                  ))}
-                </span>
-                <span className="vc-proof-card-label">
-                  {n} proof {n === 1 ? 'image' : 'images'}
-                </span>
-                <span className="vc-proof-card-hint">
-                  Worker must upload exactly {n} screenshot{n === 1 ? '' : 's'}
-                </span>
-                {proofImages === n ? <span className="vc-action-card-check" aria-hidden="true">✓</span> : null}
-              </button>
+          <div className="vc-proof-picker">
+            <div className="vc-proof-stepper">
+              <button type="button" aria-label="One less proof image" disabled={proofImages <= 1}
+                onClick={() => setProofImages((n) => Math.max(1, n - 1))}>−</button>
+              <input
+                type="number" inputMode="numeric" min="1" max="5" step="1"
+                aria-label="How many proof images"
+                value={proofImages}
+                onChange={(e) => {
+                  const n = Math.floor(Number(e.target.value) || 0)
+                  setProofImages(Math.min(5, Math.max(0, n)))
+                }}
+                onBlur={() => setProofImages((n) => Math.min(5, Math.max(1, n || 1)))}
+              />
+              <button type="button" aria-label="One more proof image" disabled={proofImages >= 5}
+                onClick={() => setProofImages((n) => Math.min(5, n + 1))}>+</button>
+            </div>
+            <div className="vc-proof-picker-main">
+              <strong>{proofImages || 0} proof {proofImages === 1 ? 'image' : 'images'}</strong>
+              <span>Worker must upload exactly {proofImages || 0} screenshot{proofImages === 1 ? '' : 's'}</span>
+              <span className="vc-proof-slots" aria-hidden="true">
+                {Array.from({ length: Math.max(0, Math.min(5, proofImages)) }, (_, i) => (
+                  <span key={i} className="vc-proof-slot-visual">🖼</span>
+                ))}
+              </span>
+            </div>
+          </div>
+          <div className="vc-proof-quick" role="radiogroup" aria-label="Proof images quick select">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={proofImages === n}
+                className={proofImages === n ? 'vc-proof-quick-active' : ''}
+                onClick={() => setProofImages(n)}>{n}</button>
             ))}
           </div>
 
@@ -531,6 +522,10 @@ function PublisherCampaigns() {
             <div className="vc-summary-row">
               <span>🔢 Number of tasks</span>
               <span>{quantityNum >= 1 ? quantityNum : '—'}</span>
+            </div>
+            <div className="vc-summary-row">
+              <span>🖼 Proof images</span>
+              <span>{proofImages >= 1 && proofImages <= 5 ? proofImages : '1–5'}</span>
             </div>
             <div className="vc-summary-row vc-summary-total">
               <span>💰 Total cost</span>
@@ -976,7 +971,7 @@ async function compressProof(file: File): Promise<File> {
                       then upload exactly {c.proof_images} proof{' '}
                       {c.proof_images === 1 ? 'image' : 'images'} (screenshot
                       {c.proof_images === 1 ? '' : 's'}). Submit unlocks when{' '}
-                      {c.proof_images === 1 ? 'the image is' : 'both images are'} added.
+                      {c.proof_images === 1 ? 'the image is' : 'all images are'} added.
                     </p>
                     <div className="proof-slots">
                       {files.map((file, i) => (

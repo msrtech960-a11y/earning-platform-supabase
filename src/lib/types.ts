@@ -358,7 +358,7 @@ export interface Referral {
 // ---------------------------------------------------------------------------
 // Publisher Video Campaigns (migrations 0009 + 0010 v2)
 // v2 model: ONE combined task — worker does ALL required_actions together,
-// ONE reward_per_task, ONE quantity, proof_images 1-2. The proof charge is
+// ONE reward_per_task, ONE quantity, proof_images 1-5. The proof charge is
 // a hidden platform fee included in total_cost; it is never shown to
 // publisher/worker users (admin records only).
 // ---------------------------------------------------------------------------
@@ -393,7 +393,7 @@ export interface VideoCampaign {
   reward_per_task: number | null
   quantity: number | null
   completed_count: number
-  /** 1 or 2 (v2 maximum). */
+  /** 1-5, typed by publisher. */
   proof_images: number
   /** Admin record only — never display to users. */
   proof_price: number
