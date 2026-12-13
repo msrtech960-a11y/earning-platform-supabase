@@ -1,23 +1,34 @@
 // ---------------------------------------------------------------------------
 // LandingPage — public website index (route "/").
-// Web visitors only: desktop gets a wide professional layout, mobile a
-// stacked layout (CSS breakpoints in index.css, .lp-* classes).
-// Native app: never sees this — logged-out goes straight to /login,
-// logged-in to /home or /admin. Payment logic is not touched here.
+// Clean light marketplace style: white/pale sections, navy headings, green
+// pill CTAs with TazUp gold accents, rounded cards, generous whitespace.
+// Original copy/design. Web visitors only — native app never sees this
+// (logged-out goes straight to /login). Payment logic is not touched here.
+// Stats come from real Supabase counts; when a count is not publicly
+// readable yet we show an honest dash instead of inventing numbers.
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import {
   ArrowDownToLine,
-  Banknote,
+  ArrowRight,
   BadgeCheck,
+  Banknote,
+  Check,
   Clapperboard,
+  ThumbsUp,
+  Gift,
+  Headset,
+  History,
   ListChecks,
   Megaphone,
+  MessageCircle,
+  Send,
   ShieldCheck,
-  TrendingUp,
+  Smartphone,
   Users,
   Wallet,
+  Play,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -28,25 +39,40 @@ import { AppDownloadPopup, useApkUrl } from '../components/AppDownloadPrompt'
 
 const IMG = 'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images'
 
-const FEATURES = [
-  { icon: ListChecks, title: 'Tasks that pay', body: 'Follow, like, comment, visit — small online jobs with a clear reward for every approved submission.' },
-  { icon: Clapperboard, title: 'Video campaigns', body: 'Watch videos and complete view, like, comment and share actions in one simple task.' },
-  { icon: Megaphone, title: 'Boost your links', body: 'Publishers promote their own videos and links to real users, with proof for every completion.' },
-  { icon: Wallet, title: 'Two clear balances', body: 'Worker earnings and publisher deposit balance stay separate — always clear, never mixed.' },
-  { icon: BadgeCheck, title: 'Verified profiles', body: 'Get the lifetime verified badge next to your name and build trust with everyone.' },
-  { icon: Users, title: 'Referral bonus', body: 'Invite friends and earn a platform bonus on their verified deposits — paid by TazUp, not by them.' },
+const SERVICES = [
+  {
+    icon: ListChecks,
+    img: `${IMG}/3d-play.png`,
+    title: 'Work & Earn',
+    body: 'Pick small online jobs and video tasks, send your proof, and get paid in real Taka for every approved submission.',
+    points: ['Tasks with a clear reward', 'Video view, like, comment & share', 'Proof checked by the publisher', 'Earnings land in your worker balance'],
+    cta: 'Start working',
+  },
+  {
+    icon: Megaphone,
+    img: `${IMG}/3d-trophy.png`,
+    title: 'Post a Job',
+    body: 'Grow your channel, page or link with real people. Set your reward and quantity — you only approve genuine proof.',
+    points: ['Promote videos and social links', 'You set reward and quantity', 'Review proof before paying', 'Budget refunded if you cancel'],
+    cta: 'Post your job',
+  },
+  {
+    icon: Wallet,
+    img: `${IMG}/3d-wallet.png`,
+    title: 'Deposit & Withdraw',
+    body: 'Add money with bKash or Nagad and verify in seconds. Withdraw your earnings back to your own number anytime.',
+    points: ['bKash & Nagad supported', 'Automatic deposit verification', 'Separate worker & publisher balances', 'Every paid withdrawal shown publicly'],
+    cta: 'See how it pays',
+  },
 ]
 
-const STEPS = [
-  { num: '1', img: `${IMG}/3d-avatar.png`, alt: 'New member avatar', title: 'Create a free account', body: 'Register with your email in under a minute. No fee and no deposit needed to start earning.' },
-  { num: '2', img: `${IMG}/3d-play.png`, alt: 'Play button with gold coins', title: 'Complete tasks & videos', body: 'Do tasks, watch videos and boost links. Every approved job adds real Taka to your wallet.' },
-  { num: '3', img: `${IMG}/3d-trophy.png`, alt: 'Gold trophy', title: 'Withdraw your Taka', body: 'Withdraw anytime to your bKash or Nagad number — and see real paid withdrawals below.' },
-]
+type Stats = { users: number | null; tasks: number | null; videos: number | null; paid: number | null }
 
 export function LandingPage() {
   const { user, isAdmin, loading } = useAuth()
   const [proofs, setProofs] = useState<PublicWithdrawal[]>([])
   const [proofsError, setProofsError] = useState(false)
+  const [stats, setStats] = useState<Stats>({ users: null, tasks: null, videos: null, paid: null })
   const apkUrl = useApkUrl()
 
   useEffect(() => {
@@ -56,10 +82,27 @@ export function LandingPage() {
         .from('public_withdrawals')
         .select('*')
         .order('paid_at', { ascending: false })
-        .limit(10)
+        .limit(8)
       if (cancelled) return
       if (error) { setProofsError(true); return }
       setProofs((data ?? []) as PublicWithdrawal[])
+    })()
+    ;(async () => {
+      const count = async (table: string) => {
+        const { count: c, error } = await supabase.from(table).select('id', { count: 'exact', head: true })
+        return error || !c ? null : c
+      }
+      const [users, tasks, videos, paidRows] = await Promise.all([
+        count('profiles'),
+        count('tasks'),
+        count('video_campaigns'),
+        supabase.from('public_withdrawals').select('amount'),
+      ])
+      if (cancelled) return
+      const paid = paidRows.error || !paidRows.data?.length
+        ? null
+        : paidRows.data.reduce((s, r) => s + Number(r.amount || 0), 0)
+      setStats({ users, tasks, videos, paid })
     })()
     return () => { cancelled = true }
   }, [])
@@ -68,164 +111,200 @@ export function LandingPage() {
   if (user) return <Navigate to={isAdmin ? '/admin' : '/home'} replace />
   if (isNativeApp()) return <Navigate to="/login" replace />
 
-  const totalPaid = proofs.reduce((sum, p) => sum + Number(p.amount || 0), 0)
+  const statCards = [
+    { icon: Users, value: stats.users ? stats.users.toLocaleString() : '—', label: 'Registered members' },
+    { icon: ListChecks, value: stats.tasks ? stats.tasks.toLocaleString() : '—', label: 'Tasks posted' },
+    { icon: Clapperboard, value: stats.videos ? stats.videos.toLocaleString() : '—', label: 'Video campaigns' },
+    { icon: Banknote, value: stats.paid ? formatTaka(stats.paid) : '—', label: 'Paid to members' },
+  ]
 
   return (
-    <div className="lp">
-      <div className="lp-app-strip">
+    <div className="lp2">
+      {/* Permanent app strip — always visible on the website */}
+      <div className="lp2-strip">
         <img src={`${IMG}/tazup-icon.png`} alt="" />
         <span><strong>TazUp Android app</strong><small>Earn faster on your phone — free download</small></span>
-        <a className="lp-app-strip-btn" href={apkUrl}><ArrowDownToLine size={16} /> Download App</a>
+        <a className="lp2-strip-btn" href={apkUrl}><ArrowDownToLine size={16} /> Download App</a>
       </div>
-      <header className="lp-nav">
-        <span className="brand-name brand-with-logo">
-          <img className="brand-logo" src={`${IMG}/tazup-icon.png`} alt="TazUp logo" />
-          TazUp
-        </span>
-        <nav className="lp-nav-links">
-          <a href="#features">Features</a>
-          <a href="#how">How it works</a>
-          <a href="#payments">Payments</a>
-          <Link to="/about">About</Link>
+
+      <header className="lp2-header">
+        <Link to="/" className="lp2-logo">
+          <img src={`${IMG}/tazup-icon.png`} alt="TazUp logo" />
+          <span>Taz<em>Up</em></span>
+        </Link>
+        <nav className="lp2-nav">
+          <a href="#activity"><History size={15} /> Withdraw History</a>
+          <Link to="/support"><Headset size={15} /> Live Support</Link>
+          <a href="#referral"><Gift size={15} /> Referral</a>
         </nav>
-        <span className="lp-nav-actions">
-          <a className="lp-btn lp-btn-glass lp-nav-download" href={apkUrl}><ArrowDownToLine size={16} /> Download App</a>
-          <Link className="lp-btn lp-btn-ghost" to="/login">Log in</Link>
-          <Link className="lp-btn lp-btn-gold" to="/register">Create free account</Link>
+        <span className="lp2-header-actions">
+          <a className="lp2-btn lp2-btn-outline lp2-hide-sm" href={apkUrl}><ArrowDownToLine size={16} /> Download App</a>
+          <Link className="lp2-btn lp2-btn-ghost" to="/login">Login</Link>
+          <Link className="lp2-btn lp2-btn-green" to="/register">Register</Link>
         </span>
       </header>
 
-      <section className="lp-hero">
-        <div className="lp-hero-copy">
-          <span className="lp-eyebrow"><ShieldCheck size={15} /> Real Taka · bKash &amp; Nagad payouts</span>
-          <h1>Earn real Taka online,<span className="lp-hero-accent"> one task at a time.</span></h1>
-          <p>Complete tasks, watch videos and boost links on TazUp — then withdraw your earnings straight to your bKash or Nagad number. Free to join, clear rewards, proof of every payout.</p>
-          <div className="lp-hero-cta">
-            <Link className="lp-btn lp-btn-gold lp-btn-lg" to="/register">Start earning free</Link>
-            <a className="lp-btn lp-btn-glass lp-btn-lg" href={apkUrl}><ArrowDownToLine size={18} /> Download Android App</a>
-            <a className="lp-btn lp-btn-glass lp-btn-lg" href="#how">See how it works</a>
+      {/* Hero */}
+      <section className="lp2-hero">
+        <div className="lp2-hero-copy">
+          <span className="lp2-eyebrow"><ShieldCheck size={15} /> Real Taka · bKash &amp; Nagad payouts</span>
+          <h1>Small tasks.<br />Real Taka.<span className="lp2-accent"> Paid to you.</span></h1>
+          <p>TazUp connects people who need online work done with people ready to do it. Complete tasks and video jobs, or post your own and grow — every approved job pays real money.</p>
+          <div className="lp2-hero-cta">
+            <Link className="lp2-btn lp2-btn-green lp2-btn-lg" to="/register">Earn Now <ArrowRight size={18} /></Link>
+            <a className="lp2-btn lp2-btn-outline lp2-btn-lg" href="#services">How it works</a>
           </div>
-          <div className="lp-stats">
-            <span><strong>{proofs.length > 0 ? formatTaka(totalPaid) : 'Real'}</strong><small>{proofs.length > 0 ? 'paid in recent withdrawals' : 'Taka payouts'}</small></span>
-            <span><strong>0 Tk</strong><small>joining fee</small></span>
-            <span><strong>24/7</strong><small>earn anytime</small></span>
-          </div>
+          <ul className="lp2-hero-points">
+            <li><Check size={16} /> Free to join — no deposit needed</li>
+            <li><Check size={16} /> Withdraw to bKash or Nagad</li>
+            <li><Check size={16} /> Public proof of every payout</li>
+          </ul>
         </div>
-        <div className="lp-hero-visual" aria-hidden="true">
-          <div className="lp-phone">
-            <div className="lp-phone-notch" />
-            <div className="lp-phone-head">
-              <img src={`${IMG}/tazup-icon.png`} alt="" />
-              <span><strong>TazUp</strong><small>Worker balance</small></span>
-              <img className="lp-phone-badge" src={`${IMG}/3d-verified.png`} alt="" />
-            </div>
-            <div className="lp-phone-balance">
-              <small>Available balance</small>
-              <strong>48.08 Tk</strong>
-              <span>Earned 60.68 Tk · Withdrawn 0 Tk</span>
-            </div>
-            <div className="lp-phone-row">
-              <img src={`${IMG}/3d-play.png`} alt="" />
-              <span><strong>Video task</strong><small>View · Like · Comment · Share</small></span>
-              <b>+2.00 Tk</b>
-            </div>
-            <div className="lp-phone-row">
-              <img src={`${IMG}/3d-trophy.png`} alt="" />
-              <span><strong>Starter member</strong><small>On the way to Bronze</small></span>
-              <b>★</b>
-            </div>
-            <div className="lp-phone-cta">Withdraw</div>
-            <div className="lp-phone-nav">
-              <span className="on">Home</span><span>Tasks</span><span>Videos</span><span>Wallet</span><span>Account</span>
-            </div>
-          </div>
-          <img className="lp-hero-float lp-float-a" src={`${IMG}/3d-gift-coins.png`} alt="" />
-          <img className="lp-hero-float lp-float-b" src={`${IMG}/3d-wallet.png`} alt="" />
+        <div className="lp2-hero-art" aria-hidden="true">
+          <span className="lp2-blob lp2-blob-a" />
+          <span className="lp2-blob lp2-blob-b" />
+          <span className="lp2-ring" />
+          <img className="lp2-art-main" src={`${IMG}/3d-wallet.png`} alt="" />
+          <img className="lp2-art-float lp2-art-a" src={`${IMG}/3d-gift-coins.png`} alt="" />
+          <img className="lp2-art-float lp2-art-b" src={`${IMG}/3d-play.png`} alt="" />
+          <img className="lp2-art-float lp2-art-c" src={`${IMG}/3d-verified.png`} alt="" />
+          <span className="lp2-art-chip lp2-chip-a"><BadgeCheck size={16} /> Task approved</span>
+          <span className="lp2-art-chip lp2-chip-b"><Banknote size={16} /> Withdrawn to bKash</span>
         </div>
       </section>
 
-      <section className="lp-section" id="features">
-        <h2>Everything in one place</h2>
-        <p className="lp-section-sub">Workers earn, publishers grow — one clean platform for both.</p>
-        <div className="lp-features">
-          {FEATURES.map((f) => (
-            <article key={f.title} className="lp-feature">
-              <span className="lp-feature-ico"><f.icon size={22} /></span>
-              <h3>{f.title}</h3>
-              <p>{f.body}</p>
-            </article>
-          ))}
-        </div>
+      {/* Milestones */}
+      <section className="lp2-stats">
+        {statCards.map((s) => (
+          <article key={s.label} className="lp2-stat">
+            <span className="lp2-stat-ico"><s.icon size={22} /></span>
+            <strong>{s.value}</strong>
+            <small>{s.label}</small>
+          </article>
+        ))}
       </section>
 
-      <section className="lp-section" id="how">
-        <h2>How it works</h2>
-        <p className="lp-section-sub">Three steps, and you are earning.</p>
-        <div className="lp-steps">
-          {STEPS.map((s) => (
-            <article key={s.num} className="lp-step">
-              <span className="lp-step-num">{s.num}</span>
-              <img src={s.img} alt={s.alt} loading="lazy" />
-              <h3>{s.title}</h3>
-              <p>{s.body}</p>
-            </article>
-          ))}
+      {/* Recent activity */}
+      <section className="lp2-section" id="activity">
+        <div className="lp2-section-head">
+          <span className="lp2-kicker">Withdraw History</span>
+          <h2>Recent activity</h2>
+          <p>Real members, real payments — names are masked for privacy.</p>
         </div>
-      </section>
-
-      <section className="lp-section" id="payments">
-        <h2>How you get paid</h2>
-        <p className="lp-section-sub">Deposit, earn, withdraw — with proof.</p>
-        <div className="lp-pay-grid">
-          <article className="lp-pay"><ArrowDownToLine size={22} /><h3>Deposit</h3><p>Send money with bKash or Nagad to the number shown on the Deposit page and verify with your TrxID, or scan the QR code and verify with your number.</p></article>
-          <article className="lp-pay"><TrendingUp size={22} /><h3>Earn</h3><p>Approved tasks, videos and boosts add Taka to your worker balance. Your earnings stay withdrawable.</p></article>
-          <article className="lp-pay"><Banknote size={22} /><h3>Withdraw</h3><p>Request a withdrawal to your bKash or Nagad number. The admin sends the money and approves it.</p></article>
-          <article className="lp-pay"><img src={`${IMG}/3d-verified.png`} alt="Verified badge" loading="lazy" /><h3>Proof</h3><p>Every paid withdrawal appears below with the user&apos;s name and amount, so you can see real people getting paid.</p></article>
-        </div>
-      </section>
-
-      <section className="lp-section">
-        <h2>Recent withdrawals</h2>
-        <p className="lp-section-sub">Real people, real payments.</p>
         {proofsError ? (
-          <div className="lp-empty">Withdrawal proof could not be loaded right now. Please refresh the page.</div>
+          <div className="lp2-empty">Withdrawal history could not be loaded right now. Please refresh the page.</div>
         ) : proofs.length === 0 ? (
-          <div className="lp-empty">No withdrawals paid out yet — create your account and be the first to appear here.</div>
+          <div className="lp2-empty">No withdrawals paid out yet — create your free account and be the first name on this list.</div>
         ) : (
-          <div className="lp-proofs">
+          <div className="lp2-activity">
             {proofs.map((p) => (
-              <div key={p.id} className="proof-row">
-                <span className="proof-avatar">{(p.user_name || 'U').trim().charAt(0).toUpperCase()}</span>
-                <span className="proof-main">
-                  <span className="proof-name">{p.user_name} <VerifiedBadge size={15} /></span>
-                  <span className="proof-sub">withdrew {formatTaka(p.amount)} via {p.method} · {formatDate(p.paid_at)}</span>
+              <div key={p.id} className="lp2-activity-row">
+                <span className="lp2-avatar">{(p.user_name || 'U').trim().charAt(0).toUpperCase()}</span>
+                <span className="lp2-activity-main">
+                  <span className="lp2-activity-name">{p.user_name} <VerifiedBadge size={15} /></span>
+                  <span className="lp2-activity-sub">withdrew via {p.method} · {formatDate(p.paid_at)}</span>
                 </span>
-                <span className="proof-amount">{formatTaka(p.amount)}</span>
+                <span className="lp2-activity-amount">+{formatTaka(p.amount)}</span>
               </div>
             ))}
           </div>
         )}
       </section>
 
-      <section className="lp-cta">
-        <img src={`${IMG}/3d-avatar.png`} alt="New member avatar" loading="lazy" />
-        <h2>Start earning today</h2>
-        <p>Free to join. Real Taka. Paid to your bKash or Nagad.</p>
-        <Link className="lp-btn lp-btn-navy lp-btn-lg" to="/register">Create free account</Link>
+      {/* Services */}
+      <section className="lp2-section lp2-section-pale" id="services">
+        <div className="lp2-section-head">
+          <span className="lp2-kicker">What you can do</span>
+          <h2>One platform, three ways to grow</h2>
+          <p>Work, promote, and get paid — switch between Worker and Publisher anytime.</p>
+        </div>
+        <div className="lp2-services">
+          {SERVICES.map((s) => (
+            <article key={s.title} className="lp2-service">
+              <img src={s.img} alt="" loading="lazy" />
+              <h3><s.icon size={19} /> {s.title}</h3>
+              <p>{s.body}</p>
+              <ul>
+                {s.points.map((pt) => <li key={pt}><Check size={15} /> {pt}</li>)}
+              </ul>
+              <Link className="lp2-btn lp2-btn-green" to="/register">{s.cta} <ArrowRight size={16} /></Link>
+            </article>
+          ))}
+        </div>
       </section>
 
-      <footer className="lp-footer">
-        <span className="brand-name brand-with-logo">
-          <img className="brand-logo" src={`${IMG}/tazup-icon.png`} alt="TazUp logo" />
-          TazUp
+      {/* Referral */}
+      <section className="lp2-band lp2-band-referral" id="referral">
+        <img src={`${IMG}/3d-gift-coins.png`} alt="" loading="lazy" />
+        <div>
+          <span className="lp2-kicker lp2-kicker-light">Referral program</span>
+          <h2>Invite friends, earn together</h2>
+          <p>Share your referral link and earn a bonus on your friends&apos; verified deposits — paid by TazUp, never taken from them.</p>
+        </div>
+        <Link className="lp2-btn lp2-btn-gold lp2-btn-lg" to="/register">Get my link <ArrowRight size={18} /></Link>
+      </section>
+
+      {/* App download */}
+      <section className="lp2-band lp2-band-app">
+        <img src={`${IMG}/tazup-icon.png`} alt="TazUp app icon" loading="lazy" />
+        <div>
+          <span className="lp2-kicker">Android app</span>
+          <h2>Take TazUp with you</h2>
+          <p>The free Android app opens straight to your account — tasks, videos and wallet, one tap away.</p>
+        </div>
+        <a className="lp2-btn lp2-btn-green lp2-btn-lg" href={apkUrl}><Smartphone size={18} /> Download App</a>
+      </section>
+
+      {/* Final CTA */}
+      <section className="lp2-cta">
+        <img src={`${IMG}/3d-avatar.png`} alt="" loading="lazy" />
+        <h2>Your first Taka is one task away</h2>
+        <p>Join free today. Complete your first job, watch your balance grow, and withdraw to your own bKash or Nagad number.</p>
+        <span className="lp2-cta-actions">
+          <Link className="lp2-btn lp2-btn-gold lp2-btn-lg" to="/register">Create free account</Link>
+          <Link className="lp2-btn lp2-btn-white lp2-btn-lg" to="/login">I already have an account</Link>
         </span>
-        <nav>
-          <Link to="/about">About</Link>
-          <Link to="/how-it-works">How It Works</Link>
-          <Link to="/privacy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
-          <Link to="/support">Support</Link>
-        </nav>
+      </section>
+
+      <div className="lp2-social">
+        <span>Follow TazUp</span>
+        <a href="#top" aria-label="Facebook"><ThumbsUp size={18} /></a>
+        <a href="#top" aria-label="YouTube"><Play size={18} /></a>
+        <a href="#top" aria-label="Telegram"><Send size={18} /></a>
+        <a href="#top" aria-label="Messenger"><MessageCircle size={18} /></a>
+      </div>
+
+      <footer className="lp2-footer">
+        <div className="lp2-footer-grid">
+          <div>
+            <span className="lp2-logo lp2-logo-light">
+              <img src={`${IMG}/tazup-icon.png`} alt="TazUp logo" />
+              <span>Taz<em>Up</em></span>
+            </span>
+            <p>Small tasks, real Taka. Work, promote and withdraw with public proof of every payout.</p>
+          </div>
+          <nav>
+            <h4>Platform</h4>
+            <a href="#services">Services</a>
+            <a href="#activity">Withdraw History</a>
+            <a href="#referral">Referral</a>
+            <Link to="/how-it-works">How It Works</Link>
+          </nav>
+          <nav>
+            <h4>Account</h4>
+            <Link to="/register">Register</Link>
+            <Link to="/login">Login</Link>
+            <a href={apkUrl}>Download App</a>
+            <Link to="/support">Live Support</Link>
+          </nav>
+          <nav>
+            <h4>Company</h4>
+            <Link to="/about">About</Link>
+            <Link to="/privacy">Privacy Policy</Link>
+            <Link to="/terms">Terms of Service</Link>
+            <Link to="/support">Contact</Link>
+          </nav>
+        </div>
         <small>© {new Date().getFullYear()} TazUp. Earn real Taka, withdraw with proof.</small>
       </footer>
       <AppDownloadPopup />
