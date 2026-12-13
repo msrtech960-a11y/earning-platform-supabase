@@ -258,6 +258,6 @@ update public.wallets w
                 where t.user_id = w.user_id and t.type = 'deposit')
    and not exists (select 1 from public.wallet_transactions t
                 where t.user_id = w.user_id
-                  and t.type in ('boost_claim','referral','adjustment','withdrawal'));
+                  and t.type in ('boost_claim','referral_commission','adjustment','withdrawal'));
 
 notify pgrst, 'reload schema';
