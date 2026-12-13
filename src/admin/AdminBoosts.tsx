@@ -14,8 +14,6 @@ import {
 } from '../components/ui'
 import type { Boost, BoostClaim, BoostStatus, Profile } from '../lib/types'
 
-const MONEY_NOTICE =
-  'Money move pending — the wallet credit/debit runs in the money Edge Function (next phase). Approve only after you have actually sent or verified the payment.'
 
 async function audit(
   userId: string | undefined,
@@ -202,8 +200,7 @@ export function AdminBoosts() {
 
   return (
     <div className="page">
-      <PageHead title="Boosts" sub="Fund boosts and review claims" />
-      <Notice tone="warn">{MONEY_NOTICE}</Notice>
+      <PageHead title="Boosts" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 

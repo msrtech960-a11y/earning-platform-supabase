@@ -216,14 +216,14 @@ export function AdminBanners() {
 
       <Card className="mt">
         <h3>{editingId ? '✏️ Edit banner' : '➕ Add banner'}</h3>
-        <Field label="Banner title" hint="ছবির উপরে দেখাবে। খালি রাখলে title দেখাবে না।">
+        <Field label="Banner title">
           <TextInput
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Eid bonus — double reward!"
           />
         </Field>
-        <Field label="Banner image link" hint="Image link বসান, অথবা নিচে upload করুন।">
+        <Field label="Banner image link">
           <TextInput
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
@@ -243,7 +243,6 @@ export function AdminBanners() {
         ) : null}
         <Field
           label="Click link (optional)"
-          hint="Link দিলে banner-এ click করলে ওই link-এ যাবে। খালি রাখলে click-এ কিছু হবে না। ভিতরের পেজ: #/tasks, #/videos, #/wallet"
         >
           <TextInput
             value={linkUrl}
@@ -251,7 +250,7 @@ export function AdminBanners() {
             placeholder="https://… অথবা #/tasks (খালি = no link)"
           />
         </Field>
-        <Field label="Order" hint="ছোট সংখ্যা আগে দেখাবে (0, 1, 2…)।">
+        <Field label="Order">
           <TextInput
             type="number"
             value={sortOrder}
@@ -321,9 +320,6 @@ export function AdminBanners() {
 
       <Card className="mt">
         <h3>📣 Live message</h3>
-        <p className="small muted">
-          Home-এ banner-এর নিচে চলন্ত message দেখাবে। বন্ধ রাখলে দেখাবে না।
-        </p>
         <Field label="Message text">
           <TextArea
             value={liveMessage}

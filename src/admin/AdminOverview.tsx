@@ -136,7 +136,7 @@ export function AdminOverview() {
 
   return (
     <div className="page">
-      <PageHead title="Overview" sub="Platform at a glance" />
+      <PageHead title="Overview" />
       {error ? <p className="notice notice-error">{error}</p> : null}
       {stats ? (
         <div className="admin-grid">

@@ -18,8 +18,6 @@ import {
 } from '../components/ui'
 import type { AdminVideo, Profile, UserVideo, VideoCampaign } from '../lib/types'
 
-const MONEY_NOTICE =
-  'Money move pending — the wallet credit/debit runs in the money Edge Function (next phase). Approve only after you have actually sent or verified the payment.'
 
 async function audit(
   userId: string | undefined,
@@ -213,8 +211,7 @@ export function AdminVideos() {
 
   return (
     <div className="page">
-      <PageHead title="Videos" sub="Review user-posted videos and manage admin videos" />
-      <Notice tone="warn">{MONEY_NOTICE}</Notice>
+      <PageHead title="Videos" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 

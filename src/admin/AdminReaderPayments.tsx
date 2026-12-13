@@ -52,7 +52,7 @@ export function AdminReaderPayments() {
 
   return (
     <div className="page">
-      <PageHead title="Reader Payments" sub="Payment records sent by the reader app (read-only)" />
+      <PageHead title="Reader Payments" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Card>
         {rows.length === 0 ? (

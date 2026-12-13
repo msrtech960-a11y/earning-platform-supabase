@@ -193,7 +193,7 @@ export function AdminWithdrawalGateway() {
 
   return (
     <div className="page">
-      <PageHead title="Withdrawal Gateway" sub="Withdrawal methods users pick from — create, edit, delete, and set each method's icon." />
+      <PageHead title="Withdrawal Gateway" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 
@@ -258,16 +258,16 @@ export function AdminWithdrawalGateway() {
         <Field label="Name">
           <TextInput value={mName} onChange={(e) => setMName(e.target.value)} placeholder="e.g. bKash" />
         </Field>
-        <Field label="Icon image" hint="Upload a PNG/JPG (max 2 MB) — it is stored in Supabase Storage and shown on the Withdraw page. Or paste an image URL below.">
+        <Field label="Icon image">
           <input type="file" accept="image/*" onChange={(e) => void onIconFile(e)} disabled={uploading} />
         </Field>
-        {uploading ? <p className="small muted">Uploading icon…</p> : null}
+        {uploading ? <p className="small muted">Uploading…</p> : null}
         {mImageUrl ? (
           <p>
             <img src={mImageUrl} alt="Method icon preview" className="method-icon-img method-icon-img-lg" />
           </p>
         ) : null}
-        <Field label="Image URL" hint="Shown on the Withdraw page next to the method name.">
+        <Field label="Image URL">
           <TextInput value={mImageUrl} onChange={(e) => setMImageUrl(e.target.value)} placeholder="https://…" />
         </Field>
         <Field label="Status">
@@ -276,7 +276,7 @@ export function AdminWithdrawalGateway() {
             <option value="hidden">Hidden — not shown to users</option>
           </SelectInput>
         </Field>
-        <Field label="Order" hint="Lower numbers show first on the Withdraw page.">
+        <Field label="Order">
           <TextInput
             type="number"
             inputMode="numeric"

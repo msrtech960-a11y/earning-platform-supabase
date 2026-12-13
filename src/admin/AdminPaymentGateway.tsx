@@ -233,7 +233,7 @@ export function AdminPaymentGateway() {
 
   return (
     <div className="page">
-      <PageHead title="Payment Gateway" sub="Deposit methods users pay with — create, edit, delete, and set each method's icon." />
+      <PageHead title="Payment Gateway" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 
@@ -296,7 +296,7 @@ export function AdminPaymentGateway() {
 
       <Card>
         <h2>{editingId ? 'Edit payment method' : 'Add payment method'}</h2>
-        <Field label="Method type" hint="Click a type — the Bengali guideline below is generated automatically.">
+        <Field label="Method type">
           <div className="row-actions" style={{ flexWrap: 'wrap' }}>
             {METHOD_TYPES.map((t) => (
               <Button
@@ -322,25 +322,25 @@ export function AdminPaymentGateway() {
             <option value="qr">qr</option>
           </SelectInput>
         </Field>
-        <Field label={isBinance(mName) ? 'Binance UID' : 'Number'} hint={isBinance(mName) ? 'Users send USDT to this UID.' : 'Required for auto methods.'}>
+        <Field label={isBinance(mName) ? 'Binance UID' : 'Number'}>
           <TextInput value={mNumber} onChange={(e) => setMNumber(e.target.value)} />
         </Field>
         <Field label="Link">
           <TextInput value={mLink} onChange={(e) => setMLink(e.target.value)} placeholder="https://…" />
         </Field>
-        <Field label="Icon image" hint="Upload a PNG/JPG (max 2 MB) — it is stored in Supabase Storage and shown on the Deposit page. Or paste an image URL below.">
+        <Field label="Icon image">
           <input type="file" accept="image/*" onChange={(e) => void onIconFile(e)} disabled={uploading} />
         </Field>
-        {uploading ? <p className="small muted">Uploading icon…</p> : null}
+        {uploading ? <p className="small muted">Uploading…</p> : null}
         {mImageUrl ? (
           <p>
             <img src={mImageUrl} alt="Method icon preview" className="method-icon-img method-icon-img-lg" />
           </p>
         ) : null}
-        <Field label="Image URL" hint="QR picture — required for QR unless a link or number is given.">
+        <Field label="Image URL">
           <TextInput value={mImageUrl} onChange={(e) => setMImageUrl(e.target.value)} placeholder="https://…" />
         </Field>
-        <Field label="Description / guideline (Bengali)" hint="Shown on the user payment page. One step per line — edit freely.">
+        <Field label="Description / guideline (Bengali)">
           <textarea
             className="input"
             rows={5}

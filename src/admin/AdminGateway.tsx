@@ -228,7 +228,7 @@ export function AdminGateway() {
 
   return (
     <div className="page">
-      <PageHead title="Payment Gateway" sub="Reader gateway key and activated devices" />
+      <PageHead title="Payment Gateway" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 
@@ -328,9 +328,6 @@ export function AdminGateway() {
 
       <Card>
         <h2>Live reader payments</h2>
-        <p className="muted">
-          The live reader payment count and records are on the Reader Payments page.
-        </p>
         <Button tone="navy" onClick={() => (window.location.hash = '#/admin/reader-payments')}>
           Open Reader Payments
         </Button>

@@ -110,7 +110,7 @@ export function AdminReferrals() {
 
   return (
     <div className="page">
-      <PageHead title="Refer" sub="Referral commission — referrers earn a percent of every verified deposit their referred users make." />
+      <PageHead title="Refer" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 
@@ -121,7 +121,7 @@ export function AdminReferrals() {
           of the deposit as a bonus in their wallet. The bonus is paid by the platform — it is
           never deducted from the depositor.
         </p>
-        <Field label="Commission (%)" hint="0–100. 0 turns commission off.">
+        <Field label="Commission (%)">
           <TextInput type="number" min="0" max="100" step="0.5" value={percent} onChange={(e) => setPercent(e.target.value)} />
         </Field>
         <Button disabled={saving} onClick={() => void savePercent()}>

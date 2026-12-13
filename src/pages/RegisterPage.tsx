@@ -9,7 +9,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, User, UserPlus, Wallet, Zap } from 'lucide-react'
+import { Eye, EyeOff, Gift, Lock, Mail, ShieldCheck, User, UserPlus, Wallet, Zap } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { Button, Icon3D, Notice, TextInput } from '../components/ui'
@@ -21,6 +21,7 @@ export function RegisterPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [referralCode, setReferralCode] = useState(refCode)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
@@ -43,17 +44,24 @@ export function RegisterPage() {
       setError(res.error)
       return
     }
-    // Referral link (?ref=CODE): attach this new account to the referrer.
-    // A bad/own/duplicate code is ignored silently — sign-up still succeeds.
-    if (refCode) {
-      await supabase.rpc('apply_referral', { p_code: refCode })
+    // Referral code (typed, or auto-filled from a ?ref=CODE link):
+    // attach this new account to the referrer. An unknown code is
+    // reported clearly; the account itself is still created.
+    let referralNote = ''
+    const code = referralCode.trim().toUpperCase()
+    if (code) {
+      const { data } = await supabase.rpc('apply_referral', { p_code: code })
+      const r = data as { ok?: boolean; reason?: string } | null
+      if (r && !r.ok && r.reason === 'code_not_found') {
+        referralNote = ' Note: that referral code was not found, so no referrer was linked.'
+      }
     }
     if (res.needsConfirmation) {
       setDone(
-        'Account created! Check your email and click the confirmation link, then log in.',
+        'Account created! Check your email and click the confirmation link, then log in.' + referralNote,
       )
     } else {
-      setDone('Account created! You are now logged in.')
+      setDone('Account created! You are now logged in.' + referralNote)
     }
   }
 
@@ -78,12 +86,6 @@ export function RegisterPage() {
           <div className="auth-card">
             {error ? <Notice tone="error">{error}</Notice> : null}
             {done ? <Notice tone="ok">{done}</Notice> : null}
-            {refCode ? (
-              <Notice tone="info">
-                You joined with referral code <span className="mono">{refCode}</span> — the person
-                who invited you will earn a commission on your verified deposits.
-              </Notice>
-            ) : null}
             <form onSubmit={onSubmit}>
               <span className="auth-field-label">Your name</span>
               <div className="auth-field">
@@ -135,7 +137,19 @@ export function RegisterPage() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              <p className="small muted">At least 6 characters.</p>
+              <span className="auth-field-label">Referral code (optional)</span>
+              <div className="auth-field">
+                <span className="auth-field-ico" aria-hidden="true">
+                  <Gift size={18} />
+                </span>
+                <TextInput
+                  type="text"
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                  placeholder="Referral code (if you have one)"
+                  autoComplete="off"
+                />
+              </div>
               <Button tone="gold" block disabled={busy} type="submit" className="auth-btn">
                 <UserPlus size={18} /> {busy ? 'Creating…' : 'Create account'}
               </Button>
