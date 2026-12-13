@@ -33,7 +33,7 @@
     </style>
   </head>
   <body>
-    <div class="card">
+    <div class="card" id="offlineCard" style="display:none">
       <div class="icon">📡</div>
       <h1>No Internet Connection</h1>
       <p>TazUp needs an internet connection to open. Please turn on mobile data or Wi-Fi, then try again.</p>
@@ -46,10 +46,17 @@
       document.getElementById('retry').addEventListener('click', go);
       window.addEventListener('online', go);
       // navigator.onLine lies at app startup: actually test the site.
+      var fails = 0;
       function probe() {
         fetch(SITE, { method: 'HEAD', cache: 'no-store' })
           .then(function () { go(); })
-          .catch(function () { setTimeout(probe, 3000); });
+          .catch(function () {
+            fails++;
+            // Only show the offline message after real failures,
+            // never flash it while the first check is running.
+            if (fails >= 2) document.getElementById('offlineCard').style.display = 'block';
+            setTimeout(probe, 3000);
+          });
       }
       probe();
     </script>

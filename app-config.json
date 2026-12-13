@@ -8,7 +8,7 @@
   },
   "admob": {
     "enabled": true,
-    "testMode": true,
+    "testMode": false,
     "appId": "ca-app-pub-4847935678614446~6678638033",
     "bannerTopUnitId": "ca-app-pub-4847935678614446/2568323430",
     "bannerBottomUnitId": "ca-app-pub-4847935678614446/2568323430",
