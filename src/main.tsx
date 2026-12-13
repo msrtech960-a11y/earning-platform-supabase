@@ -28,3 +28,5 @@ createRoot(document.getElementById('root')!).render(
 )
 
 // build trigger: app shell offline-flash fix
+
+// splash

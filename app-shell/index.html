@@ -33,6 +33,11 @@
     </style>
   </head>
   <body>
+    <div id="splash" style="text-align:center">
+      <div style="font-size:34px;font-weight:900;letter-spacing:.06em">Taz<span style="color:#f5c542">Up</span></div>
+      <div style="margin-top:18px;width:42px;height:42px;border:4px solid rgba(255,255,255,.18);border-top-color:#f5c542;border-radius:50%;margin-left:auto;margin-right:auto;animation:spin 0.8s linear infinite"></div>
+      <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+    </div>
     <div class="card" id="offlineCard" style="display:none">
       <div class="icon">📡</div>
       <h1>No Internet Connection</h1>
@@ -54,7 +59,7 @@
             fails++;
             // Only show the offline message after real failures,
             // never flash it while the first check is running.
-            if (fails >= 2) document.getElementById('offlineCard').style.display = 'block';
+            if (fails >= 2) { document.getElementById('offlineCard').style.display = 'block'; document.getElementById('splash').style.display = 'none'; }
             setTimeout(probe, 3000);
           });
       }
