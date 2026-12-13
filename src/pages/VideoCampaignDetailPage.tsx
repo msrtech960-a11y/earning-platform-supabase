@@ -3,12 +3,12 @@
 // proof upload. Card click on Videos page lands here.
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, BadgeCheck, Camera, Check, ImagePlus, ListChecks, Play, ShieldCheck, Users, Wallet } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Camera, Check, ImagePlus, Link2, ListChecks, Play, Search, ShieldCheck, Users, Wallet } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useLiveTick } from '../lib/liveSync'
 import { showInterstitialAd } from '../services/admob.service'
-import { ActionBadges, CAMPAIGN_ACTIONS, PlatformIcon, VpnBadge, compressProof } from '../components/VideoCampaigns'
+import { ActionBadges, CAMPAIGN_ACTIONS, PlatformIcon, VpnBadge, campaignOpenLabel, compressProof } from '../components/VideoCampaigns'
 import type { VideoCampaign, VideoCampaignSubmission } from '../lib/types'
 import { Avatar, Button, Card, EmptyState, Icon3D, Notice, Spinner, formatDate, formatTaka, statusBadge } from '../components/ui'
 
@@ -135,6 +135,13 @@ export function VideoCampaignDetailPage() {
         </div>
       </Card>
 
+      {campaign.description ? (
+        <Card className="mt">
+          <h3 className="h-ico"><Icon3D icon={Link2} tone="blue" size="sm" /> Publisher description</h3>
+          <p className="vc-description-text">{campaign.description}</p>
+        </Card>
+      ) : null}
+
       <Card className="mt">
         <h3 className="h-ico"><Icon3D icon={ListChecks} tone="teal" size="sm" /> How to work</h3>
         <ol className="vc-steps">
@@ -143,7 +150,11 @@ export function VideoCampaignDetailPage() {
           ) : (
             <li><strong>No VPN needed.</strong> Work normally from your own connection.</li>
           )}
-          <li>Tap <strong>Open video</strong> below — the {campaign.platform} video will open.</li>
+          {campaign.link ? (
+            <li>Tap <strong>{campaignOpenLabel(campaign.platform, actions)}</strong> below — it will open in {campaign.platform}.</li>
+          ) : (
+            <li><strong>Search it yourself:</strong> open {campaign.platform} and search for <strong>“{campaign.title}”</strong>{campaign.description ? <> — follow the publisher description above</> : null}.</li>
+          )}
           <li>Do all actions together: <strong>{actionLabels.join(' + ') || 'View'}</strong>.</li>
           <li>Take <strong>{campaign.proof_images} screenshot{campaign.proof_images === 1 ? '' : 's'}</strong> clearly showing the completed actions.</li>
           <li>Upload the proof here and submit. The publisher reviews it — <strong>{formatTaka(campaign.reward_per_task ?? 0)}</strong> is paid to your Earning balance on approval.</li>
@@ -168,9 +179,16 @@ export function VideoCampaignDetailPage() {
       </Card>
 
       <Card className="mt">
-        <Button tone="navy" block onClick={() => window.open(campaign.link, '_blank', 'noopener,noreferrer')}>
-          <Play size={17} className="inline-ico" /> Open video
-        </Button>
+        {campaign.link ? (
+          <Button tone="navy" block onClick={() => window.open(campaign.link as string, '_blank', 'noopener,noreferrer')}>
+            <Play size={17} className="inline-ico" /> {campaignOpenLabel(campaign.platform, actions)}
+          </Button>
+        ) : (
+          <div className="vc-guideline">
+            <Search size={18} strokeWidth={2.4} />
+            <span>No link for this task — search <strong>“{campaign.title}”</strong> on {campaign.platform} yourself{campaign.description ? <> and follow the publisher description above</> : null}, then upload your proof below.</span>
+          </div>
+        )}
         {isOwn ? (
           <p className="small muted vc-detail-note">This is your own campaign — workers complete it from their accounts.</p>
         ) : mine ? (

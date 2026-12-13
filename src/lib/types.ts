@@ -147,7 +147,10 @@ export interface Boost {
   user_id: string
   user_email: string | null
   title: string
-  link: string
+  /** Optional (0026): null = workers search it themselves. */
+  link: string | null
+  /** Publisher description / search guideline (0026). */
+  description?: string | null
   platform: 'YouTube' | 'Facebook' | 'TikTok' | 'Other'
   reward_per_view: number
   required_watch_seconds: number
@@ -180,7 +183,10 @@ export interface UserVideo {
   user_id: string
   user_email: string | null
   title: string
-  link: string
+  /** Optional (0026): null = workers search it themselves. */
+  link: string | null
+  /** Publisher description / search guideline (0026). */
+  description?: string | null
   fee: number
   status: 'pending' | 'active' | 'rejected'
   reviewed_by: string | null
@@ -388,7 +394,10 @@ export interface VideoCampaign {
   publisher_id: string
   platform: VideoCampaignPlatform | string
   title: string
-  link: string
+  /** Optional (0026): null = workers search it themselves. */
+  link: string | null
+  /** Publisher description / search guideline (0026). */
+  description?: string | null
   /** v2: actions the worker does together in one task. */
   required_actions: VideoCampaignActionType[] | null
   /** Tk paid to the worker per approved task. */

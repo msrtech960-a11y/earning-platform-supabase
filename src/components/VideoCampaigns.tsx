@@ -23,7 +23,7 @@ import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { BellPlus, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
+import { BellPlus, Link2, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { useAuth } from '../lib/auth'
@@ -86,6 +86,28 @@ export const PLATFORM_ACTIONS: Record<VideoCampaignPlatform, VideoCampaignAction
 export function actionsForPlatform(platform: string) {
   const allowed = PLATFORM_ACTIONS[platform as VideoCampaignPlatform] ?? PLATFORM_ACTIONS.Other
   return CAMPAIGN_ACTIONS.filter((a) => allowed.includes(a.type))
+}
+
+/** Link field label depends on the selected actions: Subscribe-only asks
+ *  for the channel link, Follow-only for the page/profile link, Join-only
+ *  for the group/channel link; anything with View/Like/Comment/mixed
+ *  asks for the video/post link. */
+export function campaignLinkLabel(platform: string, actions: string[]): string {
+  if (actions.length === 1 && actions[0] === 'subscribe') return 'YouTube channel link'
+  if (actions.length === 1 && actions[0] === 'follow') {
+    return platform === 'Facebook' ? 'Facebook page / profile link' : `${platform} profile link`
+  }
+  if (actions.length === 1 && actions[0] === 'join') return `${platform} group / channel link`
+  if (platform === 'Website') return 'Website link'
+  return 'Video link'
+}
+
+export function campaignOpenLabel(platform: string, actions: string[]): string {
+  if (actions.length === 1 && actions[0] === 'subscribe') return 'Open channel'
+  if (actions.length === 1 && actions[0] === 'follow') return platform === 'Facebook' ? 'Open page' : 'Open profile'
+  if (actions.length === 1 && actions[0] === 'join') return 'Open group / channel'
+  if (platform === 'Website') return 'Open website'
+  return 'Open video'
 }
 
 /** Clear VPN status pill — always fully visible inside the card. */
@@ -216,6 +238,8 @@ function PublisherCampaigns() {
   })
   const [title, setTitle] = useState('')
   const [link, setLink] = useState('')
+  const [addLink, setAddLink] = useState(true)
+  const [description, setDescription] = useState('')
   const [reward, setReward] = useState('')
   const [quantity, setQuantity] = useState('')
   const [proofImages, setProofImages] = useState(1)
@@ -312,9 +336,12 @@ function PublisherCampaigns() {
     if (selectedActions.length === 0) {
       return setError(`Select at least one ${platform} action.`)
     }
-    if (!title.trim()) return setError('Enter the video title.')
-    if (!link.trim().startsWith('http')) {
-      return setError('Video link must start with http:// or https://')
+    if (!title.trim()) return setError('Enter the title.')
+    if (addLink && !link.trim().startsWith('http')) {
+      return setError(`${campaignLinkLabel(platform, selectedActions)} must start with http:// or https:// — or turn off Add link.`)
+    }
+    if (!addLink && !description.trim()) {
+      return setError('Without a link, write a description so workers can search and find it themselves.')
     }
     if (!(rewardNum > 0)) return setError('Enter the reward per task (Tk).')
     if (quantityNum < 1) return setError('Enter how many tasks you want.')
@@ -331,7 +358,7 @@ function PublisherCampaigns() {
     const baseParams = {
       p_platform: platform,
       p_title: title.trim(),
-      p_link: link.trim(),
+      p_link: addLink ? link.trim() : '',
       p_actions: selectedActions,
       p_reward: rewardNum,
       p_quantity: quantityNum,
@@ -341,15 +368,25 @@ function PublisherCampaigns() {
       ...baseParams,
       p_vpn_required: vpnRequired,
       p_vpn_note: vpnRequired ? vpnNote.trim() : '',
+      p_description: description.trim(),
     })
-    // Before migration 0024 the VPN params do not exist yet: retry the
-    // old signature only when VPN is off (never silently drop a VPN ask).
-    if (rpcErr && !vpnRequired && /p_vpn|create_video_campaign|schema cache|function/i.test(rpcErr.message)) {
-      const retry = await supabase.rpc('create_video_campaign', baseParams)
+    // Before migration 0026 the description param does not exist yet:
+    // retry the old signature only when a link is given and no
+    // description would be lost (never silently drop either).
+    if (rpcErr && addLink && !description.trim() && /p_description|p_vpn|create_video_campaign|schema cache|function/i.test(rpcErr.message)) {
+      const retry = await supabase.rpc('create_video_campaign', {
+        ...baseParams,
+        p_vpn_required: vpnRequired,
+        p_vpn_note: vpnRequired ? vpnNote.trim() : '',
+      })
       data = retry.data; rpcErr = retry.error
-    } else if (rpcErr && vpnRequired && /p_vpn|schema cache/i.test(rpcErr.message)) {
+      if (rpcErr && !vpnRequired && /p_vpn|schema cache|function/i.test(rpcErr.message)) {
+        const retry2 = await supabase.rpc('create_video_campaign', baseParams)
+        data = retry2.data; rpcErr = retry2.error
+      }
+    } else if (rpcErr && /p_description|schema cache/i.test(rpcErr.message)) {
       setBusy(false)
-      return setError('VPN option is not active yet — migration 0024 must be run first.')
+      return setError('Optional link / description is not active yet — migration 0026 must be run first.')
     }
     setBusy(false)
     if (rpcErr) return setError(rpcErr.message)
@@ -370,6 +407,7 @@ function PublisherCampaigns() {
     )
     setTitle('')
     setLink('')
+    setDescription('')
     setReward('')
     setQuantity('')
     setVpnRequired(false)
@@ -484,24 +522,49 @@ function PublisherCampaigns() {
 
           <div className="vc-step">
             <span className="vc-step-num">3</span>
-            <span className="vc-step-title">Video</span>
+            <span className="vc-step-title">Title &amp; link</span>
+            <span className="vc-step-hint">link optional</span>
           </div>
-          <Field label="Video title">
+          <Field label="Title">
             <TextInput
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Video title"
+              placeholder={selectedActions.length === 1 && selectedActions[0] === 'subscribe' ? 'Channel name' : 'Video / post title'}
               maxLength={200}
             />
           </Field>
-          <Field label="Video link">
-            <TextInput
-              type="url"
-              required
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              placeholder="https://…"
+          <div className="vc-vpn-box">
+            <button type="button" role="switch" aria-checked={addLink}
+              className={`vc-vpn-toggle${addLink ? ' vc-vpn-on' : ''}`}
+              onClick={() => setAddLink((v) => !v)}>
+              <span className="vc-vpn-toggle-text">
+                <Icon3D icon={Link2} tone={addLink ? 'blue' : 'grey'} size="sm" />
+                <span><strong>Add link</strong><small>{addLink ? campaignLinkLabel(platform, selectedActions) : 'No link — workers search it themselves'}</small></span>
+              </span>
+              <span className="vc-switch" aria-hidden="true"><span /></span>
+            </button>
+            {addLink ? (
+              <Field label={campaignLinkLabel(platform, selectedActions)}>
+                <TextInput
+                  type="url"
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                  placeholder="https://…"
+                />
+              </Field>
+            ) : null}
+          </div>
+          <Field label={addLink ? 'Description (optional)' : 'Description — how workers find it'}>
+            <textarea
+              className="input vc-description-input"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={addLink
+                ? 'Guideline for workers — e.g. watch full video, comment nicely…'
+                : 'e.g. Search YouTube for “channel name”, open the first channel, subscribe and screenshot…'}
+              maxLength={2000}
+              rows={3}
             />
           </Field>
 
@@ -679,6 +742,7 @@ function PublisherCampaigns() {
                     ? ` · ${formatTaka(c.reward_per_task)} per task`
                     : ''}
                 </div>
+                {c.description ? <p className="small muted vc-campaign-desc">{c.description}</p> : null}
                 <div className="campaign-chips">
                   <span className="vc-platform-tag">
                     <PlatformIcon platform={c.platform} size="sm" /> {c.platform}
