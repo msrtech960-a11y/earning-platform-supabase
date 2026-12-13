@@ -6,9 +6,22 @@
     "enabled": false,
     "message": ""
   },
-  "admob": {
+  "adNetwork": "unity",
+  "unity": {
     "enabled": true,
     "testMode": false,
+    "bannerEnabled": true,
+    "gameId": "5594660",
+    "bannerPlacement": "Banner",
+    "interstitialEnabled": true,
+    "interstitialPlacement": "Interstitial_Android",
+    "rewardedEnabled": true,
+    "rewardedPlacement": "Rewarded_Android"
+  },
+  "admob": {
+    "enabled": false,
+    "testMode": false,
+    "bannerEnabled": true,
     "appId": "ca-app-pub-4847935678614446~6678638033",
     "bannerTopUnitId": "ca-app-pub-4847935678614446/2568323430",
     "bannerBottomUnitId": "ca-app-pub-4847935678614446/2568323430",

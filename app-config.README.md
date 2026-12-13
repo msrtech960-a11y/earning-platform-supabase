@@ -29,11 +29,18 @@ will not apply until the file is fixed.
 | `updateUrl` | Download link for the new APK (e.g. the GitHub Release link). The update popup button opens this link. |
 | `maintenance.enabled` | `true` = show a maintenance banner on top of every page. `false` = hide it. |
 | `maintenance.message` | The banner text, e.g. `"We are updating TazUp. Back in 1 hour."` |
+| `adNetwork` | `"unity"` = Unity Ads, `"admob"` = AdMob. Switch anytime, no new APK (Unity needs the new APK once; old APKs fall back to AdMob if enabled). |
+| `unity.enabled` | `true` = Unity Ads ON. `false` = Unity completely OFF. |
+| `unity.testMode` | `true` = Unity TEST ads. `false` = REAL ads. |
+| `unity.gameId` | Unity Game ID (Android), e.g. `5594660`. |
+| `unity.bannerEnabled` / `unity.interstitialEnabled` / `unity.rewardedEnabled` | Per-format on/off for Unity. |
+| `unity.bannerPlacement` / `unity.interstitialPlacement` / `unity.rewardedPlacement` | Unity placement IDs, e.g. `Banner`, `Interstitial_Android`, `Rewarded_Android`. |
 | `admob.enabled` | `true` = ALL AdMob ads ON in the app. `false` = ads completely OFF. |
 | `admob.testMode` | `true` = Google TEST ads (safe, no real money). `false` = REAL ads. Set `false` ONLY after real ad unit IDs are put in below. |
 | `admob.appId` | Your AdMob **App ID** (with `~`). For reference only — see warning below. |
 | `admob.bannerTopUnitId` | Banner ad **unit ID** (with `/`) for the TOP banner (Home page). |
 | `admob.bannerBottomUnitId` | Banner ad **unit ID** (with `/`) for the BOTTOM banner (other pages). |
+| `admob.bannerEnabled` | `true` = AdMob banners ON. |
 | `admob.interstitialEnabled` | `true` = full-screen ad after a successful task/video submission (max once per 3 minutes). `false` = never show it. |
 | `admob.interstitialUnitId` | Interstitial ad **unit ID** (with `/`). |
 | `admob.rewardedEnabled` | `true` = show the "🎁 Watch ad" button on Home (Worker mode). `false` = button hidden. Watching gives no Taka by itself. |

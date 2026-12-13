@@ -17,6 +17,20 @@ export interface AppConfig {
   minVersion: string
   updateUrl: string
   maintenance: { enabled: boolean; message: string }
+  /** Which ad network the app uses: 'unity' or 'admob'. Old APKs
+   *  without the Unity plugin fall back to AdMob automatically. */
+  adNetwork: 'unity' | 'admob'
+  unity: {
+    enabled: boolean
+    testMode: boolean
+    gameId: string
+    bannerEnabled: boolean
+    bannerPlacement: string
+    interstitialEnabled: boolean
+    interstitialPlacement: string
+    rewardedEnabled: boolean
+    rewardedPlacement: string
+  }
   admob: {
     enabled: boolean
     testMode: boolean
@@ -24,6 +38,7 @@ export interface AppConfig {
      *  baked into the Android manifest at build time; changing it in
      *  this file alone does nothing until a new APK is built. */
     appId: string
+    bannerEnabled: boolean
     bannerTopUnitId: string
     bannerBottomUnitId: string
     interstitialEnabled: boolean
@@ -45,10 +60,23 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   minVersion: '1.0.0',
   updateUrl: '',
   maintenance: { enabled: false, message: '' },
-  admob: {
+  adNetwork: 'unity',
+  unity: {
     enabled: true,
     testMode: false,
+    gameId: '5594660',
+    bannerEnabled: true,
+    bannerPlacement: 'Banner',
+    interstitialEnabled: true,
+    interstitialPlacement: 'Interstitial_Android',
+    rewardedEnabled: true,
+    rewardedPlacement: 'Rewarded_Android',
+  },
+  admob: {
+    enabled: false,
+    testMode: false,
     appId: 'ca-app-pub-4847935678614446~6678638033',
+    bannerEnabled: true,
     bannerTopUnitId: 'ca-app-pub-4847935678614446/2568323430',
     bannerBottomUnitId: 'ca-app-pub-4847935678614446/2568323430',
     interstitialEnabled: true,
@@ -87,6 +115,7 @@ export function mergeAppConfig(raw: unknown): AppConfig {
   if (!isRecord(raw)) return d
   const maintenance = isRecord(raw.maintenance) ? raw.maintenance : {}
   const admob = isRecord(raw.admob) ? raw.admob : {}
+  const unity = isRecord(raw.unity) ? raw.unity : {}
   const features = isRecord(raw.features) ? raw.features : {}
   return {
     appVersion: str(raw.appVersion, d.appVersion),
@@ -97,10 +126,23 @@ export function mergeAppConfig(raw: unknown): AppConfig {
       message:
         typeof maintenance.message === 'string' ? maintenance.message : d.maintenance.message,
     },
+    adNetwork: raw.adNetwork === 'admob' ? 'admob' : 'unity',
+    unity: {
+      enabled: bool(unity.enabled, d.unity.enabled),
+      testMode: bool(unity.testMode, d.unity.testMode),
+      gameId: str(unity.gameId, d.unity.gameId),
+      bannerEnabled: bool(unity.bannerEnabled, d.unity.bannerEnabled),
+      bannerPlacement: str(unity.bannerPlacement, d.unity.bannerPlacement),
+      interstitialEnabled: bool(unity.interstitialEnabled, d.unity.interstitialEnabled),
+      interstitialPlacement: str(unity.interstitialPlacement, d.unity.interstitialPlacement),
+      rewardedEnabled: bool(unity.rewardedEnabled, d.unity.rewardedEnabled),
+      rewardedPlacement: str(unity.rewardedPlacement, d.unity.rewardedPlacement),
+    },
     admob: {
       enabled: bool(admob.enabled, d.admob.enabled),
       testMode: bool(admob.testMode, d.admob.testMode),
       appId: str(admob.appId, d.admob.appId),
+      bannerEnabled: bool(admob.bannerEnabled, d.admob.bannerEnabled),
       bannerTopUnitId: str(admob.bannerTopUnitId, d.admob.bannerTopUnitId),
       bannerBottomUnitId: str(admob.bannerBottomUnitId, d.admob.bannerBottomUnitId),
       interstitialEnabled: bool(admob.interstitialEnabled, d.admob.interstitialEnabled),

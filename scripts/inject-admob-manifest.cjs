@@ -34,6 +34,7 @@ const appId = match[1]
 let manifest = fs.readFileSync(manifestPath, 'utf8')
 if (manifest.includes('com.google.android.gms.ads.APPLICATION_ID')) {
   console.log('AdMob App ID already in AndroidManifest.xml — nothing to do.')
+  require('./inject-unity-ads.cjs')
   process.exit(0)
 }
 
@@ -51,3 +52,7 @@ if (!manifest.includes('</application>')) {
 manifest = manifest.replace('    </application>', `${meta}    </application>`)
 fs.writeFileSync(manifestPath, manifest)
 console.log(`Injected AdMob App ID ${appId} into AndroidManifest.xml`)
+
+// Also inject the custom Unity Ads plugin (same CI step, no workflow
+// edit needed). Unity IDs/placements come from app-config.json.
+require('./inject-unity-ads.cjs')

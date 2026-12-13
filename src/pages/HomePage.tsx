@@ -89,7 +89,7 @@ export function HomePage() {
       <HomeBannerSlider />
       <LiveMessageBar />
 
-      {!publisher && appConfig.admob.enabled && appConfig.admob.rewardedEnabled ? (
+      {!publisher && ((appConfig.adNetwork === 'unity' && appConfig.unity.enabled && appConfig.unity.rewardedEnabled) || (appConfig.adNetwork !== 'unity' && appConfig.admob.enabled && appConfig.admob.rewardedEnabled)) ? (
         <Card className="mt">
           <h3>🎁 Watch ad</h3>
           <p className="small muted">

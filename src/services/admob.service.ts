@@ -23,7 +23,39 @@ import {
   BannerAdSize,
   RewardAdPluginEvents,
 } from '@capacitor-community/admob'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { getAppConfig, loadAppConfig, subscribeAppConfig } from '../lib/appConfig'
+
+// Unity Ads native plugin (custom, injected at APK build by
+// scripts/inject-unity-ads.cjs — no reliable Capacitor 9 community
+// plugin covers banner+interstitial+rewarded). Old APKs without the
+// plugin report isPluginAvailable=false and fall back to AdMob.
+interface UnityAdsPlugin {
+  initialize(options: { gameId: string; testMode: boolean }): Promise<void>
+  showBanner(options: { placement: string; position: 'top' | 'bottom' }): Promise<void>
+  hideBanner(): Promise<void>
+  showInterstitial(options: { placement: string }): Promise<void>
+  showRewarded(options: { placement: string }): Promise<{ rewarded: boolean }>
+}
+const UnityAds = registerPlugin<UnityAdsPlugin>('UnityAds')
+
+type AdNetwork = 'unity' | 'admob' | 'none'
+function activeNetwork(cfg: AppConfig): AdNetwork {
+  if (cfg.adNetwork === 'unity') {
+    if (!cfg.unity.enabled) return 'none'
+    // Old APK (no Unity plugin): keep AdMob so ads never just vanish.
+    return Capacitor.isPluginAvailable('UnityAds') ? 'unity' : cfg.admob.enabled ? 'admob' : 'none'
+  }
+  return cfg.admob.enabled ? 'admob' : 'none'
+}
+let unityInitializedKey = ''
+async function ensureUnityInitialized(cfg: AppConfig): Promise<boolean> {
+  const key = `${cfg.unity.gameId}|${cfg.unity.testMode}`
+  if (unityInitializedKey === key) return true
+  await UnityAds.initialize({ gameId: cfg.unity.gameId, testMode: cfg.unity.testMode })
+  unityInitializedKey = key
+  return true
+}
 import type { AppConfig } from '../lib/appConfig'
 
 // The owner's real AdMob App ID (manifest, baked in at APK build by
@@ -73,17 +105,40 @@ async function hideBanners() {
   } catch {
     // No banner was showing — nothing to remove.
   }
+  try {
+    await UnityAds.hideBanner()
+  } catch {
+    // Old APK / no Unity banner — nothing to remove.
+  }
   currentSpot = 'none'
   currentKey = ''
   applyBodyClass('none')
 }
 
 async function showSpot(spot: BannerSpot) {
-  const { admob } = getAppConfig()
-  if (!admob.enabled || spot === 'none') {
+  const cfg = getAppConfig()
+  const { admob } = cfg
+  const network = activeNetwork(cfg)
+  if (network === 'none' || spot === 'none') {
     if (currentSpot !== 'none') await hideBanners()
     return
   }
+  if (network === 'unity') {
+    if (!cfg.unity.bannerEnabled) { if (currentSpot !== 'none') await hideBanners(); return }
+    const key = `unity|${spot}|${cfg.unity.bannerPlacement}|${cfg.unity.testMode}`
+    if (key === currentKey) return
+    await hideBanners()
+    await ensureUnityInitialized(cfg)
+    await UnityAds.showBanner({
+      placement: cfg.unity.bannerPlacement,
+      position: spot === 'top' ? 'top' : 'bottom',
+    })
+    currentSpot = spot
+    currentKey = key
+    applyBodyClass(spot)
+    return
+  }
+  if (!admob.bannerEnabled) { if (currentSpot !== 'none') await hideBanners(); return }
   const adId = spot === 'top' ? admob.bannerTopUnitId : admob.bannerBottomUnitId
   // Re-show when the spot, unit ID or test mode changed via app-config.
   const key = `${spot}|${adId}|${admob.testMode}`
@@ -104,7 +159,11 @@ async function showSpot(spot: BannerSpot) {
 
 function admobKey(cfg: AppConfig): string {
   const a = cfg.admob
-  return [a.enabled, a.testMode, a.bannerTopUnitId, a.bannerBottomUnitId].join('|')
+  const u = cfg.unity
+  return [
+    cfg.adNetwork, a.enabled, a.testMode, a.bannerTopUnitId, a.bannerBottomUnitId,
+    u.enabled, u.testMode, u.gameId, u.bannerPlacement, u.bannerEnabled, a.bannerEnabled,
+  ].join('|')
 }
 
 /**
@@ -117,8 +176,16 @@ export async function refreshAds(): Promise<void> {
   const cfg = getAppConfig()
   if (admobKey(cfg) === appliedAdmobKey) return
   appliedAdmobKey = admobKey(cfg)
-  if (!cfg.admob.enabled) {
+  const network = activeNetwork(cfg)
+  if (network === 'none') {
     if (currentSpot !== 'none') await hideBanners()
+    return
+  }
+  if (network === 'unity') {
+    await ensureUnityInitialized(cfg)
+    initialized = true
+    currentKey = ''
+    await showSpot(spotForRoute(lastRoute))
     return
   }
   await AdMob.initialize({ initializeForTesting: cfg.admob.testMode })
@@ -147,7 +214,15 @@ export function initAds(path: string): Promise<void> {
   if (!initPromise) {
     initPromise = (async () => {
       const cfg = await loadAppConfig()
-      if (!cfg.admob.enabled) return
+      const network = activeNetwork(cfg)
+      if (network === 'none') return
+      if (network === 'unity') {
+        await ensureUnityInitialized(cfg)
+        initialized = true
+        appliedAdmobKey = admobKey(cfg)
+        await showSpot(spotForRoute(path))
+        return
+      }
       await AdMob.initialize({ initializeForTesting: cfg.admob.testMode })
       initialized = true
       initializedForTesting = cfg.admob.testMode
@@ -171,8 +246,17 @@ export async function updateAdsForRoute(path: string): Promise<void> {
     await refreshAds()
     return
   }
-  if (!cfg.admob.enabled) {
+  if (activeNetwork(cfg) === 'none') {
     if (currentSpot !== 'none') await hideBanners()
+    return
+  }
+  if (activeNetwork(cfg) === 'unity') {
+    if (!initialized) {
+      initPromise = null
+      await initAds(path)
+      return
+    }
+    await showSpot(spotForRoute(path))
     return
   }
   if (!initialized || initializedForTesting !== cfg.admob.testMode) {
@@ -201,7 +285,9 @@ let interstitialBusy = false
 /** Make sure AdMob is initialised (config loaded first). */
 async function ensureInitialized(): Promise<boolean> {
   const cfg = await loadAppConfig()
-  if (!cfg.admob.enabled) return false
+  const network = activeNetwork(cfg)
+  if (network === 'none') return false
+  if (network === 'unity') return ensureUnityInitialized(cfg)
   if (!initialized || initializedForTesting !== cfg.admob.testMode) {
     await AdMob.initialize({ initializeForTesting: cfg.admob.testMode })
     initialized = true
@@ -221,7 +307,16 @@ export function showInterstitialAd(): void {
   interstitialBusy = true
   void (async () => {
     try {
-      const { admob } = await loadAppConfig()
+      const cfg = await loadAppConfig()
+      const { admob } = cfg
+      const network = activeNetwork(cfg)
+      if (network === 'unity') {
+        if (!cfg.unity.interstitialEnabled) return
+        if (!(await ensureInitialized())) return
+        await UnityAds.showInterstitial({ placement: cfg.unity.interstitialPlacement })
+        lastInterstitialAt = Date.now()
+        return
+      }
       if (!admob.enabled || !admob.interstitialEnabled) return
       if (!(await ensureInitialized())) return
       await AdMob.prepareInterstitial({
@@ -250,7 +345,15 @@ export async function showRewardedAd(): Promise<boolean> {
   if (!isNativeApp() || rewardedBusy) return false
   rewardedBusy = true
   try {
-    const { admob } = await loadAppConfig()
+    const cfg = await loadAppConfig()
+    const { admob } = cfg
+    const network = activeNetwork(cfg)
+    if (network === 'unity') {
+      if (!cfg.unity.rewardedEnabled) return false
+      if (!(await ensureInitialized())) return false
+      const res = await UnityAds.showRewarded({ placement: cfg.unity.rewardedPlacement })
+      return res?.rewarded === true
+    }
     if (!admob.enabled || !admob.rewardedEnabled) return false
     if (!(await ensureInitialized())) return false
     await AdMob.prepareRewardVideoAd({
