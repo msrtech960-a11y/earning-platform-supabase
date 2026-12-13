@@ -201,22 +201,6 @@ export function TasksPage() {
   return (
     <div className="page">
 
-      <div className="hero-strip">
-        <span className="png-tile png-tile-md">
-          <img
-            src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-trophy.png"
-            alt="Gold trophy"
-          />
-        </span>
-        <div className="hero-strip-info">
-          <h2>{publisher ? 'Publish tasks' : 'Earn Taka with tasks'}</h2>
-          <p>
-            {publisher
-              ? 'Workers complete your tasks — track every completion '
-              : 'Small tasks, real Taka — rewards go straight to your wallet '}
-          </p>
-        </div>
-      </div>
 
       <div className="task-stats-strip">
         {publisher ? (

@@ -23,7 +23,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { showInterstitialAd } from '../services/admob.service'
-import { Check, Clapperboard, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, Play, Plus, ReceiptText, Rocket, Share2, Target, ThumbsUp, Trash2, TriangleAlert, Wallet, X } from 'lucide-react'
+import { Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, Play, Plus, ReceiptText, Rocket, Share2, Target, ThumbsUp, Trash2, TriangleAlert, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { useAuth } from '../lib/auth'
@@ -838,16 +838,6 @@ async function compressProof(file: File): Promise<File> {
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
       <Card className="mt">
-        <div className="vc-hero vc-hero-worker">
-          <Icon3D icon={Clapperboard} tone="violet" size="lg" />
-          <div>
-            <h3>Video campaigns — earn Taka</h3>
-            <p>
-              Open the video, do all the actions shown together, upload the proof
-              screenshots and submit. The publisher reviews and pays you on approval.
-            </p>
-          </div>
-        </div>
         {campaigns.length > 0 ? (
           <div className="chip-row vc-filter-row" role="tablist" aria-label="Filter by platform">
             <button
