@@ -3302,3 +3302,20 @@ a{transition:color .16s}
 .vc-vpn-on .vc-switch{background:#12b76a}
 .vc-vpn-on .vc-switch span{left:25px}
 @media (max-width:420px){.vc-job-side .vc-platform-tag{display:none}.vc-detail-stats{grid-template-columns:1fr 1fr 1fr;gap:7px}.vc-detail-stats>div{padding:9px 7px;gap:6px}}
+
+/* Compact video cards (2026-12-13) */
+.vc-job-card{padding:12px 14px;margin:8px 0;border-radius:16px}
+.vc-job-top{gap:11px;align-items:center}
+.vc-job-logo{width:48px;height:48px;border-radius:14px}
+.vc-job-logo .platform-icon-lg,.vc-job-logo img{width:36px;height:36px}
+.vc-job-title{font-size:15.5px}
+.vc-job-reward{font-size:16.5px;line-height:1.15}
+.vc-job-meta{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-job-side{gap:5px}
+.vc-job-chips{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:9px;padding-bottom:2px;scrollbar-width:none}
+.vc-job-chips::-webkit-scrollbar{display:none}
+.vc-job-chips .vc-action-badges{flex-wrap:nowrap;margin-top:0;gap:6px}
+.vc-job-chips .vc-action-badge,.vc-vpn-chip,.vc-novpn-chip{flex:0 0 auto;padding:3px 9px;font-size:11.5px;white-space:nowrap}
+.vc-vpn-chip{background:#16a34a;color:#fff;border-color:#16a34a}
+.vc-novpn-chip{background:#eef1f6;color:#7a8699}
+.vc-job-progress{margin-top:9px;font-size:11.5px;gap:8px}

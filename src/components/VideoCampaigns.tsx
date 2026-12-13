@@ -757,7 +757,7 @@ function WorkerCampaigns() {
   const [campaigns, setCampaigns] = useState<VideoCampaign[]>([])
   const [mySubs, setMySubs] = useState<VideoCampaignSubmission[]>([])
   const [platformFilter, setPlatformFilter] = useState<string>('All')
-  const [sort, setSort] = useState<'new' | 'reward-high' | 'reward-low'>('new')
+  const [sort, setSort] = useState<'new' | 'reward-high' | 'reward-low'>('reward-high')
   const navigate = useNavigate()
 
   const load = async () => {
@@ -799,10 +799,12 @@ function WorkerCampaigns() {
     ? campaigns
     : campaigns.filter((c) => c.platform === platformFilter))
     .slice()
-    .sort((a, b) =>
-      sort === 'reward-high' ? Number(b.reward_per_task ?? 0) - Number(a.reward_per_task ?? 0)
-      : sort === 'reward-low' ? Number(a.reward_per_task ?? 0) - Number(b.reward_per_task ?? 0)
-      : +new Date(b.created_at) - +new Date(a.created_at))
+    .sort((a, b) => {
+      const olderFirst = +new Date(a.created_at) - +new Date(b.created_at)
+      if (sort === 'reward-high') return (Number(b.reward_per_task ?? 0) - Number(a.reward_per_task ?? 0)) || olderFirst
+      if (sort === 'reward-low') return (Number(a.reward_per_task ?? 0) - Number(b.reward_per_task ?? 0)) || olderFirst
+      return +new Date(b.created_at) - +new Date(a.created_at)
+    })
   const topThreshold = campaigns.length > 2
     ? [...campaigns].map((c) => Number(c.reward_per_task ?? 0)).sort((a, b) => b - a)[Math.floor(campaigns.length / 4)]
     : Infinity
@@ -884,8 +886,8 @@ function WorkerCampaigns() {
                 <span className="vc-job-chips">
                   <ActionBadges actions={c.required_actions} />
                   {c.vpn_required
-                    ? <span className="vc-vpn-chip"><ShieldCheck size={13} strokeWidth={2.6} /> VPN required{c.vpn_note ? `: ${c.vpn_note}` : ''}</span>
-                    : <span className="vc-novpn-chip">No VPN needed</span>}
+                    ? <span className="vc-vpn-chip"><ShieldCheck size={13} strokeWidth={2.6} /> VPN{c.vpn_note ? `: ${c.vpn_note}` : ''}</span>
+                    : <span className="vc-novpn-chip">No VPN</span>}
                 </span>
                 <span className="vc-job-progress">
                   <span>{done} OF {qty} completed</span>
