@@ -12,7 +12,7 @@
     "testMode": false,
     "bannerEnabled": true,
     "gameId": "5594660",
-    "bannerPlacement": "Banner_Android",
+    "bannerPlacement": "Banner",
     "interstitialEnabled": true,
     "interstitialPlacement": "Interstitial_Android",
     "rewardedEnabled": true,
