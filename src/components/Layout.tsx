@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, Briefcase, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Megaphone, Play, PlusCircle, Radio, Receipt, Rocket, ScrollText, Search, Settings, Smartphone, Star, Ticket, UserRound, Users, Wallet } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, Briefcase, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Megaphone, Play, PlusCircle, Radio, Receipt, Rocket, ScrollText, Search, Settings, Smartphone, Ticket, UserRound, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -72,7 +72,7 @@ function useKeyboardGuard() {
 }
 
 // Desktop dashboard menu (William, 2026-12-13 — screenshot type, original):
-// Find Jobs / Post New Job / Premium / My Work / My Jobs / Notifications /
+// Find Jobs / Post New Job / My Work / My Jobs / Notifications /
 // Deposit / Share & Earn / Transactions / Advertisement / Ticket,
 // mapped to real TazUp pages; unbuilt items show "Soon", never fake pages.
 const DESK_NAV: { to?: string; label: string; icon: LucideIcon; soon?: boolean }[] = [
@@ -80,7 +80,6 @@ const DESK_NAV: { to?: string; label: string; icon: LucideIcon; soon?: boolean }
   { to: '/tasks', label: 'Find Jobs', icon: Search },
   { to: '/videos', label: 'Video Jobs', icon: Play },
   { to: '/create-task', label: 'Post New Job', icon: PlusCircle },
-  { label: 'Premium', icon: Star, soon: true },
   { to: '/tasks', label: 'My Work', icon: Briefcase },
   { to: '/videos', label: 'My Jobs', icon: Megaphone },
   { to: '/deposit', label: 'Deposit', icon: ArrowDownToLine },

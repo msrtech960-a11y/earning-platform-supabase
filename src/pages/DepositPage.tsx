@@ -9,7 +9,7 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { QrCode, Wallet } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, ChevronRight, Copy, QrCode, Wallet } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchPaymentMethods } from '../lib/data'
@@ -210,50 +210,23 @@ export function DepositPage() {
     pollUntilDone(pollBody)
   }
 
-  return (
-    <div className="page">
-      <PageHead title="Deposit" sub="Send money with bKash or Nagad, then verify it here." />
-      {error ? <Notice tone="error">{error}</Notice> : null}
-
-      <Card>
-        <h3>Payment methods</h3>
-        {methods.length === 0 ? (
-          <EmptyState title="No payment methods yet" body="The admin has not set up a payment method. Please check back later." />
-        ) : (
-          methods.map((m) => (
-            <div key={m.id} className="list-row">
-              <span className="list-row-ico">
-                {m.image_url ? (
-                  <img src={m.image_url} alt={`${m.name} icon`} className="method-icon-img" />
-                ) : (
-                  <Icon3D icon={m.kind === 'qr' ? QrCode : Wallet} tone={selectedId === m.id ? 'gold' : 'navy'} size="sm" />
-                )}
-              </span>
-              <div className="list-row-main">
-                <div className="list-row-title">{m.name}</div>
-                <div className="list-row-sub">
-                  {m.kind === 'auto' ? 'Auto — verify with TrxID' : 'QR — verify with your phone number'}
-                  {m.number ? ` · ${m.number}` : ''}
-                </div>
-              </div>
-              <Button
-                tone={selectedId === m.id ? 'navy' : 'gold'}
-                className="btn-sm"
-                onClick={() => {
-                  setSelectedId(m.id)
-                  setSubmitted(false)
-                  setError('')
-                }}
-              >
-                {selectedId === m.id ? 'Selected' : 'Select'}
-              </Button>
-            </div>
-          ))
-        )}
-      </Card>
-
-      {selected ? (
-        <Card className="mt">
+  // Dedicated detail screen: only this method, nothing else (William).
+  if (selected) {
+    return (
+      <div className="page method-detail">
+        <button
+          type="button"
+          className="detail-back"
+          onClick={() => {
+            closePopup()
+            setSelectedId('')
+            setError('')
+          }}
+        >
+          <ArrowLeft size={18} /> All payment methods
+        </button>
+        {error ? <Notice tone="error">{error}</Notice> : null}
+        <Card className="method-detail-card">
           <div className="method-head">
             {selected.image_url ? (
               <img src={selected.image_url} alt={`${selected.name} icon`} className="method-icon-img method-icon-img-lg" />
@@ -262,9 +235,26 @@ export function DepositPage() {
             )}
             <h3>{selected.name}</h3>
           </div>
+          <ol className="guide-steps">
+            {selected.kind === 'auto' ? (
+              <>
+                <li><span>1</span><p>Open your <b>{selected.name}</b> app and choose <b>Send Money</b>.</p></li>
+                <li><span>2</span><p>Send money to the number above{selected.number ? <> (<b className="mono">{selected.number}</b>)</> : null}. Any amount you want to deposit.</p></li>
+                <li><span>3</span><p>After payment, copy the <b>TrxID</b> from your payment confirmation message.</p></li>
+                <li><span>4</span><p>Paste the <b>TrxID</b> and your own number below, then tap <b>Verify</b>. The money is added automatically.</p></li>
+              </>
+            ) : (
+              <>
+                <li><span>1</span><p>Open any payment app ({selected.name} / bKash / Nagad / bank app) and choose <b>Scan QR</b>.</p></li>
+                <li><span>2</span><p>Scan the QR code above and complete the payment.</p></li>
+                <li><span>3</span><p>Come back here and paste the <b>number you paid from</b> below.</p></li>
+                <li><span>4</span><p>Tap <b>Verify</b> — the money is added automatically.</p></li>
+              </>
+            )}
+          </ol>
           {selected.kind === 'qr' && selected.image_url ? (
             <p>
-              <img src={selected.image_url} alt={`${selected.name} QR code`} width={220} />
+              <img src={selected.image_url} alt={`${selected.name} QR code`} className="qr-detail-img" />
             </p>
           ) : null}
           {selected.kind === 'qr' && !selected.image_url && selected.link ? (
@@ -282,12 +272,15 @@ export function DepositPage() {
             </p>
           ) : null}
           {selected.number ? (
-            <p>
-              Number: <span className="mono">{selected.number}</span>{' '}
-              <Button tone="ghost" className="btn-sm" onClick={() => void copyText(selected.number ?? '', 'number')}>
-                {copied === 'number' ? 'Copied!' : 'Copy number'}
+            <div className="pay-number">
+              <div>
+                <div className="pay-number-label">Send money to this number</div>
+                <div className="pay-number-value mono">{selected.number}</div>
+              </div>
+              <Button tone="gold" className="btn-sm" onClick={() => void copyText(selected.number ?? '', 'number')}>
+                {copied === 'number' ? <><CheckCircle2 size={15} /> Copied</> : <><Copy size={15} /> Copy</>}
               </Button>
-            </p>
+            </div>
           ) : null}
           {selected.link && selected.kind === 'auto' ? (
             <p className="small">
@@ -296,11 +289,6 @@ export function DepositPage() {
               </a>
             </p>
           ) : null}
-          <p className="muted small">
-            {selected.kind === 'auto'
-              ? `Send money to the number above, then enter the TrxID from your payment message and your own number below.`
-              : `Scan the QR code and pay, then enter your own number below so the payment can be matched.`}
-          </p>
 
           {submitted ? null : (
             <form onSubmit={onVerify}>
@@ -331,33 +319,6 @@ export function DepositPage() {
             </form>
           )}
         </Card>
-      ) : null}
-
-      <Card className="mt">
-        <h3>My deposits</h3>
-        {deposits.length === 0 ? (
-          <EmptyState title="No deposits yet" body="Your deposits will appear here once submitted." />
-        ) : (
-          deposits.map((d) => (
-            <div key={d.id} className="list-row">
-              <div className="list-row-main">
-                <div className="list-row-title">
-                  {d.method_name} · {d.trx_id}
-                </div>
-                <div className="list-row-sub">
-                  {formatDate(d.created_at)} · {d.kind}
-                </div>
-              </div>
-              <span className="list-row-amount">
-                {d.status === 'pending' && d.amount <= 0.01 ? '—' : formatTaka(d.amount)}
-              </span>
-              {statusBadge(d.status)}
-              {d.verified ? <span className="small muted">Verified</span> : null}
-            </div>
-          ))
-        )}
-      </Card>
-
       {/* Verify popup: the screen behind blurs and the popup pops in and
           keeps gently popping while it verifies, then shows the result. */}
       {submitted ? (
@@ -419,6 +380,77 @@ export function DepositPage() {
           </div>
         </div>
       ) : null}
+      </div>
+    )
+  }
+
+  return (
+    <div className="page">
+      <PageHead title="Deposit" sub="Send money with bKash or Nagad, then verify it here." />
+      {error ? <Notice tone="error">{error}</Notice> : null}
+
+      <Card>
+        <h3>Payment methods</h3>
+        {methods.length === 0 ? (
+          <EmptyState title="No payment methods yet" body="The admin has not set up a payment method. Please check back later." />
+        ) : (
+          methods.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className="method-card"
+              onClick={() => {
+                setSelectedId(m.id)
+                setSubmitted(false)
+                setError('')
+                window.scrollTo({ top: 0 })
+              }}
+            >
+              <span className="list-row-ico">
+                {m.image_url ? (
+                  <img src={m.image_url} alt={`${m.name} icon`} className="method-icon-img" />
+                ) : (
+                  <Icon3D icon={m.kind === 'qr' ? QrCode : Wallet} tone="navy" size="sm" />
+                )}
+              </span>
+              <span className="list-row-main">
+                <span className="list-row-title">{m.name}</span>
+                <span className="list-row-sub">
+                  {m.kind === 'auto' ? 'Auto — verify with TrxID' : 'QR — verify with your phone number'}
+                  {m.number ? ` · ${m.number}` : ''}
+                </span>
+              </span>
+              <ChevronRight className="method-card-chev" size={20} />
+            </button>
+          ))
+        )}
+      </Card>
+
+      <Card className="mt">
+        <h3>My deposits</h3>
+        {deposits.length === 0 ? (
+          <EmptyState title="No deposits yet" body="Your deposits will appear here once submitted." />
+        ) : (
+          deposits.map((d) => (
+            <div key={d.id} className="list-row">
+              <div className="list-row-main">
+                <div className="list-row-title">
+                  {d.method_name} · {d.trx_id}
+                </div>
+                <div className="list-row-sub">
+                  {formatDate(d.created_at)} · {d.kind}
+                </div>
+              </div>
+              <span className="list-row-amount">
+                {d.status === 'pending' && d.amount <= 0.01 ? '—' : formatTaka(d.amount)}
+              </span>
+              {statusBadge(d.status)}
+              {d.verified ? <span className="small muted">Verified</span> : null}
+            </div>
+          ))
+        )}
+      </Card>
+
     </div>
   )
 }

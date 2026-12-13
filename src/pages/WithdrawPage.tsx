@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Wallet as WalletIcon } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Wallet as WalletIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchSettings, fetchWallet, fetchWithdrawalMethods, settingNum } from '../lib/data'
@@ -19,7 +19,6 @@ import {
   Icon3D,
   Notice,
   PageHead,
-  SelectInput,
   Spinner,
   statusBadge,
   TextInput,
@@ -35,6 +34,7 @@ export function WithdrawPage() {
   const [minWithdrawal, setMinWithdrawal] = useState(100)
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState('bKash')
+  const [detailOpen, setDetailOpen] = useState(false)
   const [accountDetails, setAccountDetails] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -128,60 +128,40 @@ export function WithdrawPage() {
     setMsg('Withdrawal requested. The admin will send the money and mark it paid.')
   }
 
-  return (
-    <div className="page">
-      <PageHead title="Withdraw" sub="Request your earnings to your own account." />
-      {error ? <Notice tone="error">{error}</Notice> : null}
-      {msg ? <Notice tone="ok">{msg}</Notice> : null}
-
-      <div className="balance-card">
-        <div className="balance-label">Available to withdraw</div>
-        <div className="balance-value">{formatTaka(available)}</div>
-        <div className="balance-sub">
-          Balance {formatTaka(balance)} · Pending withdrawals {formatTaka(pendingTotal)} · Minimum{' '}
-          {formatTaka(minWithdrawal)}
+  // Dedicated detail screen: only this method, nothing else (William).
+  if (detailOpen) {
+    const current = wdMethods.find((m) => m.name === method)
+    return (
+      <div className="page method-detail">
+        <button type="button" className="detail-back" onClick={() => setDetailOpen(false)}>
+          <ArrowLeft size={18} /> All withdrawal methods
+        </button>
+        {error ? <Notice tone="error">{error}</Notice> : null}
+        {msg ? <Notice tone="ok">{msg}</Notice> : null}
+        <div className="balance-card">
+          <div className="balance-label">Available to withdraw</div>
+          <div className="balance-value">{formatTaka(available)}</div>
+          <div className="balance-sub">
+            Balance {formatTaka(balance)} · Pending withdrawals {formatTaka(pendingTotal)} · Minimum{' '}
+            {formatTaka(minWithdrawal)}
+          </div>
         </div>
-      </div>
-
-      <Card className="mt">
-        <h3>Withdrawal method</h3>
-        {wdMethods.length === 0 ? (
-          <Field label="Method">
-            <SelectInput value={method} onChange={(e) => setMethod(e.target.value)}>
-              {METHODS.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </SelectInput>
-          </Field>
-        ) : (
-          wdMethods.map((m) => (
-            <div key={m.id} className="list-row">
-              <span className="list-row-ico">
-                {m.image_url ? (
-                  <img src={m.image_url} alt={`${m.name} icon`} className="method-icon-img" />
-                ) : (
-                  <Icon3D icon={WalletIcon} tone={method === m.name ? 'gold' : 'navy'} size="sm" />
-                )}
-              </span>
-              <div className="list-row-main">
-                <div className="list-row-title">{m.name}</div>
-                <div className="list-row-sub">Withdraw to your {m.name} account</div>
-              </div>
-              <Button
-                tone={method === m.name ? 'navy' : 'gold'}
-                className="btn-sm"
-                onClick={() => setMethod(m.name)}
-              >
-                {method === m.name ? 'Selected' : 'Select'}
-              </Button>
-            </div>
-          ))
-        )}
-      </Card>
-
-      <Card className="mt">
+        <Card className="method-detail-card">
+          <div className="method-head">
+            {current?.image_url ? (
+              <img src={current.image_url} alt={`${method} icon`} className="method-icon-img method-icon-img-lg" />
+            ) : (
+              <Icon3D icon={WalletIcon} tone="gold" size="lg" />
+            )}
+            <h3>Withdraw to {method}</h3>
+          </div>
+          <ol className="guide-steps">
+            <li><span>1</span><p>Enter the amount you want to withdraw (minimum <b>{formatTaka(minWithdrawal)}</b>).</p></li>
+            <li><span>2</span><p>Enter your own <b>{method}</b> number carefully — the money will be sent to this number.</p></li>
+            <li><span>3</span><p>Tap <b>Request withdrawal</b>. The admin will send the money and mark it paid.</p></li>
+          </ol>
+        </Card>
+      <Card className="method-detail-card">
         <form onSubmit={onSubmit}>
           <Field label="Amount (Tk)" hint={`Minimum ${formatTaka(minWithdrawal)}. At most ${formatTaka(available)} right now.`}>
             <TextInput
@@ -210,6 +190,59 @@ export function WithdrawPage() {
             {busy ? 'Submitting…' : 'Request withdrawal'}
           </Button>
         </form>
+      </Card>
+
+      </div>
+    )
+  }
+
+  return (
+    <div className="page">
+      <PageHead title="Withdraw" sub="Request your earnings to your own account." />
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      {msg ? <Notice tone="ok">{msg}</Notice> : null}
+
+      <div className="balance-card">
+        <div className="balance-label">Available to withdraw</div>
+        <div className="balance-value">{formatTaka(available)}</div>
+        <div className="balance-sub">
+          Balance {formatTaka(balance)} · Pending withdrawals {formatTaka(pendingTotal)} · Minimum{' '}
+          {formatTaka(minWithdrawal)}
+        </div>
+      </div>
+
+      <Card className="mt">
+        <h3>Withdrawal method</h3>
+        {(wdMethods.length === 0
+          ? METHODS.map((name) => ({ id: name, name, image_url: null as string | null }))
+          : wdMethods
+        ).map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            className="method-card"
+            onClick={() => {
+              setMethod(m.name)
+              setDetailOpen(true)
+              setError('')
+              setMsg('')
+              window.scrollTo({ top: 0 })
+            }}
+          >
+            <span className="list-row-ico">
+              {m.image_url ? (
+                <img src={m.image_url} alt={`${m.name} icon`} className="method-icon-img" />
+              ) : (
+                <Icon3D icon={WalletIcon} tone="navy" size="sm" />
+              )}
+            </span>
+            <span className="list-row-main">
+              <span className="list-row-title">{m.name}</span>
+              <span className="list-row-sub">Withdraw to your {m.name} account</span>
+            </span>
+            <ChevronRight className="method-card-chev" size={20} />
+          </button>
+        ))}
       </Card>
 
       <Card className="mt">
