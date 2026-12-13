@@ -76,7 +76,20 @@ export function UserLayout() {
   useKeyboardGuard()
   const nav = NAV.filter((n) => !n.feature || features[n.feature])
   return (
-    <div className="app-shell">
+    <div className="app-shell user-shell">
+      <aside className="desktop-sidebar" aria-label="Main navigation">
+        <div className="desktop-brand">
+          <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png" alt="TazUp logo" />
+          <span>TazUp</span>
+        </div>
+        {nav.map((n) => (
+          <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'active' : '')}>
+            <n.icon size={19} />
+            {n.label}
+          </NavLink>
+        ))}
+        <div className="desktop-sidebar-foot">Earn Taka · Worker &amp; Publisher</div>
+      </aside>
       <main className="page-main">
         <Outlet />
       </main>

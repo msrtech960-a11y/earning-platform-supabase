@@ -2,6 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { Capacitor } from '@capacitor/core'
+
+// Desktop layout is WEB-only: the native app always keeps the mobile
+// shape (480px column + bottom nav), whatever the screen width.
+document.body.classList.toggle('is-native', Capacitor.isNativePlatform())
 
 // Deep-link fix: the app uses HashRouter, so a direct link like
 // /login loads index.html with an empty hash and shows the landing
