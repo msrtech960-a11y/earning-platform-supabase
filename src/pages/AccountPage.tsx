@@ -12,7 +12,6 @@ import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowDownToLine,
-  Bell,
   Check,
   Copy,
   Eye,
@@ -29,16 +28,15 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import { useLiveTick } from '../lib/liveSync'
-import { fetchMyNotifications, fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
-import type { AccountMode, Notification, Wallet as WalletData } from '../lib/types'
+import { fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
+import { claimLevelRewards, fetchLevels, type LevelRow } from '../lib/levels'
+import type { AccountMode, Wallet as WalletData } from '../lib/types'
 import { VerifyBadgeButton } from '../components/VerifyCard'
 import {
   Avatar,
   Badge,
   Button,
   Card,
-  EmptyState,
-  formatDate,
   formatDateOnly,
   formatTaka,
   Icon3D,
@@ -98,7 +96,8 @@ export function AccountPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appConfig.features.publisherMode, mode])
   const [wallet, setWallet] = useState<WalletData | null>(null)
-  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [levels, setLevels] = useState<LevelRow[]>([])
+  const [levelNotice, setLevelNotice] = useState('')
   const [referralCount, setReferralCount] = useState(0)
   const [referralCommission, setReferralCommission] = useState(0)
   const [oldPassword, setOldPassword] = useState('')
@@ -164,10 +163,14 @@ export function AccountPage() {
     if (!user) return
     let cancelled = false
     ;(async () => {
-      const [w, notes] = await Promise.all([fetchWallet(user.id), fetchMyNotifications(user.id)])
+      const claimed = await claimLevelRewards()
+      if (claimed.length > 0 && !cancelled) {
+        setLevelNotice(claimed.map((c) => `${c.emoji} ${c.level} level reward ${formatTaka(c.reward)} added to your Earning balance!`).join(' '))
+      }
+      const [w, lv] = await Promise.all([fetchWallet(user.id), fetchLevels()])
       if (cancelled) return
       setWallet(w)
-      setNotifications(notes)
+      setLevels(lv)
       if (profile) {
         const stats = await fetchReferralStats(profile)
         if (cancelled) return
@@ -183,12 +186,6 @@ export function AccountPage() {
   }, [user?.id, profile?.id, liveTick])
 
   if (loading) return <Spinner />
-
-  const markRead = async (n: Notification) => {
-    if (n.read) return
-    setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)))
-    await supabase.from('notifications').update({ read: true }).eq('id', n.id)
-  }
 
   const copyCode = async () => {
     if (!profile?.referral_code) return
@@ -324,7 +321,7 @@ export function AccountPage() {
             <p className="profile-email">{profile?.email ?? user?.email ?? ''}</p>
             <p className="profile-joined">📅 Member since {formatDateOnly(profile?.created_at)}</p>
             <div className="profile-hero-level">
-              <LevelChip totalEarned={Number(wallet?.total_earned ?? 0)} />
+              <LevelChip totalEarned={Number(wallet?.total_earned ?? 0)} levels={levels} />
             </div>
           </div>
         </div>
@@ -337,11 +334,12 @@ export function AccountPage() {
       </div>
 
       {avatarMsg ? <Notice tone="ok">{avatarMsg}</Notice> : null}
+      {levelNotice ? <Notice tone="ok">🏆 {levelNotice}</Notice> : null}
 
       {/* ---- Member status (moved from Home, William 2026-12-13) ---- */}
       {(() => {
         const totalEarned = Number(wallet?.total_earned ?? 0)
-        const level = memberLevel(totalEarned)
+        const level = memberLevel(totalEarned, levels)
         return (
           <Card className="mt">
             <div className="level-progress-head">
@@ -356,6 +354,7 @@ export function AccountPage() {
                   {level.next
                     ? `Earn ${formatTaka(Math.max(0, level.next.min - totalEarned))} more to reach ${level.next.emoji} ${level.next.name}`
                     : '👑 You reached the highest level — Legend!'}
+                  {level.next && level.nextReward > 0 ? ` · Reward ${formatTaka(level.nextReward)}` : ''}
                 </p>
               </div>
             </div>
@@ -367,7 +366,7 @@ export function AccountPage() {
               aria-valuemax={100}
               aria-label="Progress to next level"
             >
-              <div className="level-progress-bar" style={{ width: `${Math.round(level.progress * 100)}%` }} />
+              <div className="level-progress-fill" style={{ width: `${Math.round(level.progress * 100)}%` }} />
             </div>
           </Card>
         )
@@ -577,36 +576,6 @@ export function AccountPage() {
         )}
       </Card>
 
-      {/* ---- Notifications ---- */}
-      <Card className="mt">
-        <div className="account-section-head">
-          <Icon3D icon={Bell} tone="navy" size="md" />
-          <div>
-            <h3>🔔 Notifications</h3>
-            <p>Updates about your tasks, deposits and withdrawals.</p>
-          </div>
-        </div>
-        {notifications.length === 0 ? (
-          <EmptyState title="🔕 No notifications" body="Updates about your tasks, deposits and withdrawals will appear here." />
-        ) : (
-          notifications.map((n) => (
-            <div
-              key={n.id}
-              className="list-row"
-              onClick={() => void markRead(n)}
-              style={{ cursor: n.read ? 'default' : 'pointer' }}
-            >
-              <div className="list-row-main">
-                <div className="list-row-title">
-                  {n.title} {!n.read ? '•' : ''}
-                </div>
-                <div className="list-row-sub">{n.body}</div>
-                <div className="list-row-sub">{formatDate(n.created_at)}</div>
-              </div>
-            </div>
-          ))
-        )}
-      </Card>
 
       <div className="mt">
         <Button tone="danger" block onClick={logOut}>

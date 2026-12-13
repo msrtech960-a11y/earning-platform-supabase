@@ -3062,3 +3062,8 @@ a{transition:color .16s}
 .se-member-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .se-member-earn{color:#15803d;font-variant-numeric:tabular-nums;font-size:14px}
 @media(prefers-reduced-motion:reduce){.se-hero,.se-card,.se-stat,.se-hero-img{animation:none}}
+
+/* Levels: gold progress fill to the end (William 2026-12-13) */
+.level-progress{height:12px;border-radius:999px;background:#eef0f4;border:1px solid var(--line);overflow:hidden}
+.level-progress-fill{height:100%;min-width:12px;border-radius:999px;background:linear-gradient(90deg,#d99a06,#f5c542 55%,#ffe08a);box-shadow:inset 0 1px 0 rgba(255,255,255,.65);transition:width .6s var(--ease)}
+.check-row{display:flex;align-items:center;gap:8px;margin:10px 0;font-weight:600}

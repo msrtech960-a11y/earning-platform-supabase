@@ -285,23 +285,30 @@ const MEMBER_LEVELS: { name: string; emoji: string; min: number }[] = [
 ]
 
 /** Member level from lifetime total earned (Tk). */
-export function memberLevel(totalEarned: number): MemberLevel {
+export function memberLevel(
+  totalEarned: number,
+  levels?: { name: string; emoji: string; threshold: number; reward?: number }[],
+): MemberLevel & { reward: number; nextReward: number } {
+  const list = (levels && levels.length > 0
+    ? levels.map((l) => ({ name: l.name, emoji: l.emoji, min: Number(l.threshold), reward: Number(l.reward ?? 0) }))
+    : MEMBER_LEVELS.map((l) => ({ ...l, reward: 0 }))
+  ).sort((a, b) => a.min - b.min)
   const earned = Number.isFinite(totalEarned) ? Math.max(0, totalEarned) : 0
   let idx = 0
-  for (let i = 0; i < MEMBER_LEVELS.length; i++) {
-    if (earned >= MEMBER_LEVELS[i].min) idx = i
+  for (let i = 0; i < list.length; i++) {
+    if (earned >= list[i].min) idx = i
   }
-  const current = MEMBER_LEVELS[idx]
-  const next = idx + 1 < MEMBER_LEVELS.length ? MEMBER_LEVELS[idx + 1] : null
+  const current = list[idx]
+  const next = idx + 1 < list.length ? list[idx + 1] : null
   const progress = next
     ? Math.min(1, Math.max(0, (earned - current.min) / (next.min - current.min)))
     : 1
-  return { name: current.name, emoji: current.emoji, min: current.min, next, progress }
+  return { name: current.name, emoji: current.emoji, min: current.min, next, progress, reward: current.reward, nextReward: next?.reward ?? 0 }
 }
 
 /** Pill showing the member's level, e.g. "🥇 Gold member". */
-export function LevelChip({ totalEarned }: { totalEarned: number }) {
-  const level = memberLevel(totalEarned)
+export function LevelChip({ totalEarned, levels }: { totalEarned: number; levels?: { name: string; emoji: string; threshold: number; reward?: number }[] }) {
+  const level = memberLevel(totalEarned, levels)
   return (
     <span className="level-chip">
       <span aria-hidden="true">{level.emoji}</span> {level.name} member
