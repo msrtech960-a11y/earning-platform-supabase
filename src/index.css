@@ -3262,3 +3262,43 @@ a{transition:color .16s}
 .lp2 .lp2-service li { display:flex; align-items:center; gap:9px; }
 .lp2 .lp2-service li .ico-3d-sm { width:24px; height:24px; border-radius:7px; flex:none; }
 .lp2 .lp2-service li .ico-3d-sm svg { width:14px; height:14px; }
+
+/* Video campaign job cards + detail (2026-12-13) */
+.vc-job-card{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e7eaf2;border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 6px 22px rgba(23,32,68,.06);cursor:pointer;font:inherit;color:inherit;transition:transform .15s ease,box-shadow .15s ease}
+.vc-job-card:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(23,32,68,.12)}
+.vc-job-card:active{transform:scale(.995)}
+.vc-job-top{display:flex;gap:14px;align-items:flex-start}
+.vc-job-logo{flex:0 0 auto;width:64px;height:64px;border-radius:18px;background:linear-gradient(145deg,#fff7e0,#ffe9b8);display:flex;align-items:center;justify-content:center}
+.vc-job-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vc-job-title{font-weight:800;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.vc-detail-title{font-weight:800;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+.vc-job-reward{font-weight:900;font-size:19px;color:#0a8a4d;font-variant-numeric:tabular-nums}
+.vc-job-meta{color:#68738c;font-size:13px}
+.vc-job-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.vc-job-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.vc-vpn-chip{display:inline-flex;align-items:center;gap:5px;background:#e7f7ee;color:#067647;border:1px solid #b7e4c7;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:700}
+.vc-novpn-chip{display:inline-flex;background:#f1f4fa;color:#5b6b8c;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600}
+.vc-job-progress{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12.5px;font-weight:700;color:#42506e}
+.vc-job-progress .job-progress-bar{flex:1}
+.vc-back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;font:inherit;font-weight:800;color:#1d2b53;cursor:pointer;padding:6px 0 12px}
+.vc-detail-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.vc-detail-stats>div{display:flex;gap:9px;align-items:center;background:#f7f9fd;border:1px solid #e7ecf6;border-radius:16px;padding:11px}
+.vc-detail-stats span{display:flex;flex-direction:column;min-width:0}
+.vc-detail-stats small{color:#68738c;font-size:11.5px}
+.vc-steps{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:10px;line-height:1.5}
+.vc-guideline{display:flex;gap:10px;align-items:flex-start;margin-top:16px;background:#f1f6ff;border:1px solid #d6e4ff;border-radius:16px;padding:13px 14px;line-height:1.45}
+.vc-guideline-vpn{background:#e9f9f0;border-color:#b7e4c7}
+.vc-publisher-card{display:flex;gap:14px;align-items:center}
+.vc-publisher-name{font-weight:800;font-size:16px;display:flex;gap:6px;align-items:center}
+.vc-verified-ico{color:#1d9bf0}
+.vc-detail-note{margin-top:14px}
+.vc-vpn-box{background:#f7f9fd;border:1px solid #e7ecf6;border-radius:18px;padding:14px;margin-bottom:16px}
+.vc-vpn-toggle{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;font:inherit;cursor:pointer;text-align:left;padding:0}
+.vc-vpn-toggle-text{display:flex;gap:11px;align-items:center}
+.vc-vpn-toggle-text span{display:flex;flex-direction:column}
+.vc-vpn-toggle-text small{color:#68738c}
+.vc-switch{flex:0 0 auto;width:52px;height:30px;border-radius:999px;background:#cbd5e6;position:relative;transition:background .2s}
+.vc-switch span{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:left .2s}
+.vc-vpn-on .vc-switch{background:#12b76a}
+.vc-vpn-on .vc-switch span{left:25px}
+@media (max-width:420px){.vc-job-side .vc-platform-tag{display:none}.vc-detail-stats{grid-template-columns:1fr 1fr 1fr;gap:7px}.vc-detail-stats>div{padding:9px 7px;gap:6px}}

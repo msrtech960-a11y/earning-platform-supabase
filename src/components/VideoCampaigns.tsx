@@ -20,10 +20,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { showInterstitialAd } from '../services/admob.service'
-import { Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, Play, Plus, ReceiptText, Rocket, Share2, Target, ThumbsUp, Trash2, TriangleAlert, Wallet, X } from 'lucide-react'
+import { Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, Plus, ReceiptText, Rocket, Share2, ShieldCheck, Target, ThumbsUp, Trash2, TriangleAlert, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { useAuth } from '../lib/auth'
@@ -134,7 +133,7 @@ function proofPathFromUrl(url: string): string | null {
   }
 }
 
-function ActionBadges({ actions }: { actions: string[] | null | undefined }) {
+export function ActionBadges({ actions }: { actions: string[] | null | undefined }) {
   if (!actions || actions.length === 0) return null
   return (
     <span className="vc-action-badges">
@@ -181,6 +180,8 @@ function PublisherCampaigns() {
   const [reward, setReward] = useState('')
   const [quantity, setQuantity] = useState('')
   const [proofImages, setProofImages] = useState(1)
+  const [vpnRequired, setVpnRequired] = useState(false)
+  const [vpnNote, setVpnNote] = useState('')
 
   // Live total from the server (total only — proof fee stays hidden).
   const [totalCost, setTotalCost] = useState<number | null>(null)
@@ -287,7 +288,7 @@ function PublisherCampaigns() {
       )
     }
     setBusy(true)
-    const { data, error: rpcErr } = await supabase.rpc('create_video_campaign', {
+    const baseParams = {
       p_platform: platform,
       p_title: title.trim(),
       p_link: link.trim(),
@@ -295,7 +296,21 @@ function PublisherCampaigns() {
       p_reward: rewardNum,
       p_quantity: quantityNum,
       p_proof_images: proofImages,
+    }
+    let { data, error: rpcErr } = await supabase.rpc('create_video_campaign', {
+      ...baseParams,
+      p_vpn_required: vpnRequired,
+      p_vpn_note: vpnRequired ? vpnNote.trim() : '',
     })
+    // Before migration 0024 the VPN params do not exist yet: retry the
+    // old signature only when VPN is off (never silently drop a VPN ask).
+    if (rpcErr && !vpnRequired && /p_vpn|create_video_campaign|schema cache|function/i.test(rpcErr.message)) {
+      const retry = await supabase.rpc('create_video_campaign', baseParams)
+      data = retry.data; rpcErr = retry.error
+    } else if (rpcErr && vpnRequired && /p_vpn|schema cache/i.test(rpcErr.message)) {
+      setBusy(false)
+      return setError('VPN option is not active yet — migration 0024 must be run first.')
+    }
     setBusy(false)
     if (rpcErr) return setError(rpcErr.message)
     const result = data as RpcResult | null
@@ -314,6 +329,8 @@ function PublisherCampaigns() {
     setLink('')
     setReward('')
     setQuantity('')
+    setVpnRequired(false)
+    setVpnNote('')
     await load()
   }
 
@@ -513,6 +530,29 @@ function PublisherCampaigns() {
             </div>
           </div>
 
+
+          <div className="vc-step">
+            <span className="vc-step-num">6</span>
+            <span className="vc-step-title">VPN</span>
+            <span className="vc-step-hint">worker guideline</span>
+          </div>
+          <div className="vc-vpn-box">
+            <button type="button" role="switch" aria-checked={vpnRequired}
+              className={`vc-vpn-toggle${vpnRequired ? ' vc-vpn-on' : ''}`}
+              onClick={() => setVpnRequired((v) => !v)}>
+              <span className="vc-vpn-toggle-text">
+                <Icon3D icon={ShieldCheck} tone={vpnRequired ? 'green' : 'grey'} size="sm" />
+                <span><strong>VPN required</strong><small>{vpnRequired ? 'Worker must use VPN' : 'No VPN needed'}</small></span>
+              </span>
+              <span className="vc-switch" aria-hidden="true"><span /></span>
+            </button>
+            {vpnRequired ? (
+              <Field label="VPN country / note">
+                <TextInput value={vpnNote} onChange={(e) => setVpnNote(e.target.value)}
+                  placeholder="e.g. USA VPN — watch full video" maxLength={200} />
+              </Field>
+            ) : null}
+          </div>
           <div className="vc-summary">
             <div className="vc-summary-row">
               <span className="vc-sum-label"><Icon3D icon={Target} tone="violet" size="sm" /> Reward per task</span>
@@ -592,6 +632,7 @@ function PublisherCampaigns() {
                     <PlatformIcon platform={c.platform} size="sm" /> {c.platform}
                   </span>
                   <ActionBadges actions={c.required_actions} />
+                  {c.vpn_required ? <span className="vc-vpn-chip"><ShieldCheck size={13} strokeWidth={2.6} /> VPN{c.vpn_note ? `: ${c.vpn_note}` : ''}</span> : null}
                 </div>
                 {qty > 0 ? (
                   <div className="campaign-progress">
@@ -684,6 +725,28 @@ function SubmissionRow({
   )
 }
 
+/** Shrink proof screenshots before upload (max 1080px, JPEG ~0.72) so
+ *  storage stays small even with many users. Falls back to original. */
+export async function compressProof(file: File): Promise<File> {
+  try {
+    const bmp = await createImageBitmap(file)
+    const scale = Math.min(1, 1080 / Math.max(bmp.width, bmp.height))
+    if (scale >= 1 && file.size < 350_000) return file
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bmp.width * scale)
+    canvas.height = Math.round(bmp.height * scale)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return file
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.72))
+    if (!blob || blob.size >= file.size) return file
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
+  } catch {
+    return file
+  }
+}
+
+
 // ===========================================================================
 // Worker: active campaigns feed + proof submission
 // ===========================================================================
@@ -691,14 +754,11 @@ function WorkerCampaigns() {
   const { user } = useAuth()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [msg, setMsg] = useState('')
   const [campaigns, setCampaigns] = useState<VideoCampaign[]>([])
   const [mySubs, setMySubs] = useState<VideoCampaignSubmission[]>([])
-  const [openId, setOpenId] = useState('')
   const [platformFilter, setPlatformFilter] = useState<string>('All')
   const [sort, setSort] = useState<'new' | 'reward-high' | 'reward-low'>('new')
-  const [files, setFiles] = useState<(File | null)[]>([])
-  const [busy, setBusy] = useState(false)
+  const navigate = useNavigate()
 
   const load = async () => {
     if (!user) return
@@ -730,92 +790,6 @@ function WorkerCampaigns() {
 
   const subFor = (campaignId: string) => mySubs.find((s) => s.campaign_id === campaignId)
 
-  const openSubmit = (campaign: VideoCampaign) => {
-    if (openId === campaign.id) {
-      setOpenId('')
-      setFiles([])
-    } else {
-      setOpenId(campaign.id)
-      setFiles(Array.from({ length: campaign.proof_images }, () => null))
-    }
-    setError('')
-    setMsg('')
-  }
-
-
-/** Shrink proof screenshots before upload (max 1080px, JPEG ~0.72) so
- *  storage stays small even with many users. Falls back to original. */
-async function compressProof(file: File): Promise<File> {
-  try {
-    const bmp = await createImageBitmap(file)
-    const scale = Math.min(1, 1080 / Math.max(bmp.width, bmp.height))
-    if (scale >= 1 && file.size < 350_000) return file
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(bmp.width * scale)
-    canvas.height = Math.round(bmp.height * scale)
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return file
-    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.72))
-    if (!blob || blob.size >= file.size) return file
-    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
-  } catch {
-    return file
-  }
-}
-
-  const submitProof = async (campaign: VideoCampaign) => {
-    if (!user) return
-    if (files.length !== campaign.proof_images || files.some((f) => !f)) {
-      setError(
-        `Upload exactly ${campaign.proof_images} proof ${campaign.proof_images === 1 ? 'image' : 'images'} to submit.`,
-      )
-      return
-    }
-    setError('')
-    setMsg('')
-    setBusy(true)
-    const urls: string[] = []
-    for (let i = 0; i < files.length; i++) {
-      const file = await compressProof(files[i] as File)
-      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
-      const path = `${user.id}/${campaign.id}-${i + 1}-${Date.now()}.${ext}`
-      const { error: upErr } = await supabase.storage.from('proof-images').upload(path, file, {
-        contentType: file.type || 'image/jpeg',
-        upsert: false,
-      })
-      if (upErr) {
-        setBusy(false)
-        setError(`Proof image ${i + 1} upload failed: ${upErr.message}`)
-        return
-      }
-      urls.push(supabase.storage.from('proof-images').getPublicUrl(path).data.publicUrl)
-    }
-    const { error: insErr } = await supabase.from('video_campaign_submissions').insert({
-      campaign_id: campaign.id,
-      worker_id: user.id,
-      worker_email: user.email ?? null,
-      action_type: 'all',
-      reward: Number(campaign.reward_per_task ?? 0),
-      proof_urls: urls,
-      status: 'pending',
-    })
-    setBusy(false)
-    if (insErr) {
-      setError(
-        insErr.message.includes('duplicate') || insErr.message.includes('unique')
-          ? 'You already submitted proof for this campaign.'
-          : insErr.message,
-      )
-      return
-    }
-    setOpenId('')
-    setFiles([])
-    setMsg('Proof submitted! The publisher will review it — you get paid on approval.')
-    showInterstitialAd()
-    await load()
-  }
-
   if (loading) return <Spinner small />
 
   const filterPlatforms = CAMPAIGN_PLATFORMS.filter((p) =>
@@ -836,7 +810,6 @@ async function compressProof(file: File): Promise<File> {
   return (
     <>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      {msg ? <Notice tone="ok">{msg}</Notice> : null}
       <Card className="mt">
         {campaigns.length > 0 ? (
           <div className="chip-row vc-filter-row" role="tablist" aria-label="Filter by platform">
@@ -886,121 +859,40 @@ async function compressProof(file: File): Promise<File> {
         ) : (
           visibleCampaigns.map((c) => {
             const qty = c.quantity ?? 0
-            const remaining = Math.max(0, qty - (c.completed_count ?? 0))
+            const done = c.completed_count ?? 0
+            const remaining = Math.max(0, qty - done)
             const mine = subFor(c.id)
-            const isOpen = openId === c.id
-            const actions = c.required_actions ?? []
+            const pct = qty > 0 ? Math.min(100, Math.round((done / qty) * 100)) : 0
             return (
-              <div key={c.id} className="campaign-card vc-worker-card job-row">
-                <div className="campaign-card-head">
-                  <span className="vc-tile-platform">
-                    <PlatformIcon platform={c.platform} size="lg" />
-                  </span>
-                  <div className="list-row-main">
-                    <div className="list-row-title">
-                      {c.title}
+              <button key={c.id} type="button" className="vc-job-card"
+                onClick={() => navigate(`/videos/${c.id}`)}
+                aria-label={`Open ${c.title}`}>
+                <span className="vc-job-top">
+                  <span className="vc-job-logo"><PlatformIcon platform={c.platform} size="lg" /></span>
+                  <span className="vc-job-main">
+                    <span className="vc-job-title">{c.title}
                       {Number(c.reward_per_task ?? 0) >= topThreshold ? <span className="top-job-badge">TOP JOB</span> : null}
-                    </div>
-                    <div className="list-row-sub">
-                      Upload {c.proof_images} proof {c.proof_images === 1 ? 'image' : 'images'} ·{' '}
-                      {formatDate(c.created_at)}
-                    </div>
-                  </div>
-                  <span className="vc-platform-tag">
-                    <PlatformIcon platform={c.platform} size="sm" /> {c.platform}
-                  </span>
-                </div>
-
-                <div className="job-progress">
-                  <span>{c.completed_count ?? 0} OF {qty} completed</span>
-                  <div className="job-progress-bar">
-                    <div className="job-progress-fill" style={{ width: `${qty > 0 ? Math.min(100, Math.round(((c.completed_count ?? 0) / qty) * 100)) : 0}%` }} />
-                  </div>
-                  <span className="job-reward">{formatTaka(c.reward_per_task ?? 0)}</span>
-                </div>
-
-                <div className="vc-task-box">
-                  <div className="vc-task-actions">
-                    <span className="vc-task-label">Do together:</span>
-                    <ActionBadges actions={actions} />
-                  </div>
-                  <div className="vc-task-reward">
-                    Earn <strong>{formatTaka(c.reward_per_task ?? 0)}</strong>
-                    <span className="small muted"> · {remaining} slots left</span>
-                  </div>
-                </div>
-
-                <div className="row-actions">
-                  <Button
-                    tone="navy"
-                    className="btn-sm"
-                    onClick={() => window.open(c.link, '_blank', 'noopener,noreferrer')}
-                  >
-                    <Play size={15} className="inline-ico" /> Open video
-                  </Button>
-                  {mine ? (
-                    <span className="small vc-my-status">
-                      Your proof: {statusBadge(mine.status)}
-                      {mine.status === 'pending' ? ' waiting for publisher review' : ''}
-                      {mine.status === 'approved' ? ` — ${formatTaka(mine.reward)} paid` : ''}
-                      {mine.status === 'rejected' ? ' — rejected by the publisher' : ''}
                     </span>
-                  ) : remaining <= 0 ? (
-                    <span className="small muted">Full — no slots left</span>
-                  ) : (
-                    <Button tone="gold" className="btn-sm" onClick={() => openSubmit(c)}>
-                      {isOpen ? 'Close' : <><ImagePlus size={15} className="inline-ico" /> Submit proof</>}
-                    </Button>
-                  )}
-                </div>
-
-                {isOpen && !mine ? (
-                  <div className="proof-upload-box">
-                    <p className="small muted">
-                      First do {actions.map((t) => actionMeta(t).label).join(' + ')} on the video,
-                      then upload exactly {c.proof_images} proof{' '}
-                      {c.proof_images === 1 ? 'image' : 'images'} (screenshot
-                      {c.proof_images === 1 ? '' : 's'}). Submit unlocks when{' '}
-                      {c.proof_images === 1 ? 'the image is' : 'all images are'} added.
-                    </p>
-                    <div className="proof-slots">
-                      {files.map((file, i) => (
-                        <label key={i} className="proof-slot vc-proof-slot">
-                          {file ? (
-                            <img src={URL.createObjectURL(file)} alt={`Proof ${i + 1} preview`} />
-                          ) : (
-                            <span className="proof-slot-empty">
-                              <ImagePlus size={22} strokeWidth={2.2} />
-                              Image {i + 1}
-                            </span>
-                          )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            hidden
-                            onChange={(e) => {
-                              const f = e.target.files?.[0] ?? null
-                              setFiles((prev) => prev.map((x, j) => (j === i ? f : x)))
-                            }}
-                          />
-                        </label>
-                      ))}
-                    </div>
-                    <Button
-                      tone="green"
-                      block
-                      disabled={busy || files.some((f) => !f)}
-                      onClick={() => void submitProof(c)}
-                    >
-                      {busy
-                        ? 'Submitting…'
-                        : files.some((f) => !f)
-                          ? `Add ${files.filter((f) => !f).length} more image${files.filter((f) => !f).length === 1 ? '' : 's'}`
-                          : `Submit proof & earn ${formatTaka(c.reward_per_task ?? 0)}`}
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
+                    <span className="vc-job-reward">{formatTaka(c.reward_per_task ?? 0)}</span>
+                    <span className="vc-job-meta">{c.platform} · {c.proof_images} proof {c.proof_images === 1 ? 'image' : 'images'}</span>
+                  </span>
+                  <span className="vc-job-side">
+                    <span className="vc-platform-tag"><PlatformIcon platform={c.platform} size="sm" /> {c.platform}</span>
+                    {mine ? statusBadge(mine.status) : remaining <= 0 ? <span className="small muted">Full</span> : null}
+                  </span>
+                </span>
+                <span className="vc-job-chips">
+                  <ActionBadges actions={c.required_actions} />
+                  {c.vpn_required
+                    ? <span className="vc-vpn-chip"><ShieldCheck size={13} strokeWidth={2.6} /> VPN required{c.vpn_note ? `: ${c.vpn_note}` : ''}</span>
+                    : <span className="vc-novpn-chip">No VPN needed</span>}
+                </span>
+                <span className="vc-job-progress">
+                  <span>{done} OF {qty} completed</span>
+                  <span className="job-progress-bar"><span className="job-progress-fill" style={{ width: `${pct}%` }} /></span>
+                  <span>{remaining} slots left</span>
+                </span>
+              </button>
             )
           })
         )}

@@ -23,6 +23,7 @@ import { HomePage } from './pages/HomePage'
 import { TasksPage } from './pages/TasksPage'
 import { TaskDetailPage } from './pages/TaskDetailPage'
 import { CreateTaskPage } from './pages/CreateTaskPage'
+import { VideoCampaignDetailPage } from './pages/VideoCampaignDetailPage'
 import { VideosPage } from './pages/VideosPage'
 import { WalletPage } from './pages/WalletPage'
 import { TransactionsPage } from './pages/TransactionsPage'
@@ -254,6 +255,7 @@ export default function App() {
             <Route path="/tasks/:id" element={<TaskDetailPage />} />
             <Route path="/create-task" element={<CreateTaskPage />} />
             <Route path="/videos" element={<VideosPage />} />
+            <Route path="/videos/:id" element={<VideoCampaignDetailPage />} />
             <Route path="/wallet" element={<WalletPage />} />
             <Route path="/transactions" element={<TransactionsPage />} />
             <Route path="/withdraw" element={<WalletPage section="withdraw" />} />

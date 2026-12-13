@@ -395,6 +395,10 @@ export interface VideoCampaign {
   completed_count: number
   /** 1-5, typed by publisher. */
   proof_images: number
+  /** Publisher: worker must use VPN (migration 0024; absent = no). */
+  vpn_required?: boolean | null
+  /** VPN country / note from publisher (migration 0024). */
+  vpn_note?: string | null
   /** Admin record only — never display to users. */
   proof_price: number
   /** Admin record only — never display to users. */
