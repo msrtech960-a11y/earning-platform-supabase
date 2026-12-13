@@ -11,7 +11,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.join(__dirname, '..')
-const UNITY_SDK = '4.12.5'
+const UNITY_SDK = '4.22.0'
 
 const javaDir = path.join(root, 'android', 'app', 'src', 'main', 'java', 'com', 'tazup', 'app')
 const pluginPath = path.join(javaDir, 'UnityAdsPlugin.java')
