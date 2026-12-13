@@ -28,6 +28,7 @@ import { TransactionsPage } from './pages/TransactionsPage'
 import { AccountPage } from './pages/AccountPage'
 import { SupportPage } from './pages/SupportPage'
 import { ShareEarnPage } from './pages/ShareEarnPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { AdminOverview } from './admin/AdminOverview'
 import { AdminUsers } from './admin/AdminUsers'
 import { AdminTasks } from './admin/AdminTasks'
@@ -127,18 +128,9 @@ function RootRoute() {
   return <Navigate to={isAdmin ? '/admin' : '/home'} replace />
 }
 
+/** Catch-all: beautiful animated 404 (William 2026-12-13). */
 function NotFound() {
-  return (
-    <div className="page">
-      <Card>
-        <EmptyState
-          title="Page not found"
-          body="This page does not exist."
-          action={<Button onClick={() => (window.location.hash = '#/')}>Back to Home</Button>}
-        />
-      </Card>
-    </div>
-  )
+  return <NotFoundPage />
 }
 
 /**
