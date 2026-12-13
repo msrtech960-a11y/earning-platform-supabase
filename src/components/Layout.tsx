@@ -11,6 +11,7 @@ import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import { Avatar, Button, Icon3D, isVerifiedProfile, VerifiedBadge } from './ui'
 import { AppDownloadBanner } from './AppDownloadPrompt'
+import { LevelRewardWatcher } from './LevelRewardWatcher'
 
 const NAV: { to: string; label: string; icon: LucideIcon; feature?: 'videos' | 'tasks' }[] = [
   { to: '/home', label: 'Home', icon: Home },
@@ -102,6 +103,7 @@ export function UserLayout() {
   const avatarImage = profile?.avatar_url ?? null
   return (
     <div className="app-shell user-shell">
+      <LevelRewardWatcher />
       <aside className="desktop-sidebar" aria-label="Main navigation">
         <div className="desktop-brand">
           <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png" alt="TazUp logo" />

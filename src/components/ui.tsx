@@ -285,34 +285,68 @@ const MEMBER_LEVELS: { name: string; emoji: string; min: number }[] = [
   { name: 'Legend', emoji: '👑', min: 50000 },
 ]
 
-/** Member level from lifetime total earned (Tk). */
+/**
+ * Sequential member levels (William 2026-12-13): levels complete strictly
+ * in order. The TARGET is the first level not yet claimed — e.g. a new user
+ * must first complete Starter (earn its threshold, get its reward) before
+ * Bronze becomes the target. Nobody is "already" on a level they have not
+ * completed, and no level can be skipped.
+ */
 export function memberLevel(
   totalEarned: number,
-  levels?: { name: string; emoji: string; threshold: number; reward?: number }[],
-): MemberLevel & { reward: number; nextReward: number } {
+  levels?: { id?: string; name: string; emoji: string; threshold: number; reward?: number }[],
+  claimedIds?: string[],
+): MemberLevel & {
+  reward: number
+  nextReward: number
+  completed: { name: string; emoji: string; min: number; reward: number } | null
+  target: { name: string; emoji: string; min: number; reward: number } | null
+  targetIndex: number
+  remaining: number
+  allDone: boolean
+} {
   const list = (levels && levels.length > 0
-    ? levels.map((l) => ({ name: l.name, emoji: l.emoji, min: Number(l.threshold), reward: Number(l.reward ?? 0) }))
-    : MEMBER_LEVELS.map((l) => ({ ...l, reward: 0 }))
+    ? levels.map((l) => ({ id: l.id ?? '', name: l.name, emoji: l.emoji, min: Number(l.threshold), reward: Number(l.reward ?? 0) }))
+    : MEMBER_LEVELS.map((l) => ({ id: '', ...l, reward: 0 }))
   ).sort((a, b) => a.min - b.min)
   const earned = Number.isFinite(totalEarned) ? Math.max(0, totalEarned) : 0
-  let idx = 0
-  for (let i = 0; i < list.length; i++) {
-    if (earned >= list[i].min) idx = i
-  }
-  const current = list[idx]
-  const next = idx + 1 < list.length ? list[idx + 1] : null
-  const progress = next
-    ? Math.min(1, Math.max(0, (earned - current.min) / (next.min - current.min)))
+  const claimed = new Set(claimedIds ?? [])
+  // First unclaimed level is the target; everything before it is completed.
+  let targetIndex = list.findIndex((l) => !claimed.has(l.id))
+  if (targetIndex === -1) targetIndex = list.length
+  const target = targetIndex < list.length ? list[targetIndex] : null
+  const completed = targetIndex > 0 ? list[targetIndex - 1] : null
+  const prevMin = completed ? completed.min : 0
+  const progress = target
+    ? target.min <= prevMin
+      ? 1
+      : Math.min(1, Math.max(0, (earned - prevMin) / (target.min - prevMin)))
     : 1
-  return { name: current.name, emoji: current.emoji, min: current.min, next, progress, reward: current.reward, nextReward: next?.reward ?? 0 }
+  const shown = completed ?? target ?? list[list.length - 1]
+  return {
+    name: shown.name,
+    emoji: shown.emoji,
+    min: shown.min,
+    next: target ? { name: target.name, emoji: target.emoji, min: target.min } : null,
+    progress,
+    reward: shown.reward,
+    nextReward: target?.reward ?? 0,
+    completed,
+    target,
+    targetIndex,
+    remaining: target ? Math.max(0, target.min - earned) : 0,
+    allDone: !target,
+  }
 }
 
-/** Pill showing the member's level, e.g. "🥇 Gold member". */
-export function LevelChip({ totalEarned, levels }: { totalEarned: number; levels?: { name: string; emoji: string; threshold: number; reward?: number }[] }) {
-  const level = memberLevel(totalEarned, levels)
+/** Pill showing the member's level. Before the first level is completed it
+ *  shows the level being worked on, e.g. "Level 1 · Starter". */
+export function LevelChip({ totalEarned, levels, claimedIds }: { totalEarned: number; levels?: { id?: string; name: string; emoji: string; threshold: number; reward?: number }[]; claimedIds?: string[] }) {
+  const level = memberLevel(totalEarned, levels, claimedIds)
   return (
     <span className="level-chip">
-      <LevelIcon value={level.emoji} size={20} /> {level.name} member
+      <LevelIcon value={level.emoji} size={20} />{' '}
+      {level.completed ? `${level.completed.name} member` : `Level ${level.targetIndex + 1} · ${level.target?.name ?? level.name}`}
     </span>
   )
 }

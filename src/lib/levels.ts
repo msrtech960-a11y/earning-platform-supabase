@@ -12,12 +12,12 @@ export interface LevelRow {
 }
 
 export const DEFAULT_LEVELS: Omit<LevelRow, 'id'>[] = [
-  { name: 'Starter', emoji: 'icon:trophy', threshold: 0, reward: 0, sort_order: 0, is_active: true },
-  { name: 'Bronze', emoji: 'icon:bronze-medal', threshold: 100, reward: 0, sort_order: 1, is_active: true },
-  { name: 'Silver', emoji: 'icon:silver-medal', threshold: 500, reward: 0, sort_order: 2, is_active: true },
-  { name: 'Gold', emoji: 'icon:gold-medal', threshold: 2000, reward: 0, sort_order: 3, is_active: true },
-  { name: 'Diamond', emoji: 'icon:gem', threshold: 10000, reward: 0, sort_order: 4, is_active: true },
-  { name: 'Legend', emoji: 'icon:crown', threshold: 50000, reward: 0, sort_order: 5, is_active: true },
+  { name: 'Starter', emoji: 'icon:trophy', threshold: 125, reward: 2.5, sort_order: 0, is_active: true },
+  { name: 'Bronze', emoji: 'icon:bronze-medal', threshold: 250, reward: 5, sort_order: 1, is_active: true },
+  { name: 'Silver', emoji: 'icon:silver-medal', threshold: 500, reward: 10, sort_order: 2, is_active: true },
+  { name: 'Gold', emoji: 'icon:gold-medal', threshold: 2000, reward: 40, sort_order: 3, is_active: true },
+  { name: 'Diamond', emoji: 'icon:gem', threshold: 10000, reward: 200, sort_order: 4, is_active: true },
+  { name: 'Legend', emoji: 'icon:crown', threshold: 50000, reward: 1000, sort_order: 5, is_active: true },
 ]
 
 export async function fetchLevels(): Promise<LevelRow[]> {
@@ -59,7 +59,7 @@ export interface LevelPreset { name: string; icon: string; threshold: number; re
 
 /** Beautiful preset level names — click to pick in Admin, editable after. */
 export const LEVEL_PRESETS: LevelPreset[] = [
-  { name: 'Starter', icon: 'icon:trophy', threshold: 0, reward: 0 },
+  { name: 'Starter', icon: 'icon:trophy', threshold: 125, reward: 2.5 },
   { name: 'Rising Star', icon: 'icon:star', threshold: 50, reward: 2 },
   { name: 'Bronze', icon: 'icon:bronze-medal', threshold: 100, reward: 5 },
   { name: 'Silver', icon: 'icon:silver-medal', threshold: 500, reward: 10 },
@@ -74,3 +74,13 @@ export const LEVEL_PRESETS: LevelPreset[] = [
   { name: 'Royal', icon: 'icon:royal', threshold: 75000, reward: 750 },
   { name: 'Ultimate', icon: 'icon:rocket', threshold: 100000, reward: 1000 },
 ]
+
+/** Level ids this user has already completed/claimed (sequential order). */
+export async function fetchClaimedLevelIds(userId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('user_level_rewards')
+    .select('level_id')
+    .eq('user_id', userId)
+  if (error || !data) return []
+  return (data as { level_id: string }[]).map((r) => String(r.level_id))
+}

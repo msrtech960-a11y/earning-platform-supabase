@@ -29,7 +29,7 @@ import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import { useLiveTick } from '../lib/liveSync'
 import { fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
-import { claimLevelRewards, fetchLevels, type LevelRow } from '../lib/levels'
+import { fetchClaimedLevelIds, fetchLevels, type LevelRow } from '../lib/levels'
 import type { AccountMode, Wallet as WalletData } from '../lib/types'
 import { VerifyBadgeButton } from '../components/VerifyCard'
 import { LevelIcon } from '../components/LevelIcon'
@@ -98,7 +98,7 @@ export function AccountPage() {
   }, [appConfig.features.publisherMode, mode])
   const [wallet, setWallet] = useState<WalletData | null>(null)
   const [levels, setLevels] = useState<LevelRow[]>([])
-  const [levelNotice, setLevelNotice] = useState('')
+  const [claimedLevelIds, setClaimedLevelIds] = useState<string[]>([])
   const [referralCount, setReferralCount] = useState(0)
   const [referralCommission, setReferralCommission] = useState(0)
   const [oldPassword, setOldPassword] = useState('')
@@ -164,14 +164,15 @@ export function AccountPage() {
     if (!user) return
     let cancelled = false
     ;(async () => {
-      const claimed = await claimLevelRewards()
-      if (claimed.length > 0 && !cancelled) {
-        setLevelNotice(claimed.map((c) => `${c.emoji} ${c.level} level reward ${formatTaka(c.reward)} added to your Earning balance!`).join(' '))
-      }
-      const [w, lv] = await Promise.all([fetchWallet(user.id), fetchLevels()])
+      const [w, lv, claimedIds] = await Promise.all([
+        fetchWallet(user.id),
+        fetchLevels(),
+        fetchClaimedLevelIds(user.id),
+      ])
       if (cancelled) return
       setWallet(w)
       setLevels(lv)
+      setClaimedLevelIds(claimedIds)
       if (profile) {
         const stats = await fetchReferralStats(profile)
         if (cancelled) return
@@ -322,7 +323,7 @@ export function AccountPage() {
             <p className="profile-email">{profile?.email ?? user?.email ?? ''}</p>
             <p className="profile-joined">📅 Member since {formatDateOnly(profile?.created_at)}</p>
             <div className="profile-hero-level">
-              <LevelChip totalEarned={Number(wallet?.total_earned ?? 0)} levels={levels} />
+              <LevelChip totalEarned={Number(wallet?.total_earned ?? 0)} levels={levels} claimedIds={claimedLevelIds} />
             </div>
           </div>
         </div>
@@ -335,28 +336,36 @@ export function AccountPage() {
       </div>
 
       {avatarMsg ? <Notice tone="ok">{avatarMsg}</Notice> : null}
-      {levelNotice ? <Notice tone="ok">🏆 {levelNotice}</Notice> : null}
 
       {/* ---- Member status (moved from Home, William 2026-12-13) ---- */}
       {(() => {
         const totalEarned = Number(wallet?.total_earned ?? 0)
-        const level = memberLevel(totalEarned, levels)
+        const level = memberLevel(totalEarned, levels, claimedLevelIds)
+        const target = level.target
         return (
           <Card className="mt">
             <div className="level-progress-head">
               <span className="level-icon-tile">
-                <LevelIcon value={level.emoji} size={52} />
+                <LevelIcon value={target?.emoji ?? level.emoji} size={52} />
               </span>
               <div>
                 <h3 className="level-card-title">
-                  {level.name} member
-                  {level.next ? <LevelIcon value={level.next.emoji} size={26} /> : null}
+                  {level.completed
+                    ? `${level.completed.name} member`
+                    : target
+                      ? `Level ${level.targetIndex + 1} · ${target.name}`
+                      : `${level.name} member`}
+                  {level.completed && target ? <LevelIcon value={target.emoji} size={26} /> : null}
                 </h3>
                 <p className="small muted">
-                  {level.next
-                    ? `Earn ${formatTaka(Math.max(0, level.next.min - totalEarned))} more to reach ${level.next.name}`
-                    : 'You reached the highest level!'}
-                  {level.next && level.nextReward > 0 ? ` · Reward ${formatTaka(level.nextReward)}` : ''}
+                  {level.allDone
+                    ? 'You reached the highest level!'
+                    : target && level.remaining > 0
+                      ? `Earn ${formatTaka(level.remaining)} more to complete ${target.name}`
+                      : target
+                        ? `${target.name} complete — reward on the way!`
+                        : ''}
+                  {target && target.reward > 0 ? ` · Reward ${formatTaka(target.reward)}` : ''}
                 </p>
               </div>
             </div>
@@ -366,7 +375,7 @@ export function AccountPage() {
               aria-valuenow={Math.round(level.progress * 100)}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="Progress to next level"
+              aria-label="Progress to complete this level"
             >
               <div className="level-progress-fill" style={{ width: `${Math.round(level.progress * 100)}%` }} />
             </div>
