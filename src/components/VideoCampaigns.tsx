@@ -23,6 +23,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { showInterstitialAd } from '../services/admob.service'
+import { ImagePlus, Minus, Plus } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
@@ -480,38 +481,46 @@ function PublisherCampaigns() {
             <span className="vc-step-hint">type 1–5</span>
           </div>
           <div className="vc-proof-picker">
-            <div className="vc-proof-stepper">
-              <button type="button" aria-label="One less proof image" disabled={proofImages <= 1}
-                onClick={() => setProofImages((n) => Math.max(1, n - 1))}>−</button>
-              <input
-                type="number" inputMode="numeric" min="1" max="5" step="1"
-                aria-label="How many proof images"
-                value={proofImages}
-                onChange={(e) => {
-                  const n = Math.floor(Number(e.target.value) || 0)
-                  setProofImages(Math.min(5, Math.max(0, n)))
-                }}
-                onBlur={() => setProofImages((n) => Math.min(5, Math.max(1, n || 1)))}
-              />
-              <button type="button" aria-label="One more proof image" disabled={proofImages >= 5}
-                onClick={() => setProofImages((n) => Math.min(5, n + 1))}>+</button>
+            <div className="vc-proof-top">
+              <div className="vc-proof-label">
+                <span className="vc-proof-label-icon"><ImagePlus size={20} strokeWidth={2.4} /></span>
+                <span className="vc-proof-label-text">
+                  <strong>{proofImages || 0} proof {proofImages === 1 ? 'image' : 'images'}</strong>
+                  <small>Worker uploads exactly {proofImages || 0}</small>
+                </span>
+              </div>
+              <div className="vc-proof-stepper">
+                <button type="button" aria-label="One less proof image" disabled={proofImages <= 1}
+                  onClick={() => setProofImages((n) => Math.max(1, n - 1))}><Minus size={18} strokeWidth={3} /></button>
+                <input
+                  type="number" inputMode="numeric" min="1" max="5" step="1"
+                  aria-label="How many proof images"
+                  value={proofImages}
+                  onChange={(e) => {
+                    const n = Math.floor(Number(e.target.value) || 0)
+                    setProofImages(Math.min(5, Math.max(0, n)))
+                  }}
+                  onBlur={() => setProofImages((n) => Math.min(5, Math.max(1, n || 1)))}
+                />
+                <button type="button" aria-label="One more proof image" disabled={proofImages >= 5}
+                  onClick={() => setProofImages((n) => Math.min(5, n + 1))}><Plus size={18} strokeWidth={3} /></button>
+              </div>
             </div>
-            <div className="vc-proof-picker-main">
-              <strong>{proofImages || 0} proof {proofImages === 1 ? 'image' : 'images'}</strong>
-              <span>Worker must upload exactly {proofImages || 0} screenshot{proofImages === 1 ? '' : 's'}</span>
-              <span className="vc-proof-slots" aria-hidden="true">
-                {Array.from({ length: Math.max(0, Math.min(5, proofImages)) }, (_, i) => (
-                  <span key={i} className="vc-proof-slot-visual">🖼</span>
-                ))}
-              </span>
+            <div className="vc-proof-quick" role="radiogroup" aria-label="Proof images quick select">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" role="radio" aria-checked={proofImages === n}
+                  className={proofImages === n ? 'vc-proof-quick-active' : ''}
+                  onClick={() => setProofImages(n)}>{n}</button>
+              ))}
             </div>
-          </div>
-          <div className="vc-proof-quick" role="radiogroup" aria-label="Proof images quick select">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" role="radio" aria-checked={proofImages === n}
-                className={proofImages === n ? 'vc-proof-quick-active' : ''}
-                onClick={() => setProofImages(n)}>{n}</button>
-            ))}
+            <div className="vc-proof-slots" aria-hidden="true">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <span key={n} className={n <= proofImages ? 'vc-proof-slot-visual vc-proof-slot-on' : 'vc-proof-slot-visual'}>
+                  <ImagePlus size={14} strokeWidth={2.4} />
+                </span>
+              ))}
+              <span className="vc-proof-slots-note">{proofImages || 0} screenshot{proofImages === 1 ? '' : 's'} required</span>
+            </div>
           </div>
 
           <div className="vc-summary">
