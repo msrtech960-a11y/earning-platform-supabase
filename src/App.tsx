@@ -46,17 +46,45 @@ import { AdminBanners } from './admin/AdminBanners'
 import { AdminAuditLogs } from './admin/AdminAuditLogs'
 import { Button, Card, EmptyState, Spinner } from './components/ui'
 
+
+/** Suspended/banned = ban (William 2026-12-13): blocked everywhere in the
+ *  app with a banned screen + sign-out. Server RLS (0018) also blocks new
+ *  money/task writes. Unsuspending in Admin restores access. */
+function BannedScreen() {
+  const { signOut } = useAuth()
+  return (
+    <div className="page">
+      <Card>
+        <EmptyState
+          title="Account suspended"
+          body="Your account has been suspended. You cannot use TazUp with this account. Contact support if you think this is a mistake."
+          action={<Button onClick={() => void signOut()}>Sign out</Button>}
+        />
+      </Card>
+    </div>
+  )
+}
+
+function useBlocked(): boolean {
+  const { profile, isAdmin } = useAuth()
+  return !isAdmin && (profile?.status === 'suspended' || profile?.status === 'banned')
+}
+
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
+  const blocked = useBlocked()
   if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
+  if (blocked) return <BannedScreen />
   return <>{children}</>
 }
 
 function RequireUserOnly({ children }: { children: ReactNode }) {
   const { user, isAdmin, loading } = useAuth()
+  const blocked = useBlocked()
   if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
+  if (blocked) return <BannedScreen />
   if (isAdmin) return <Navigate to="/admin" replace />
   return <>{children}</>
 }
