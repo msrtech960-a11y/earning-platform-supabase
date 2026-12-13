@@ -1,31 +1,14 @@
 // Publisher campaign/task thumbnail image (migration 0028).
-// One image per video campaign / task, compressed before upload so
-// storage stays tiny (~100-300 KB each). Bucket: campaign-images
+// One image per video campaign / task, compressed to <=100 KB
+// before upload (William rule). Bucket: campaign-images
 // (public read; owner folder write/delete).
 import { supabase } from './supabase'
+import { compressImageTo100KB } from './compressImage'
 
 export const CAMPAIGN_IMAGE_BUCKET = 'campaign-images'
 
-/** Shrink to max 1280px JPEG ~0.78 before upload. Falls back to original. */
 export async function compressCampaignImage(file: File): Promise<File> {
-  try {
-    const bmp = await createImageBitmap(file)
-    const scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(bmp.width * scale))
-    canvas.height = Math.max(1, Math.round(bmp.height * scale))
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return file
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.78))
-    if (!blob) return file
-    if (scale >= 1 && blob.size >= file.size) return file
-    return new File([blob], 'campaign-image.jpg', { type: 'image/jpeg' })
-  } catch {
-    return file
-  }
+  return compressImageTo100KB(file, 1280)
 }
 
 export function campaignImagePathFromUrl(url: string | null | undefined): string | null {

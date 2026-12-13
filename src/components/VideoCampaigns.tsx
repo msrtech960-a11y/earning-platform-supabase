@@ -29,6 +29,7 @@ import { ProofThumbs } from './ProofImageViewer'
 import { CampaignImagePicker } from './CampaignImagePicker'
 import type { CampaignImageState } from './CampaignImagePicker'
 import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
+import { compressImageTo100KB } from '../lib/compressImage'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
 import type {
@@ -993,25 +994,10 @@ function SubmissionRow({
   )
 }
 
-/** Shrink proof screenshots before upload (max 1080px, JPEG ~0.72) so
- *  storage stays small even with many users. Falls back to original. */
+/** Proof screenshots compressed to <=100 KB before upload (William
+ *  rule) so storage stays tiny however many users submit. */
 export async function compressProof(file: File): Promise<File> {
-  try {
-    const bmp = await createImageBitmap(file)
-    const scale = Math.min(1, 1080 / Math.max(bmp.width, bmp.height))
-    if (scale >= 1 && file.size < 350_000) return file
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(bmp.width * scale)
-    canvas.height = Math.round(bmp.height * scale)
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return file
-    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.72))
-    if (!blob || blob.size >= file.size) return file
-    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
-  } catch {
-    return file
-  }
+  return compressImageTo100KB(file, 1080)
 }
 
 

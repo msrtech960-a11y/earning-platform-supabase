@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { QrCode, Wallet } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { compressImageTo100KB } from '../lib/compressImage'
 import { useAuth } from '../lib/auth'
 import {
   Badge,
@@ -92,12 +93,13 @@ export function AdminPaymentGateway() {
     }
     setUploading(true)
     setError('')
-    const ext = (file.name.split('.').pop() ?? 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png'
+    const compressed = await compressImageTo100KB(file, 1280)
+    const ext = (compressed.name.split('.').pop() ?? 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png'
     const path = `icons/${crypto.randomUUID()}.${ext}`
-    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, {
+    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, compressed, {
       cacheControl: '3600',
       upsert: false,
-      contentType: file.type,
+      contentType: compressed.type || file.type,
     })
     setUploading(false)
     if (upErr) {
