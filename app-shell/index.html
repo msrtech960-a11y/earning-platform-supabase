@@ -45,7 +45,13 @@
       function go() { window.location.replace(SITE); }
       document.getElementById('retry').addEventListener('click', go);
       window.addEventListener('online', go);
-      if (navigator.onLine) go();
+      // navigator.onLine lies at app startup: actually test the site.
+      function probe() {
+        fetch(SITE, { method: 'HEAD', cache: 'no-store' })
+          .then(function () { go(); })
+          .catch(function () { setTimeout(probe, 3000); });
+      }
+      probe();
     </script>
   </body>
 </html>
