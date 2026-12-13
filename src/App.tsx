@@ -27,6 +27,7 @@ import { WalletPage } from './pages/WalletPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 import { AccountPage } from './pages/AccountPage'
 import { SupportPage } from './pages/SupportPage'
+import { ShareEarnPage } from './pages/ShareEarnPage'
 import { AdminOverview } from './admin/AdminOverview'
 import { AdminUsers } from './admin/AdminUsers'
 import { AdminTasks } from './admin/AdminTasks'
@@ -265,6 +266,7 @@ export default function App() {
             <Route path="/deposit" element={<WalletPage section="deposit" />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/support" element={<SupportPage />} />
+            <Route path="/share-earn" element={<ShareEarnPage />} />
           </Route>
 
           {/* Admin panel */}

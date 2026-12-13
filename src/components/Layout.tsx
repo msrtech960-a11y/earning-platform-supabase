@@ -84,7 +84,7 @@ const DESK_NAV: { to?: string; label: string; icon: LucideIcon; soon?: boolean }
   { to: '/videos', label: 'My Jobs', icon: Megaphone },
   { to: '/deposit', label: 'Deposit', icon: ArrowDownToLine },
   { to: '/withdraw', label: 'Withdraw', icon: ArrowUpFromLine },
-  { to: '/account', label: 'Share & Earn', icon: Gift },
+  { to: '/share-earn', label: 'Share & Earn', icon: Gift },
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
   { to: '/videos', label: 'Advertisement', icon: Rocket },
   { to: '/support', label: 'Ticket', icon: Ticket },

@@ -100,18 +100,54 @@ export async function fetchReferralCount(profile: Profile): Promise<number> {
   return count ?? 0
 }
 
-/** Referral stats for a referrer: people joined + total commission paid. */
+/** Referral stats for a referrer: people joined + total commission paid.
+ *  Counted from referrals (readable by the referrer) — profiles RLS is
+ *  own-or-admin, so counting profiles.referred_by would always read 0. */
 export async function fetchReferralStats(profile: Profile): Promise<{ count: number; totalCommission: number }> {
-  const [countRes, commRes] = await Promise.all([
-    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('referred_by', profile.id),
-    supabase.from('referrals').select('reward_paid').eq('referrer_id', profile.id),
-  ])
-  const count = countRes.count ?? 0
+  const { data } = await supabase
+    .from('referrals')
+    .select('reward_paid')
+    .eq('referrer_id', profile.id)
+  const rows = (data ?? []) as { reward_paid: number }[]
   let totalCommission = 0
-  for (const row of (commRes.data ?? []) as { reward_paid: number }[]) {
-    totalCommission += Number(row.reward_paid ?? 0)
+  for (const row of rows) totalCommission += Number(row.reward_paid ?? 0)
+  return { count: rows.length, totalCommission }
+}
+
+export interface MyReferral {
+  id: string
+  memberName: string
+  status: string
+  rewardPaid: number
+  joinedAt: string
+}
+
+/** Referred members for the Share & Earn page. Names come masked from the
+ *  my_referrals() RPC (0019); before that migration runs, falls back to the
+ *  referrals rows the referrer can already read (no names). */
+export async function fetchMyReferrals(profile: Profile): Promise<MyReferral[]> {
+  const { data, error } = await supabase.rpc('my_referrals')
+  if (!error && Array.isArray(data)) {
+    return (data as Record<string, unknown>[]).map((r) => ({
+      id: String(r.id),
+      memberName: String(r.member_name ?? 'TazUp member'),
+      status: String(r.status ?? 'pending'),
+      rewardPaid: Number(r.reward_paid ?? 0),
+      joinedAt: String(r.joined_at ?? ''),
+    }))
   }
-  return { count, totalCommission }
+  const { data: rows } = await supabase
+    .from('referrals')
+    .select('id, status, reward_paid, created_at')
+    .eq('referrer_id', profile.id)
+    .order('created_at', { ascending: false })
+  return ((rows ?? []) as Record<string, unknown>[]).map((r) => ({
+    id: String(r.id),
+    memberName: 'TazUp member',
+    status: String(r.status ?? 'pending'),
+    rewardPaid: Number(r.reward_paid ?? 0),
+    joinedAt: String(r.created_at ?? ''),
+  }))
 }
 
 /** Full referral link for sharing: the website register page + ?ref=CODE. */

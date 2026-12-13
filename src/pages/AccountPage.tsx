@@ -464,6 +464,9 @@ export function AccountPage() {
             <span>Commission earned</span>
           </div>
         </div>
+        <Button tone="navy" block className="mt" onClick={() => navigate('/share-earn')}>
+          Open Share &amp; Earn
+        </Button>
       </Card>
 
         </>
