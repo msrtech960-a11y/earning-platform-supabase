@@ -44,6 +44,7 @@ import {
   Icon3D,
   isVerifiedProfile,
   LevelChip,
+  memberLevel,
   Notice,
   PageHead,
   Spinner,
@@ -361,6 +362,42 @@ export function AccountPage() {
       </div>
 
       {avatarMsg ? <Notice tone="ok">{avatarMsg}</Notice> : null}
+
+      {/* ---- Member status (moved from Home, William 2026-12-13) ---- */}
+      {(() => {
+        const totalEarned = Number(wallet?.total_earned ?? 0)
+        const level = memberLevel(totalEarned)
+        return (
+          <Card className="mt">
+            <div className="level-progress-head">
+              <span className="png-tile png-tile-sm">
+                <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-trophy.png" alt="Gold trophy" />
+              </span>
+              <div>
+                <h3>
+                  {level.emoji} {level.name} member
+                </h3>
+                <p className="small muted">
+                  {level.next
+                    ? `Earn ${formatTaka(Math.max(0, level.next.min - totalEarned))} more to reach ${level.next.emoji} ${level.next.name}`
+                    : '👑 You reached the highest level — Legend!'}
+                </p>
+              </div>
+            </div>
+            <div
+              className="level-progress"
+              role="progressbar"
+              aria-valuenow={Math.round(level.progress * 100)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Progress to next level"
+            >
+              <div className="level-progress-bar" style={{ width: `${Math.round(level.progress * 100)}%` }} />
+            </div>
+          </Card>
+        )
+      })()}
+
 
 
       {appConfig.features.publisherMode ? (

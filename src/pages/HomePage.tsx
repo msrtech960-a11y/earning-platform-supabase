@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
-// HomePage — user dashboard (/home): balance, stats, recent transactions,
-// referral card, notifications.
+// HomePage — user dashboard (/home): profile, balance, stats.
+// Transactions/notifications/member-status removed (William 2026-12-13);
+// member status now lives on Account, balances in Wallet.
 // ---------------------------------------------------------------------------
 import { VerifyBadgeButton } from '../components/VerifyCard'
 import { useEffect, useState } from 'react'
@@ -8,11 +9,11 @@ import { Link } from 'react-router-dom'
 import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ChevronRight, Clock, TrendingUp } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { fetchMyNotifications, fetchWallet } from '../lib/data'
+import { fetchWallet } from '../lib/data'
 import { useAppConfig } from '../lib/appConfig'
 import { useLiveTick } from '../lib/liveSync'
 import { isNativeApp, showRewardedAd } from '../services/admob.service'
-import type { Boost, Notification, Task, UserVideo, Wallet, WalletTransaction } from '../lib/types'
+import type { Boost, Task, UserVideo, Wallet } from '../lib/types'
 import {
   Avatar,
   Button,
@@ -22,14 +23,10 @@ import {
   formatTaka,
   Icon3D,
   isVerifiedProfile,
-  LevelChip,
-  memberLevel,
   Spinner,
   StatCard,
   statusBadge,
 } from '../components/ui'
-
-const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee', 'verification_fee'])
 
 export function HomePage() {
   const { user, profile, mode } = useAuth()
@@ -38,8 +35,6 @@ export function HomePage() {
   const [adThanks, setAdThanks] = useState(false)
   const publisher = mode === 'publisher'
   const [wallet, setWallet] = useState<Wallet | null>(null)
-  const [txns, setTxns] = useState<WalletTransaction[]>([])
-  const [notifications, setNotifications] = useState<Notification[]>([])
   const [tasksDone, setTasksDone] = useState(0)
   const [pendingWithdrawals, setPendingWithdrawals] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -56,15 +51,8 @@ export function HomePage() {
     if (!user) return
     let cancelled = false
     ;(async () => {
-      const [w, notes, txRes, subRes, wdRes] = await Promise.all([
+      const [w, subRes, wdRes] = await Promise.all([
         fetchWallet(user.id),
-        fetchMyNotifications(user.id),
-        supabase
-          .from('wallet_transactions')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(5),
         supabase
           .from('task_submissions')
           .select('id', { count: 'exact', head: true })
@@ -78,8 +66,6 @@ export function HomePage() {
       ])
       if (cancelled) return
       setWallet(w)
-      setNotifications(notes)
-      setTxns((txRes.data ?? []) as WalletTransaction[])
       setTasksDone(subRes.count ?? 0)
       setPendingWithdrawals(wdRes.count ?? 0)
       setLoading(false)
@@ -130,12 +116,6 @@ export function HomePage() {
     }
   }, [user?.id, publisher, liveTick])
 
-  const markRead = async (n: Notification) => {
-    if (n.read) return
-    setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)))
-    await supabase.from('notifications').update({ read: true }).eq('id', n.id)
-  }
-
   if (loading) return <Spinner />
 
   const workerBalance = Number(wallet?.balance ?? 0)
@@ -146,7 +126,6 @@ export function HomePage() {
   const verified = isVerifiedProfile(profile)
   const avatarImage =
     profile?.avatar_url ?? (user?.user_metadata?.avatar_url as string | undefined) ?? null
-  const level = memberLevel(totalEarned)
   const pubViews = (pub?.boosts ?? []).reduce((n, b) => n + Number(b.completed_views ?? 0), 0)
   const pubSpent = (pub?.boosts ?? []).reduce((n, b) => n + Number(b.spent ?? 0), 0)
   const pubTaskDone = Object.values(pub?.taskDone ?? {}).reduce((n, c) => n + c, 0)
@@ -166,7 +145,6 @@ export function HomePage() {
             <VerifyBadgeButton />
           </span>
           <span className="profile-button-meta">
-            <LevelChip totalEarned={totalEarned} />
             <span className="profile-button-mode">{publisher ? '📣 Publisher' : '🛠️ Worker'}</span>
           </span>
         </span>
@@ -191,34 +169,6 @@ export function HomePage() {
         </div>
       </div>
 
-      {/* ---- Level progress ---- */}
-      <Card>
-        <div className="level-progress-head">
-          <span className="png-tile png-tile-sm">
-            <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-trophy.png" alt="Gold trophy" />
-          </span>
-          <div>
-            <h3>
-              {level.emoji} {level.name} member
-            </h3>
-            <p className="small muted">
-              {level.next
-                ? `Earn ${formatTaka(Math.max(0, level.next.min - totalEarned))} more to reach ${level.next.emoji} ${level.next.name}`
-                : '👑 You reached the highest level — Legend!'}
-            </p>
-          </div>
-        </div>
-        <div
-          className="level-progress"
-          role="progressbar"
-          aria-valuenow={Math.round(level.progress * 100)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Progress to next level"
-        >
-          <div className="level-progress-bar" style={{ width: `${Math.round(level.progress * 100)}%` }} />
-        </div>
-      </Card>
 
       {!publisher && appConfig.admob.enabled && appConfig.admob.rewardedEnabled ? (
         <Card className="mt">
@@ -338,56 +288,6 @@ export function HomePage() {
       </div>
 
 
-      <Card className="mt">
-        <h3>🧾 Recent transactions</h3>
-        {txns.length === 0 ? (
-          <EmptyState title="📭 No transactions yet" body="Complete a task or video to earn your first Taka." />
-        ) : (
-          txns.map((t) => {
-            const neg = NEGATIVE_TYPES.has(t.type)
-            const amt = Number(t.amount)
-            return (
-              <div key={t.id} className="list-row">
-                <div className="list-row-main">
-                  <div className="list-row-title">{t.type.replace(/_/g, ' ')}</div>
-                  <div className="list-row-sub">{formatDate(t.created_at)}</div>
-                </div>
-                <span className={`list-row-amount ${neg ? 'amount-neg' : 'amount-pos'}`}>
-                  {neg ? '−' : '+'}
-                  {formatTaka(amt)}
-                </span>
-              </div>
-            )
-          })
-        )}
-        <p className="small mt">
-          <Link to="/transactions">View all transactions →</Link>
-        </p>
-      </Card>
-
-      <Card className="mt">
-        <h3>🔔 Notifications</h3>
-        {notifications.length === 0 ? (
-          <EmptyState title="🔕 No notifications" body="Updates about your tasks, deposits and withdrawals will appear here." />
-        ) : (
-          notifications.map((n) => (
-            <div
-              key={n.id}
-              className="list-row"
-              onClick={() => void markRead(n)}
-              style={{ cursor: n.read ? 'default' : 'pointer' }}
-            >
-              <div className="list-row-main">
-                <div className="list-row-title">
-                  {n.title} {!n.read ? '•' : ''}
-                </div>
-                <div className="list-row-sub">{n.body}</div>
-                <div className="list-row-sub">{formatDate(n.created_at)}</div>
-              </div>
-            </div>
-          ))
-        )}
-      </Card>
         </>
       )}
     </div>

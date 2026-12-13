@@ -2,16 +2,13 @@
 // Layouts — UserLayout (480px mobile column + bottom nav) and AdminLayout
 // (desktop sidebar). Admins are bounced from user routes by App guards.
 // ---------------------------------------------------------------------------
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, Bell, Briefcase, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Megaphone, Play, PlusCircle, Radio, Receipt, Rocket, ScrollText, Search, Settings, Smartphone, Star, Ticket, UserRound, Users, Wallet } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, Briefcase, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Megaphone, Play, PlusCircle, Radio, Receipt, Rocket, ScrollText, Search, Settings, Smartphone, Star, Ticket, UserRound, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
-import { Avatar, Button, formatTaka, Icon3D, isVerifiedProfile, VerifiedBadge } from './ui'
-import { fetchWallet } from '../lib/data'
-import { useLiveTick } from '../lib/liveSync'
-import type { Wallet as WalletType } from '../lib/types'
+import { Avatar, Button, Icon3D, isVerifiedProfile, VerifiedBadge } from './ui'
 import { AppDownloadBanner } from './AppDownloadPrompt'
 
 const NAV: { to: string; label: string; icon: LucideIcon; feature?: 'videos' | 'tasks' }[] = [
@@ -86,7 +83,6 @@ const DESK_NAV: { to?: string; label: string; icon: LucideIcon; soon?: boolean }
   { label: 'Premium', icon: Star, soon: true },
   { to: '/tasks', label: 'My Work', icon: Briefcase },
   { to: '/videos', label: 'My Jobs', icon: Megaphone },
-  { label: 'Notifications', icon: Bell, soon: true },
   { to: '/wallet?tab=deposit', label: 'Deposit', icon: ArrowDownToLine },
   { to: '/wallet?tab=withdraw', label: 'Withdraw', icon: ArrowUpFromLine },
   { to: '/account', label: 'Share & Earn', icon: Gift },
@@ -100,24 +96,11 @@ const DESK_NAV: { to?: string; label: string; icon: LucideIcon; soon?: boolean }
 export function UserLayout() {
   // Feature flags from GitHub app-config.json can hide nav tabs live.
   const { features } = useAppConfig()
-  const { user, profile, mode } = useAuth()
+  const { profile, mode } = useAuth()
   useKeyboardGuard()
   const nav = NAV.filter((n) => !n.feature || features[n.feature])
-  // Both balances, both modes (William 2026-12-13): Earning (withdraw
-  // only) + Deposit/Boosting (boost + verify, never withdraw).
-  const [wallet, setWallet] = useState<WalletType | null>(null)
-  const liveTick = useLiveTick()
-  useEffect(() => {
-    if (!user) return
-    let cancelled = false
-    void fetchWallet(user.id).then((w) => { if (!cancelled) setWallet(w) })
-    return () => { cancelled = true }
-  }, [user?.id, liveTick])
-  const earning = Number(wallet?.balance ?? 0)
-  const boosting = Number(wallet?.publisher_balance ?? 0)
-  const avatarImage =
-    profile?.avatar_url ?? (user?.user_metadata?.avatar_url as string | undefined) ?? null
-  const userIdLabel = profile?.referral_code || (user ? user.id.slice(0, 8).toUpperCase() : '')
+  // Top bar: profile only (William 2026-12-13) — balances live in Wallet.
+  const avatarImage = profile?.avatar_url ?? null
   return (
     <div className="app-shell user-shell">
       <aside className="desktop-sidebar" aria-label="Main navigation">
@@ -145,23 +128,13 @@ export function UserLayout() {
       </aside>
       <div className="dash-content">
         <header className="dash-topbar">
-          <div className="dash-topbar-balances">
-            <span className="dash-pill dash-pill-earning" title="Earning balance — withdraw only, cannot boost">
-              Earning: {formatTaka(earning)}
-            </span>
-            <span className="dash-pill dash-pill-boost" title="Deposit / Boosting balance — boost + verify, cannot withdraw">
-              Deposit: {formatTaka(boosting)}
-            </span>
-          </div>
-          <div className="dash-topbar-user">
-            <Bell size={19} aria-hidden="true" />
-            {userIdLabel ? <span className="dash-user-id">ID: {userIdLabel}</span> : null}
+          <NavLink to="/account" className="dash-topbar-user" aria-label="Open your profile">
             <Avatar name={profile?.name} imageUrl={avatarImage} size="sm" verified={isVerifiedProfile(profile)} />
             <span className="dash-user-name">
               {(profile?.name || 'TazUp user').toUpperCase()}
               {isVerifiedProfile(profile) ? <VerifiedBadge size={16} /> : null}
             </span>
-          </div>
+          </NavLink>
         </header>
         <main className="page-main">
           <AppDownloadBanner />

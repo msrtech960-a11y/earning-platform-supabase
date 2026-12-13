@@ -2532,22 +2532,14 @@ body.is-native .lp-app-strip { display: none; }
     background: #fff3cf; color: #9a6b00; padding: 2px 7px; border-radius: 999px;
   }
   body:not(.is-native) .desktop-sidebar-foot { color: #8a97b3; }
-  /* Blue top bar: balance pills + ID + avatar/name */
+  /* Blue top bar: profile only (William 2026-12-13) */
   body:not(.is-native) .dash-topbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 18px;
-    padding: 16px 34px; color: #fff;
+    display: flex; align-items: center; justify-content: flex-end; gap: 18px;
+    padding: 12px 34px; color: #fff;
     background: linear-gradient(90deg, #2f6df6, #3b82f6 55%, #2f6df6);
     box-shadow: 0 10px 28px rgba(47,109,246,.32);
   }
-  .dash-topbar-balances { display: flex; gap: 12px; flex-wrap: wrap; }
-  .dash-pill {
-    padding: 9px 18px; border-radius: 9px; font-weight: 850; font-size: 14.5px;
-    box-shadow: 0 6px 16px rgba(10,20,50,.28);
-  }
-  .dash-pill-earning { background: #131e3d; }
-  .dash-pill-boost { background: #16a34a; }
-  .dash-topbar-user { display: flex; align-items: center; gap: 14px; font-weight: 800; }
-  .dash-user-id { font-size: 14.5px; letter-spacing: .02em; }
+  .dash-topbar-user { display: flex; align-items: center; gap: 12px; font-weight: 800; color: #fff; text-decoration: none; }
   .dash-user-name { display: inline-flex; align-items: center; gap: 6px; font-size: 14.5px; }
   /* Job rows: white rows on pale panel, reward green right */
   body:not(.is-native) .job-row {
