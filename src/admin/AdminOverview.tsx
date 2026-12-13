@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ClipboardList,
-  CreditCard, Image as ImageIcon, LifeBuoy, Settings, Users, Video, Wallet,
+  ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ClipboardList, Users, Wallet,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { Card, EmptyState, PageHead, Spinner, formatDate, formatTaka, statusBadge } from '../components/ui'
@@ -150,15 +149,6 @@ export function AdminOverview() {
               <span className={`ov-queue-count${q.count > 0 ? ' hot' : ''}`}>{q.count}</span>
             </Link>
           ))}
-          <div className="ov-card-head mt"><h2>Quick actions</h2></div>
-          <div className="ov-actions">
-            <Link to="/admin/payment-gateway"><CreditCard size={17} /> Payment Gateway</Link>
-            <Link to="/admin/videos"><Video size={17} /> Videos</Link>
-            <Link to="/admin/banners"><ImageIcon size={17} /> Banners</Link>
-            <Link to="/admin/tickets"><LifeBuoy size={17} /> Tickets</Link>
-            <Link to="/admin/settings"><Settings size={17} /> Settings</Link>
-            <Link to="/admin/users"><Users size={17} /> Users</Link>
-          </div>
         </Card>
       </div>
 

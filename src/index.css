@@ -2992,7 +2992,4 @@ a{transition:color .16s}
 .ov-queue:hover{background:#f8fafc;transform:translateX(2px)}
 .ov-queue-count{min-width:30px;text-align:center;padding:3px 9px;border-radius:999px;background:#eef1f6;color:#475467;font-variant-numeric:tabular-nums}
 .ov-queue-count.hot{background:#fef3c7;color:#92400e}
-.ov-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ov-actions a{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:12px;background:#f4f6fb;color:#16204a;font-weight:700;font-size:13.5px;text-decoration:none;transition:background .15s,transform .15s}
-.ov-actions a:hover{background:#e9edf7;transform:translateY(-1px)}
 @media(prefers-reduced-motion:reduce){.ov-kpi,.ov-bar{animation:none}}
