@@ -2,12 +2,12 @@
 // WalletPage — ONE wallet page with Deposit | Withdraw tabs at the top.
 // UI/navigation only: the existing DepositPage / WithdrawPage components are
 // embedded unchanged inside the tabs (deposit verification flow untouched).
-// Worker mode: Withdraw tab active, Deposit locked with a switch note.
-// Publisher mode: Deposit tab active, Withdraw locked with a switch note.
+// Both tabs open in both modes (William 2026-12-13): deposit credits the
+// Deposit balance, withdraw pays from the Earning balance.
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpFromLine, Lock } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
@@ -70,7 +70,6 @@ export function WalletPage() {
 
   if (loading) return <Spinner />
 
-  const locked = tab !== allowed
 
   return (
     <div className="page">
@@ -78,7 +77,7 @@ export function WalletPage() {
 
       {/* Both balances, both modes (William 2026-12-13):
           Earning = withdraw only, cannot boost.
-          Deposit/Boosting = boost + verify, cannot withdraw. */}
+          Deposit = boost + verify, cannot withdraw. */}
       <div className="dual-balance">
         <div className={`dual-balance-card earning${!publisher ? ' is-current' : ''}`}>
           <div className="balance-label">💰 Earning balance</div>
@@ -88,7 +87,7 @@ export function WalletPage() {
           </div>
         </div>
         <div className={`dual-balance-card boosting${publisher ? ' is-current' : ''}`}>
-          <div className="balance-label">📣 Deposit / Boosting balance</div>
+          <div className="balance-label">📣 Deposit balance</div>
           <div className="dual-balance-value">{formatTaka(wallet?.publisher_balance ?? 0)}</div>
           <div className="dual-balance-note">
             Deposits land here · Boost + Verify · Cannot withdraw
@@ -110,7 +109,6 @@ export function WalletPage() {
           onClick={() => pick('deposit')}
         >
           <ArrowDownToLine size={18} /> Deposit
-          {allowed !== 'deposit' ? <Lock size={14} className="wallet-tab-lock" /> : null}
         </button>
         <button
           type="button"
@@ -120,30 +118,10 @@ export function WalletPage() {
           onClick={() => pick('withdraw')}
         >
           <ArrowUpFromLine size={18} /> Withdraw
-          {allowed !== 'withdraw' ? <Lock size={14} className="wallet-tab-lock" /> : null}
         </button>
       </div>
 
-      {locked ? (
-        <Card>
-          <div className="wallet-locked">
-            <span className="wallet-locked-icon">
-              <Lock size={22} />
-            </span>
-            <h3>{tab === 'deposit' ? 'Deposit is for Publishers' : 'Withdraw is for Workers'}</h3>
-            <p className="small muted">
-              {tab === 'deposit'
-                ? 'You are in Worker mode. Switch to Publisher mode from your Account to deposit Taka and boost your links & videos.'
-                : 'You are in Publisher mode. Switch to Worker mode from your Account to withdraw your earnings.'}
-            </p>
-            <Link to="/account" className="wallet-locked-link">
-              Go to Account to switch →
-            </Link>
-          </div>
-        </Card>
-      ) : (
-        <div className="wallet-embed">{tab === 'deposit' ? <DepositPage /> : <WithdrawPage />}</div>
-      )}
+      <div className="wallet-embed">{tab === 'deposit' ? <DepositPage /> : <WithdrawPage />}</div>
 
       <Card>
         <h3>🧾 Transaction history</h3>

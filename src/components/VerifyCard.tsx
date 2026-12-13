@@ -69,7 +69,7 @@ export function VerifyBadgeButton() {
       return
     }
     if (r.reason === 'insufficient_balance') {
-      setError(`Not enough Deposit/Boosting balance. Verification costs ${formatTaka(r.price ?? price ?? 0)} — your boosting balance is ${formatTaka(r.balance ?? balance ?? 0)}. Earning balance cannot verify — deposit first, then verify.`)
+      setError(`Not enough Deposit balance. Verification costs ${formatTaka(r.price ?? price ?? 0)} — your deposit balance is ${formatTaka(r.balance ?? balance ?? 0)}. Earning balance cannot verify — deposit first, then verify.`)
     } else if (r.reason === 'disabled') {
       setError('Verification is currently turned off by admin.')
     } else {
@@ -133,12 +133,12 @@ export function VerifyBadgeButton() {
                 <h3>Verify your account</h3>
                 <p>
                   Pay <strong>{formatTaka(price ?? 0)}</strong> once from your{' '}
-                  <strong>Deposit/Boosting balance</strong> and get the verified badge{' '}
+                  <strong>Deposit balance</strong> and get the verified badge{' '}
                   <strong>for lifetime</strong> in both Worker &amp; Publisher mode. Earning
                   balance cannot be used for verification.
                 </p>
                 <p className="verify-modal-balance">
-                  Deposit/Boosting balance: <strong>{formatTaka(balance ?? 0)}</strong>
+                  Deposit balance: <strong>{formatTaka(balance ?? 0)}</strong>
                 </p>
                 {error ? <Notice tone="error">{error}</Notice> : null}
                 <button type="button" className="verify-modal-pay" disabled={busy} onClick={() => void buy()}>
