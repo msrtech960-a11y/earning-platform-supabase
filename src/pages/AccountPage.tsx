@@ -354,8 +354,9 @@ export function AccountPage() {
                 </h3>
                 <p className="small muted">
                   {level.next
-                    ? `${formatTaka(Math.max(0, level.next.min - totalEarned))} more → ${level.next.name}${level.nextReward > 0 ? ` · +${formatTaka(level.nextReward)}` : ''}`
-                    : 'Highest level 🏆'}
+                    ? `Earn ${formatTaka(Math.max(0, level.next.min - totalEarned))} more to reach ${level.next.name}`
+                    : 'You reached the highest level!'}
+                  {level.next && level.nextReward > 0 ? ` · Reward ${formatTaka(level.nextReward)}` : ''}
                 </p>
               </div>
             </div>
