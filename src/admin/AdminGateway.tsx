@@ -243,7 +243,7 @@ export function AdminGateway() {
             <div>Generated at: {formatDate(config.generated_at)}</div>
           </div>
         ) : (
-          <EmptyState title="No gateway config yet" body="Generate a key below to activate the reader gateway." />
+          <EmptyState title="No gateway config yet" />
         )}
         <div className="row-actions mt">
           <Button disabled={busy} onClick={() => void generateKey(false)}>
@@ -285,11 +285,6 @@ export function AdminGateway() {
             </Notice>
           </div>
         ) : null}
-        <p className="muted small mt">
-          Regenerating replaces the stored hash — old devices must re-activate with the new key.
-          Device rows cannot be deleted from this panel (no client delete policy); they stop
-          working once the key changes.
-        </p>
       </Card>
 
       <Card>

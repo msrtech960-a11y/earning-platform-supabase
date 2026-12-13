@@ -239,12 +239,8 @@ export function AdminPaymentGateway() {
 
       <Card>
         <h2>Payment methods ({methods.length})</h2>
-        <Notice tone="info">
-          Rule: Auto needs a number; QR needs a picture OR link OR number. The icon shows on the
-          Deposit page next to the method.
-        </Notice>
         {methods.length === 0 ? (
-          <EmptyState title="No payment methods yet" body="Add your first method below." />
+          <EmptyState title="No payment methods yet" />
         ) : (
           <div className="table-wrap">
             <table className="data">

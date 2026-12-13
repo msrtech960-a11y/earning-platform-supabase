@@ -292,12 +292,6 @@ export function AdminVideos() {
 
       <Card>
         <h2>🖼 Proof image price (video campaigns)</h2>
-        <p className="muted small">
-          Publishers pay this much per proof image per completion, on top of worker rewards
-          (e.g. 0.50 Tk = 50 paisa; 100 tasks with 2 images = 100 Tk proof charge). It is a
-          platform fee, not paid to the worker, and it is hidden from users — publishers and
-          workers only ever see the total cost, never this price or the proof charge.
-        </p>
         <Field label="Proof image price (Tk per image)">
           <TextInput
             type="number"

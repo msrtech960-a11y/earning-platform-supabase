@@ -156,7 +156,7 @@ export function AdminTasks() {
 
   return (
     <div className="page">
-      <PageHead title="Tasks" sub={`${tasks.length} latest tasks`} />
+      <PageHead title="Tasks" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 

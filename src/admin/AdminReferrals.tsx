@@ -116,11 +116,6 @@ export function AdminReferrals() {
 
       <Card>
         <h2>Commission percent</h2>
-        <p className="muted small">
-          When a referred user&apos;s deposit is verified and credited, the referrer gets this %
-          of the deposit as a bonus in their wallet. The bonus is paid by the platform — it is
-          never deducted from the depositor.
-        </p>
         <Field label="Commission (%)">
           <TextInput type="number" min="0" max="100" step="0.5" value={percent} onChange={(e) => setPercent(e.target.value)} />
         </Field>
@@ -134,7 +129,7 @@ export function AdminReferrals() {
           Referrals ({referrals.length}) · Total commission paid {formatTaka(totalCommission)}
         </h2>
         {referrals.length === 0 ? (
-          <EmptyState title="No referrals yet" body="When a new user signs up with a referral link, they will appear here." />
+          <EmptyState title="No referrals yet" />
         ) : (
           <div className="table-wrap">
             <table className="data">

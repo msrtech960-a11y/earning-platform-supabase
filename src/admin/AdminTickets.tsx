@@ -134,7 +134,7 @@ export function AdminTickets() {
 
   return (
     <div className="page">
-      <PageHead title="Support Tickets" sub={`${tickets.length} latest tickets`} />
+      <PageHead title="Support Tickets" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 
@@ -206,7 +206,7 @@ export function AdminTickets() {
           {msgLoading ? (
             <Spinner />
           ) : messages.length === 0 ? (
-            <EmptyState title="No messages yet" body="The original ticket message is shown above." />
+            <EmptyState title="No messages yet" />
           ) : (
             messages.map((m) => (
               <div className="list-row" key={m.id}>

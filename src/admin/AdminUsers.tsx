@@ -155,7 +155,7 @@ export function AdminUsers() {
 
   return (
     <div className="page">
-      <PageHead title="Users" sub={`${profiles.length} latest users`} />
+      <PageHead title="Users" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
       <Card>
@@ -167,7 +167,7 @@ export function AdminUsers() {
       </Card>
       <Card>
         {filtered.length === 0 ? (
-          <EmptyState title="No users found" body="Try a different search." />
+          <EmptyState title="No users found" />
         ) : (
           <div className="table-wrap">
             <table className="data">

@@ -57,7 +57,7 @@ export function AdminAuditLogs() {
 
   return (
     <div className="page">
-      <PageHead title="Audit Logs" sub={`${logs.length} latest entries (read-only)`} />
+      <PageHead title="Audit Logs" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Card>
         <TextInput

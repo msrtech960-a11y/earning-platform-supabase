@@ -199,13 +199,8 @@ export function AdminWithdrawalGateway() {
 
       <Card>
         <h2>Withdrawal methods ({methods.length})</h2>
-        <Notice tone="info">
-          The icon shows on the Withdraw page next to the method, just like deposit methods on
-          the Deposit page. Inactive methods are hidden from users. The user still enters
-          their own receiving number — this page never holds user money details.
-        </Notice>
         {methods.length === 0 ? (
-          <EmptyState title="No withdrawal methods yet" body="Add your first method below." />
+          <EmptyState title="No withdrawal methods yet" />
         ) : (
           <div className="table-wrap">
             <table className="data">

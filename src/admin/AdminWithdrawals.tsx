@@ -72,9 +72,6 @@ export function AdminWithdrawals() {
   }
 
   const filtered = tab === 'all' ? withdrawals : withdrawals.filter((w) => w.status === tab)
-  const pendingTotal = withdrawals
-    .filter((w) => w.status === 'pending')
-    .reduce((s, w) => s + Number(w.amount ?? 0), 0)
 
   async function review(w: Withdrawal, approve: boolean) {
     setBusyId(w.id)
@@ -126,7 +123,6 @@ export function AdminWithdrawals() {
     <div className="page">
       <PageHead
         title="Withdrawals"
-        sub={`${withdrawals.length} latest withdrawals · Pending total: ${formatTaka(pendingTotal)}`}
       />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}

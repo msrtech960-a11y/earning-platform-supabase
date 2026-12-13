@@ -112,7 +112,7 @@ export function AdminDeposits() {
 
   return (
     <div className="page">
-      <PageHead title="Deposits" sub={`${deposits.length} latest deposits`} />
+      <PageHead title="Deposits" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 

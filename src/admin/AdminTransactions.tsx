@@ -66,7 +66,7 @@ export function AdminTransactions() {
 
   return (
     <div className="page">
-      <PageHead title="Transactions" sub={`${rows.length} latest wallet transactions (read-only)`} />
+      <PageHead title="Transactions" />
       {error ? <Notice tone="error">{error}</Notice> : null}
 
       <div className="tabs">

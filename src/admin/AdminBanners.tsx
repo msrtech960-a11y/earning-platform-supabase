@@ -203,7 +203,6 @@ export function AdminBanners() {
     <div className="page">
       <PageHead
         title="🖼️ Banners & Live Message"
-        sub="Home-এর উপরের banner slider আর live message এখান থেকে control করুন।"
       />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
@@ -284,7 +283,6 @@ export function AdminBanners() {
         {banners.length === 0 ? (
           <EmptyState
             title="📭 No banners yet"
-            body="উপরে প্রথম banner যোগ করুন — Home-এর সবার উপরে slider-এ ঘুরবে।"
           />
         ) : (
           banners.map((b) => (

@@ -56,7 +56,7 @@ export function AdminReaderPayments() {
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Card>
         {rows.length === 0 ? (
-          <EmptyState title="No reader payments yet" body="Records appear here once the reader app sends a payment." />
+          <EmptyState title="No reader payments yet" />
         ) : (
           <div className="table-wrap">
             <table className="data">
