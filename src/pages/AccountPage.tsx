@@ -590,7 +590,7 @@ export function AccountPage() {
 
 
       {/* ---- Policies (in-app, William 2026-12-14) ---- */}
-      <Card className="mt">
+      <Card className="mt policies-card">
         <h3 className="h-ico"><Icon3D icon={ShieldCheck} tone="blue" size="sm" /> Policies</h3>
         {([
           { to: '/policy/privacy', label: 'Privacy Policy', icon: ShieldCheck, tone: 'blue' },

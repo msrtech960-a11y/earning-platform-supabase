@@ -3699,3 +3699,41 @@ body.is-native .account-page .mode-popup-option-icon{width:46px;height:46px;bord
 body.is-native .account-page .mode-popup-option-title{font-size:15px}
 body.is-native .account-page .mode-popup-feature{font-size:12.5px}
 body.is-native .account-page .mode-popup-actions{gap:8px;margin-top:12px}
+
+/* Account Policies extra-compact + tighter scroll end (William
+   2026-12-14): Policies rows smaller; less empty scroll space below
+   "TazUp v3.0.0" so the end of the page sits lower, just above the
+   fixed bottom nav (~75px tall) with a small breathing gap.
+   Mobile shape only; desktop web untouched. */
+@media (max-width: 1023px) {
+  .page-main:has(.account-page) { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+  body.has-ad-bottom .page-main:has(.account-page) { padding-bottom: calc(128px + env(safe-area-inset-bottom)); }
+  .account-page .policies-card{padding:11px 14px 7px}
+  .account-page .policies-card .h-ico{font-size:14.5px;margin-bottom:4px}
+  .account-page .policies-card .h-ico .ico-3d-sm{width:26px;height:26px;border-radius:8px}
+  .account-page .policies-card .h-ico .ico-3d-sm svg{width:15px;height:15px}
+  .account-page .policies-card .list-row{padding:7px 2px;gap:9px}
+  .account-page .policies-card .list-row-title{font-size:13.5px}
+  .account-page .policies-card .list-row .ico-3d-sm{width:26px;height:26px;border-radius:8px}
+  .account-page .policies-card .list-row .ico-3d-sm svg{width:15px;height:15px}
+  .account-page .app-version-footer{margin:10px 0 0}
+}
+body.is-native .page-main:has(.account-page) { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+body.is-native.has-ad-bottom .page-main:has(.account-page) { padding-bottom: calc(128px + env(safe-area-inset-bottom)); }
+body.is-native .account-page .policies-card{padding:11px 14px 7px}
+body.is-native .account-page .policies-card .h-ico{font-size:14.5px;margin-bottom:4px}
+body.is-native .account-page .policies-card .h-ico .ico-3d-sm{width:26px;height:26px;border-radius:8px}
+body.is-native .account-page .policies-card .h-ico .ico-3d-sm svg{width:15px;height:15px}
+body.is-native .account-page .policies-card .list-row{padding:7px 2px;gap:9px}
+body.is-native .account-page .policies-card .list-row-title{font-size:13.5px}
+body.is-native .account-page .policies-card .list-row .ico-3d-sm{width:26px;height:26px;border-radius:8px}
+body.is-native .account-page .policies-card .list-row .ico-3d-sm svg{width:15px;height:15px}
+body.is-native .account-page .app-version-footer{margin:10px 0 0}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  .page-main:has(.account-page) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  body.has-ad-bottom .page-main:has(.account-page) { padding-bottom: calc(114px + env(safe-area-inset-bottom)); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body.is-native .page-main:has(.account-page) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  body.is-native.has-ad-bottom .page-main:has(.account-page) { padding-bottom: calc(114px + env(safe-area-inset-bottom)); }
+}
