@@ -1106,7 +1106,10 @@ function WorkerCampaigns() {
     <>
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Card className="mt">
-        {campaigns.length > 0 ? (
+        {/* Always show the platform picker (William rule): every platform
+            stays visible with its task count even when there are no tasks
+            for this user — e.g. all active campaigns are their own, which
+            are never shown earnable to themselves. */}
           <button
             type="button"
             className="vc-platform-picker-btn"
@@ -1126,7 +1129,6 @@ function WorkerCampaigns() {
             </span>
             <ChevronDown size={20} strokeWidth={2.6} className="vc-platform-picker-chev" />
           </button>
-        ) : null}
         {campaigns.length > 0 ? (
           <div className="chip-row vc-filter-row vc-filter-desktop" role="tablist" aria-label="Filter by platform">
             <button
@@ -1166,7 +1168,7 @@ function WorkerCampaigns() {
           </div>
         ) : null}
         {campaigns.length === 0 ? (
-          <EmptyState title="No campaigns right now" body="Publisher video campaigns will appear here." />
+          <EmptyState title="No campaigns right now" body="Other publishers' video campaigns will appear here. Your own campaigns are never shown to you." />
         ) : visibleCampaigns.length === 0 ? (
           <EmptyState
             title={`No ${platformFilter} campaigns`}
