@@ -3737,3 +3737,41 @@ body.is-native .account-page .app-version-footer{margin:10px 0 0}
   body.is-native .page-main:has(.account-page) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   body.is-native.has-ad-bottom .page-main:has(.account-page) { padding-bottom: calc(114px + env(safe-area-inset-bottom)); }
 }
+
+/* Account hero + Level status redesign (William 2026-12-14):
+   name clearly white/readable on navy, nicer hero card, smaller
+   designed Level status. Mobile shape only; desktop untouched. */
+@media (max-width: 1023px) {
+  .account-page .profile-hero{background:linear-gradient(145deg,#31427c 0%,#1d2b53 52%,#131c3a 100%);border:1px solid rgba(245,197,66,.45);border-radius:20px;padding:16px 15px 13px;box-shadow:0 16px 34px rgba(19,28,58,.32),inset 0 1px 0 rgba(255,255,255,.18)}
+  .account-page .profile-hero::after{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(96,140,255,.28),transparent 70%);bottom:-90px;left:-40px;pointer-events:none}
+  .account-page .profile-hero .profile-hero-name{color:#fff;font-size:19px;font-weight:850;letter-spacing:-.01em;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+  .account-page .profile-email{color:rgba(255,255,255,.92);font-size:12.5px;font-weight:600}
+  .account-page .profile-joined{color:rgba(255,255,255,.72);font-size:11.5px}
+  .account-page .profile-hero-level{margin-top:7px}
+  .account-page .profile-hero .level-chip{padding:4px 10px;font-size:11.5px}
+  .account-page .profile-hero-foot{border-top-color:rgba(255,255,255,.2)}
+  .account-page .profile-balance{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+  .account-page .card-3d:has(.level-progress-head){padding:12px 14px;background:linear-gradient(145deg,#fffdf4,#fff8df);border:1px solid rgba(245,197,66,.5);box-shadow:0 10px 24px rgba(217,154,6,.14)}
+  .account-page .level-progress-head{gap:10px;margin-bottom:9px}
+  .account-page .level-icon-tile{width:48px;height:48px;border-radius:15px;flex:0 0 auto}
+  .account-page .level-icon-tile svg,.account-page .level-icon-tile img{width:34px;height:34px}
+  .account-page .level-card-title{font-size:15px;font-weight:850;color:#1d2b53}
+  .account-page .level-progress-head p{font-size:12px;line-height:1.35;margin-top:2px}
+  .account-page .level-progress{height:8px}
+}
+body.is-native .account-page .profile-hero{background:linear-gradient(145deg,#31427c 0%,#1d2b53 52%,#131c3a 100%);border:1px solid rgba(245,197,66,.45);border-radius:20px;padding:16px 15px 13px;box-shadow:0 16px 34px rgba(19,28,58,.32),inset 0 1px 0 rgba(255,255,255,.18)}
+body.is-native .account-page .profile-hero::after{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(96,140,255,.28),transparent 70%);bottom:-90px;left:-40px;pointer-events:none}
+body.is-native .account-page .profile-hero .profile-hero-name{color:#fff;font-size:19px;font-weight:850;letter-spacing:-.01em;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+body.is-native .account-page .profile-email{color:rgba(255,255,255,.92);font-size:12.5px;font-weight:600}
+body.is-native .account-page .profile-joined{color:rgba(255,255,255,.72);font-size:11.5px}
+body.is-native .account-page .profile-hero-level{margin-top:7px}
+body.is-native .account-page .profile-hero .level-chip{padding:4px 10px;font-size:11.5px}
+body.is-native .account-page .profile-hero-foot{border-top-color:rgba(255,255,255,.2)}
+body.is-native .account-page .profile-balance{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+body.is-native .account-page .card-3d:has(.level-progress-head){padding:12px 14px;background:linear-gradient(145deg,#fffdf4,#fff8df);border:1px solid rgba(245,197,66,.5);box-shadow:0 10px 24px rgba(217,154,6,.14)}
+body.is-native .account-page .level-progress-head{gap:10px;margin-bottom:9px}
+body.is-native .account-page .level-icon-tile{width:48px;height:48px;border-radius:15px;flex:0 0 auto}
+body.is-native .account-page .level-icon-tile svg,body.is-native .account-page .level-icon-tile img{width:34px;height:34px}
+body.is-native .account-page .level-card-title{font-size:15px;font-weight:850;color:#1d2b53}
+body.is-native .account-page .level-progress-head p{font-size:12px;line-height:1.35;margin-top:2px}
+body.is-native .account-page .level-progress{height:8px}
