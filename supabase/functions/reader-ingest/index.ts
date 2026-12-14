@@ -75,7 +75,8 @@ Deno.serve(async (req) => {
 
   const trxId = (str(body, 'trx_id', 'trxId') ?? '').trim().toUpperCase()
   const amount = Number(body.amount)
-  if (!/^[A-Z0-9]{6,20}$/.test(trxId)) {
+  // 6-64: Binance TxID long (William 2026-12-14)
+  if (!/^[A-Z0-9]{6,64}$/.test(trxId)) {
     return json({ ok: false, error: 'invalid_trx_id' }, 400)
   }
   if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) {

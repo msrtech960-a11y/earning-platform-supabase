@@ -44,7 +44,6 @@ export function DepositPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [binanceRate, setBinanceRate] = useState(120)
-  const [usdPreview, setUsdPreview] = useState('')
   const pollTimer = useRef<number | null>(null)
 
   // Refresh "My deposits" from the server (the Edge Function credits the
@@ -287,23 +286,7 @@ export function DepositPage() {
           ) : null}
           {selected.kind === 'binance' ? (
             <>
-              <Notice tone="info">$ USD deposit — 1 USD = {binanceRate} Tk। USDT পাঠালে এই rate-এ টাকা Deposit balance-এ যোগ হবে।</Notice>
-              <Field label="কত USD পাঠাবেন? (হিসাব দেখুন)" hint="শুধু হিসাবের জন্য — আসল amount আপনার Binance payment থেকেই মিলবে।">
-                <TextInput
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  value={usdPreview}
-                  onChange={(e) => setUsdPreview(e.target.value)}
-                  placeholder="e.g. 5"
-                />
-              </Field>
-              {Number(usdPreview) > 0 ? (
-                <Notice tone="ok">
-                  ${Number(usdPreview).toFixed(2)} USD = {formatTaka(Math.round(Number(usdPreview) * binanceRate * 100) / 100)} Deposit balance-এ যোগ হবে
-                </Notice>
-              ) : null}
+              <Notice tone="info">$ USD deposit — 1 USD = {binanceRate} Tk। শুধু Transaction ID দিন — amount Reader থেকে মিলবে, এই rate-এ টাকা Deposit balance-এ যোগ হবে।</Notice>
             </>
           ) : null}
           {selected.link && selected.kind === 'auto' ? (
