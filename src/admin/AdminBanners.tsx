@@ -7,7 +7,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { ImagePlus, Megaphone } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { compressImageTo100KB } from '../lib/compressImage'
+import { prepareBannerImage } from '../lib/compressImage'
 import { useAuth } from '../lib/auth'
 import { fetchSettings, settingBool } from '../lib/data'
 import type { HomeBanner } from '../lib/homeContent'
@@ -109,7 +109,8 @@ export function AdminBanners() {
     }
     setUploading(true)
     setError('')
-    const compressed = await compressImageTo100KB(file, 1280)
+    // Auto centre-crop + resize to 1280x720 (16:9 YouTube thumbnail).
+    const compressed = await prepareBannerImage(file)
     const ext = (compressed.name.split('.').pop() ?? 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png'
     const path = `banners/${crypto.randomUUID()}.${ext}`
     const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, compressed, {
@@ -123,7 +124,7 @@ export function AdminBanners() {
       return
     }
     setImageUrl(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl)
-    setNotice('Image uploaded — এখন Save banner চাপুন।')
+    setNotice('Image uploaded (1280×720, 16:9) — এখন Save banner চাপুন।')
   }
 
   async function saveBanner() {
@@ -231,7 +232,10 @@ export function AdminBanners() {
             placeholder="https://…/banner.jpg"
           />
         </Field>
-        <Field label="…or upload image">
+        <Field
+          label="…or upload image (1280 × 720)"
+          hint="YouTube long-video thumbnail size: 1280 × 720 (16:9) — এই size-এর ছবি দিলে সম্পূর্ণ thumbnail-টাই Home-এ দেখাবে, কিছু কাটবে না। অন্য size দিলে মাঝখান থেকে auto crop করে 1280×720 বানিয়ে নেওয়া হবে।"
+        >
           <input type="file" accept="image/*" onChange={onImageFile} disabled={uploading} />
           {uploading ? <span className="small muted">Uploading…</span> : null}
         </Field>
@@ -239,7 +243,7 @@ export function AdminBanners() {
           <img
             src={imageUrl.trim()}
             alt="Banner preview"
-            style={{ width: '100%', maxHeight: 180, objectFit: 'cover', borderRadius: 14 }}
+            style={{ width: '100%', maxWidth: 520, aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 14, display: 'block' }}
           />
         ) : null}
         <Field
@@ -292,7 +296,7 @@ export function AdminBanners() {
               <img
                 src={b.image_url}
                 alt={b.title || 'Banner'}
-                style={{ width: 96, height: 48, objectFit: 'cover', borderRadius: 10 }}
+                style={{ width: 96, height: 54, objectFit: 'cover', borderRadius: 10 }}
               />
               <div className="list-row-main">
                 <div className="list-row-title">{b.title || '(no title)'}</div>

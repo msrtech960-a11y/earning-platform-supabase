@@ -2591,10 +2591,13 @@ body.is-native .lp-app-strip { display: none; }
   body:not(.is-native) .dual-balance-value { font-size: 30px; }
 }
 
-/* --- Home banner slider + live message (William 2026-12-13) --- */
-.home-banner { position: relative; overflow: hidden; border-radius: 20px; box-shadow: 0 10px 28px rgba(19,30,61,.16); background: #eef3f8; }
+/* --- Home banner slider + live message (William 2026-12-13) ---
+   Banner = YouTube thumbnail 1280x720 (16:9, William 2026-12-14):
+   slide is exactly 16:9 so the whole thumbnail shows, nothing cropped.
+   Capped at 720px wide so it never looks too big on desktop. */
+.home-banner { position: relative; overflow: hidden; border-radius: 20px; box-shadow: 0 10px 28px rgba(19,30,61,.16); background: #eef3f8; width: 100%; max-width: 720px; margin-inline: auto; }
 .home-banner-track { display: flex; transition: transform 520ms cubic-bezier(.22,.8,.3,1); }
-.home-banner-slide { position: relative; flex: 0 0 100%; aspect-ratio: 21 / 9; }
+.home-banner-slide { position: relative; flex: 0 0 100%; aspect-ratio: 16 / 9; }
 .home-banner-slide.is-clickable { cursor: pointer; }
 .home-banner-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .home-banner-title {
@@ -2625,7 +2628,6 @@ body.is-native .lp-app-strip { display: none; }
 }
 @keyframes liveMessageScroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 @media (min-width: 1024px) {
-  body:not(.is-native) .home-banner-slide { aspect-ratio: 32 / 9; }
   body:not(.is-native) .home-banner-title { font-size: 22px; padding: 34px 22px 16px; }
 }
 
