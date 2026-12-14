@@ -13,7 +13,7 @@ import type { FormEvent } from 'react'
 import { ArrowLeft, Check, CheckCircle2, ChevronRight, Copy, QrCode, Wallet, X } from 'lucide-react'
 import { depositVerifyErrorMessage, invokeDepositVerify, supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { fetchPaymentMethods, fetchSettings, settingNum } from '../lib/data'
+import { fetchPaymentMethods } from '../lib/data'
 import { bengaliGuide, BINANCE_ICON_URL, isBinance } from '../lib/paymentGuide'
 import type { Deposit, DepositVerifyResult, PaymentMethod } from '../lib/types'
 import {
@@ -46,7 +46,6 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
   const [verifyResult, setVerifyResult] = useState<DepositVerifyResult | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const [binanceRate, setBinanceRate] = useState(120)
   const pollTimer = useRef<number | null>(null)
 
   // Refresh "My deposits" from the server (the Edge Function credits the
@@ -72,9 +71,8 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
     if (!user) return
     let cancelled = false
     ;(async () => {
-      const [m, settings, dRes] = await Promise.all([
+      const [m, dRes] = await Promise.all([
         fetchPaymentMethods(),
-        fetchSettings(),
         supabase
           .from('deposits')
           .select('*')
@@ -84,7 +82,6 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
       ])
       if (cancelled) return
       setMethods(m)
-      setBinanceRate(settingNum(settings, 'binance_deposit_rate', 120))
       setDeposits((dRes.data ?? []) as Deposit[])
       setLoading(false)
     })()
@@ -303,11 +300,6 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
               </Button>
             </div>
           ) : null}
-          {selected.kind === 'binance' ? (
-            <div className="binance-rate-row">
-              <span className="usd-badge binance-rate-badge">1 USD = {binanceRate} Tk</span>
-            </div>
-          ) : null}
           {selected.link && selected.kind === 'auto' ? (
             <p className="small">
               <a href={selected.link} target="_blank" rel="noreferrer">
@@ -455,7 +447,7 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
               <span className="list-row-main">
                 <span className="list-row-title">{m.name}</span>
                 <span className="list-row-sub">
-                  {m.kind === 'auto' ? 'Auto — verify with TrxID' : m.kind === 'binance' ? `$ USD · Binance — Transaction ID only · 1 USD = ${binanceRate} Tk` : 'QR — verify with your phone number'}
+                  {m.kind === 'auto' ? 'Auto — verify with TrxID' : m.kind === 'binance' ? '$ USD · Binance — Transaction ID only' : 'QR — verify with your phone number'}
                   {m.number ? ` · ${m.number}` : ''}
                 </span>
               </span>

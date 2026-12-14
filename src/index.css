@@ -3396,15 +3396,6 @@ a{transition:color .16s}
   vertical-align: middle;
   box-shadow: 0 4px 12px rgba(240, 185, 11, 0.45);
 }
-.binance-rate-row {
-  display: flex;
-  margin: 12px 0;
-}
-.binance-rate-badge {
-  margin-left: 0;
-  padding: 6px 14px;
-  font-size: 13px;
-}
 
 /* Standalone payment page (William 2026-12-14): full-screen, no
    dashboard/sidebar/bottom-nav — only the chosen method + Verify. */
