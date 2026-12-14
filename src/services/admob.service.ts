@@ -216,14 +216,15 @@ async function showSpot(spot: BannerSpot) {
   }
   if (network === 'unity') {
     if (!cfg.unity.bannerEnabled) { if (currentSpot !== 'none') await hideBanners(); return }
-    const key = `unity|${spot}|${cfg.unity.bannerPlacement}|${cfg.unity.testMode}`
+    const marginBottom = spot === 'bottom' ? bottomNavHeightDp() : 0
+    const key = `unity|${spot}|${cfg.unity.bannerPlacement}|${cfg.unity.testMode}|${marginBottom}`
     if (key === currentKey) return
     await hideBanners()
     await ensureUnityInitialized(cfg)
     await UnityAds.showBanner({
       placement: cfg.unity.bannerPlacement,
       position: spot === 'top' ? 'top' : 'bottom',
-      marginBottom: spot === 'bottom' ? bottomNavHeightDp() : 0,
+      marginBottom,
     })
     currentSpot = spot
     currentKey = key
@@ -236,7 +237,8 @@ async function showSpot(spot: BannerSpot) {
     ? ADMOB_TEST_BANNER_ID
     : spot === 'top' ? admob.bannerTopUnitId : admob.bannerBottomUnitId
   // Re-show when the spot, unit ID or test mode changed via app-config.
-  const key = `${spot}|${adId}|${admob.testMode}`
+  const margin = spot === 'bottom' ? bottomNavHeightDp() : 0
+  const key = `${spot}|${adId}|${admob.testMode}|${margin}`
   if (key === currentKey) return
   await hideBanners()
   await AdMob.showBanner({
@@ -244,7 +246,7 @@ async function showSpot(spot: BannerSpot) {
     adSize: BannerAdSize.BANNER,
     position:
       spot === 'top' ? BannerAdPosition.TOP_CENTER : BannerAdPosition.BOTTOM_CENTER,
-    margin: spot === 'bottom' ? bottomNavHeightDp() : 0,
+    margin,
     isTesting: admob.testMode,
   })
   currentSpot = spot

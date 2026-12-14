@@ -3936,3 +3936,24 @@ body.is-native .account-page .account-stats-grid .stat-label{font-size:10.5px}
 body.is-native .account-page .account-stats-grid .stat-icon{margin-bottom:2px}
 body.is-native .account-page .account-stats-grid .ico-3d-sm{width:26px;height:26px;border-radius:8px}
 body.is-native .account-page .account-stats-grid .ico-3d-sm svg{width:15px;height:15px}
+
+/* Bottom nav lower/flush + banner above it (William 2026-12-14):
+   mobile shape + native app only; desktop unchanged. Nav sits at the
+   very bottom edge with compact bottom padding (labels near edge,
+   like screenshot 2); native banner is lifted by the measured nav
+   height in admob.service, and content clearance reserves a full
+   60px banner so the last card is never covered. */
+@media (max-width:1023px){
+  .bottom-nav{bottom:0;margin:0;padding-bottom:env(safe-area-inset-bottom)}
+  .bottom-nav a{margin:2px 2px 0;padding:7px 2px 6px;gap:3px}
+  body.has-ad-bottom .bottom-nav{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+  body.has-ad-bottom .page-main{padding-bottom:calc(186px + env(safe-area-inset-bottom))}
+  body.has-ad-bottom .page-main:has(.videos-page){padding-bottom:calc(202px + env(safe-area-inset-bottom))}
+  body.has-ad-bottom .page-main:has(.account-page){padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+}
+body.is-native .bottom-nav{bottom:0;margin:0;padding-bottom:env(safe-area-inset-bottom)}
+body.is-native .bottom-nav a{margin:2px 2px 0;padding:7px 2px 6px;gap:3px}
+body.is-native.has-ad-bottom .bottom-nav{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+body.is-native.has-ad-bottom .page-main{padding-bottom:calc(186px + env(safe-area-inset-bottom))}
+body.is-native.has-ad-bottom .page-main:has(.videos-page){padding-bottom:calc(202px + env(safe-area-inset-bottom))}
+body.is-native.has-ad-bottom .page-main:has(.account-page){padding-bottom:calc(140px + env(safe-area-inset-bottom))}
