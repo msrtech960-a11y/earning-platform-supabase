@@ -3843,3 +3843,13 @@ body.is-native .account-page .account-stats-grid{grid-template-columns:repeat(2,
   .wallet-embed .withdraw-available-card{display:none}
 }
 body.is-native .wallet-embed .withdraw-available-card{display:none}
+
+/* Mobile top spacing tighter (William 2026-12-14): Account/Wallet/
+   Videos content starts higher with a small top gap, not too low.
+   Mobile shape + native app only; desktop unchanged. */
+@media (max-width:1023px){
+  .page-main{padding-top:calc(12px + env(safe-area-inset-top))}
+  body.has-ad-top .page-main{padding-top:calc(62px + env(safe-area-inset-top))}
+}
+body.is-native .page-main{padding-top:calc(12px + env(safe-area-inset-top))}
+body.is-native.has-ad-top .page-main{padding-top:calc(62px + env(safe-area-inset-top))}
