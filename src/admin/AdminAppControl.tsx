@@ -119,13 +119,13 @@ export function AdminAppControl() {
         </Field>
         <Field
           label="Latest version"
-          hint="The newest app version number, for example 3.0.0. Apps older than this get the update popup with a Later button."
+          hint="The newest app version number, for example 3.0.0. Every app older than this is blocked until it updates — no Later button."
         >
           <TextInput value={cfg.appVersion} onChange={(e) => set({ appVersion: e.target.value })} />
         </Field>
         <Field
-          label="Minimum version (forced update below this)"
-          hint="Apps older than this must update to continue — no Later button. Keep it low (for example 1.0.0) if you do not want to force anyone."
+          label="Minimum version"
+          hint="Kept for reference. Forced update now applies to every version below Latest."
         >
           <TextInput value={cfg.minVersion} onChange={(e) => set({ minVersion: e.target.value })} />
         </Field>

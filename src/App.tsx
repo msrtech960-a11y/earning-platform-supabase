@@ -5,7 +5,7 @@
 // lands on a user route is bounced to /admin.
 // ---------------------------------------------------------------------------
 import type { ReactNode } from 'react'
-import { ArrowDownToLine, Rocket, Sparkles } from 'lucide-react'
+import { ArrowDownToLine, Rocket, } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { App as CapacitorApp } from '@capacitor/app'
@@ -166,22 +166,17 @@ function AdBannerManager() {
 /**
  * Update popup (native app only, William 2026-12-14): installed version
  * (Capacitor App plugin) vs Admin App Control appVersion/minVersion.
- * - Below minVersion: FORCED popup, no dismiss.
- * - Below appVersion: optional premium popup, Download update + Later
- *   (Later remembered per version, so it does not nag every open).
+ * - Below appVersion (Latest): FORCED full-screen block, no Later,
+ *   no app functions until updated (William 2026-12-14). Any old
+ *   version (v1, v2, ...) is offered the Latest version directly.
  * Website never shows it; Admin updateMessage appears only inside this
  * popup for old-version app users. Download = Admin updateUrl, else APK
  * download link (Admin Settings / latest GitHub release).
  */
-const UPDATE_DISMISS_KEY = 'tazup-update-dismissed-version'
-
 function UpdateGate() {
   const cfg = useAppConfig()
   const apkUrl = useApkUrl()
   const [nativeVersion, setNativeVersion] = useState<string | null>(null)
-  const [dismissedVersion, setDismissedVersion] = useState<string>(() => {
-    try { return localStorage.getItem(UPDATE_DISMISS_KEY) ?? '' } catch { return '' }
-  })
   useEffect(() => {
     if (!isNativeApp()) return
     // Old APKs (1.x and the first 2.0 build) were built WITHOUT the
@@ -208,26 +203,28 @@ function UpdateGate() {
     return () => window.clearTimeout(fallback)
   }, [])
   if (!isNativeApp() || !nativeVersion) return null
-  const forced = isVersionBelow(nativeVersion, cfg.minVersion)
-  const newer = isVersionBelow(nativeVersion, cfg.appVersion)
-  if (!forced && (!newer || dismissedVersion === cfg.appVersion)) return null
+  const outdated = isVersionBelow(nativeVersion, cfg.appVersion)
+  if (!outdated) return null
   const downloadUrl = cfg.updateUrl || apkUrl
-  const later = () => {
-    try { localStorage.setItem(UPDATE_DISMISS_KEY, cfg.appVersion) } catch { /* best-effort */ }
-    setDismissedVersion(cfg.appVersion)
+  const download = () => {
+    // Direct APK download in the same window — no external site page.
+    const a = document.createElement('a')
+    a.href = downloadUrl
+    a.download = 'tazup.apk'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
   }
   return (
-    <div className="update-overlay" role="alertdialog" aria-modal="true" aria-label={forced ? 'Update required' : 'Update available'}>
+    <div className="update-overlay" role="alertdialog" aria-modal="true" aria-label="Update required">
       <div className="update-popup">
         <div className="update-popup-icon" aria-hidden="true">
-          {forced ? <Rocket size={34} strokeWidth={2.2} /> : <Sparkles size={34} strokeWidth={2.2} />}
+          <Rocket size={34} strokeWidth={2.2} />
         </div>
-        <h2>{forced ? 'Update required' : 'New update available'}</h2>
+        <h2>Update required</h2>
         <p>
           {cfg.updateMessage.trim() ||
-            (forced
-              ? 'A new version of TazUp is ready. Please update the app to continue.'
-              : 'A newer version of TazUp is ready with improvements. Download it now — installing updates the app, nothing is deleted.')}
+            'A new version of TazUp is ready. Please update the app to continue.'}
         </p>
         <div className="update-version-row" aria-hidden="true">
           <span className="update-version-chip">Your version v{nativeVersion}</span>
@@ -237,15 +234,10 @@ function UpdateGate() {
         <Button
           tone="gold"
           block
-          onClick={() => window.open(downloadUrl, '_blank', 'noopener')}
+          onClick={download}
         >
           <ArrowDownToLine size={18} /> Download update
         </Button>
-        {!forced ? (
-          <button type="button" className="update-later" onClick={later}>
-            Later
-          </button>
-        ) : null}
       </div>
     </div>
   )

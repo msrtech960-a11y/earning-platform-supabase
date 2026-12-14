@@ -1791,9 +1791,10 @@ html, body { overflow-y: auto; overflow-anchor: none; }
   box-shadow: 0 6px 16px rgba(29, 43, 83, 0.18);
 }
 .update-overlay {
-  position: fixed; inset: 0; z-index: 200;
+  position: fixed; inset: 0; z-index: 2000;
   display: flex; align-items: center; justify-content: center;
-  padding: 20px; background: rgba(13, 20, 48, 0.72);
+  padding: 20px; background: linear-gradient(160deg, #101c3f, #1d2b53 55%, #2b1e5e);
+  touch-action: none; overscroll-behavior: none;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .update-popup {
