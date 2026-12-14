@@ -19,6 +19,8 @@
 // ---------------------------------------------------------------------------
 import {
   AdMob,
+  AdmobConsentStatus,
+  BannerAdPluginEvents,
   BannerAdPosition,
   BannerAdSize,
   RewardAdPluginEvents,
@@ -64,6 +66,13 @@ import type { AppConfig } from '../lib/appConfig'
 // official TEST unit IDs until the owner pastes real ones + testMode false.
 export const ADMOB_APP_ID = 'ca-app-pub-4847935678614446~6678638033'
 export const ADMOB_BANNER_AD_UNIT_ID = 'ca-app-pub-3940256099942544/6300978111'
+// Google demo units, used DIRECTLY in test mode (William 2026-12-14:
+// AdMob test banner was not showing while Unity test banner did).
+// Relying on isTesting alone meant the request still carried the
+// owner's real (unreviewed-app) unit ID; demo units always fill.
+const ADMOB_TEST_BANNER_ID = ADMOB_BANNER_AD_UNIT_ID
+const ADMOB_TEST_INTERSTITIAL_ID = 'ca-app-pub-3940256099942544/1033173712'
+const ADMOB_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917'
 
 export function isNativeApp(): boolean {
   // NOTE: window.Capacitor exists on the WEBSITE too (the bundled
@@ -92,6 +101,82 @@ let initializedForTesting: boolean | null = null
 let currentSpot: BannerSpot = 'none'
 let currentKey = ''
 let initPromise: Promise<void> | null = null
+let admobInitPromise: Promise<boolean> | null = null
+let admobInitForTesting: boolean | null = null
+let bannerListenersReady = false
+let bannerRetryTimer: ReturnType<typeof setTimeout> | null = null
+let bannerRetryCount = 0
+
+// Serialize every banner operation. App start fires initAds AND
+// updateAdsForRoute together; unsynchronized, the second call used to
+// reset initPromise and run a second initialize+show whose
+// removeBanner could kill the first banner (2026-12-14).
+let adQueue: Promise<unknown> = Promise.resolve()
+function enqueueAd<T>(fn: () => Promise<T>): Promise<T> {
+  const run = adQueue.then(fn, fn)
+  adQueue = run.catch(() => {})
+  return run
+}
+
+/**
+ * Consent (UMP) -> initialize, once per testMode value. Plugin v9
+ * docs: request consent info first, show the form only when
+ * required, initialize only when canRequestAds. If the consent
+ * request itself errors (no UMP message configured yet), fall
+ * through and initialize anyway so test ads are not blocked.
+ */
+function ensureAdMobInitialized(testMode: boolean): Promise<boolean> {
+  if (initialized && initializedForTesting === testMode) return Promise.resolve(true)
+  if (admobInitPromise && admobInitForTesting === testMode) return admobInitPromise
+  admobInitForTesting = testMode
+  admobInitPromise = (async () => {
+    try {
+      let consent = await AdMob.requestConsentInfo()
+      if (consent.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED) {
+        consent = await AdMob.showConsentForm()
+      }
+      if (!consent.canRequestAds) return false
+    } catch {
+      // Consent check unavailable — do not block ads/test ads.
+    }
+    await registerBannerListeners()
+    await AdMob.initialize({ initializeForTesting: testMode })
+    initialized = true
+    initializedForTesting = testMode
+    return true
+  })().catch(() => {
+    admobInitPromise = null
+    admobInitForTesting = null
+    return false
+  })
+  return admobInitPromise
+}
+
+/** Failed banner loads used to vanish silently forever (currentKey
+ *  stayed set, so no re-show ever happened). Retry a few times. */
+async function registerBannerListeners(): Promise<void> {
+  if (bannerListenersReady) return
+  bannerListenersReady = true
+  try {
+    await AdMob.addListener(BannerAdPluginEvents.Loaded, () => {
+      bannerRetryCount = 0
+    })
+    await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => {
+      currentKey = ''
+      const cfg = getAppConfig()
+      if (activeNetwork(cfg) !== 'admob' || spotForRoute(lastRoute) === 'none') return
+      if (bannerRetryCount >= 4 || bannerRetryTimer) return
+      bannerRetryCount += 1
+      const delay = bannerRetryCount * 5000
+      bannerRetryTimer = setTimeout(() => {
+        bannerRetryTimer = null
+        void enqueueAd(() => showSpot(spotForRoute(lastRoute))).catch(() => {})
+      }, delay)
+    })
+  } catch {
+    bannerListenersReady = false
+  }
+}
 
 /** Height (dp) of the fixed bottom nav — bottom banners sit above it. */
 function bottomNavHeightDp(): number {
@@ -146,7 +231,10 @@ async function showSpot(spot: BannerSpot) {
     return
   }
   if (!admob.bannerEnabled) { if (currentSpot !== 'none') await hideBanners(); return }
-  const adId = spot === 'top' ? admob.bannerTopUnitId : admob.bannerBottomUnitId
+  if (!(await ensureAdMobInitialized(admob.testMode))) return
+  const adId = admob.testMode
+    ? ADMOB_TEST_BANNER_ID
+    : spot === 'top' ? admob.bannerTopUnitId : admob.bannerBottomUnitId
   // Re-show when the spot, unit ID or test mode changed via app-config.
   const key = `${spot}|${adId}|${admob.testMode}`
   if (key === currentKey) return
@@ -178,28 +266,32 @@ function admobKey(cfg: AppConfig): string {
  * new unit IDs, enabled toggle): re-initialise AdMob and re-show the
  * current route's banner with the NEW values, no navigation needed.
  */
-export async function refreshAds(): Promise<void> {
-  if (!isNativeApp()) return
-  const cfg = getAppConfig()
-  if (admobKey(cfg) === appliedAdmobKey) return
-  appliedAdmobKey = admobKey(cfg)
-  const network = activeNetwork(cfg)
-  if (network === 'none') {
-    if (currentSpot !== 'none') await hideBanners()
-    return
-  }
-  if (network === 'unity') {
-    await ensureUnityInitialized(cfg)
-    initialized = true
-    currentKey = ''
+export function refreshAds(): Promise<void> {
+  if (!isNativeApp()) return Promise.resolve()
+  return enqueueAd(async () => {
+    const cfg = getAppConfig()
+    if (admobKey(cfg) === appliedAdmobKey) return
+    const network = activeNetwork(cfg)
+    if (network === 'none') {
+      if (currentSpot !== 'none') await hideBanners()
+      appliedAdmobKey = admobKey(cfg)
+      return
+    }
+    if (network === 'unity') {
+      await ensureUnityInitialized(cfg)
+      initialized = true
+      currentKey = ''
+      bannerRetryCount = 0
+      await showSpot(spotForRoute(lastRoute))
+      appliedAdmobKey = admobKey(cfg)
+      return
+    }
+    if (!(await ensureAdMobInitialized(cfg.admob.testMode))) return
+    currentKey = '' // force re-show with new unit/testMode
+    bannerRetryCount = 0
     await showSpot(spotForRoute(lastRoute))
-    return
-  }
-  await AdMob.initialize({ initializeForTesting: cfg.admob.testMode })
-  initialized = true
-  initializedForTesting = cfg.admob.testMode
-  currentKey = '' // force re-show with new unit/testMode
-  await showSpot(spotForRoute(lastRoute))
+    appliedAdmobKey = admobKey(cfg)
+  })
 }
 
 /** Watch config for changes (idempotent; call once at app start). */
@@ -219,7 +311,7 @@ export function initAds(path: string): Promise<void> {
   lastRoute = path
   if (!isNativeApp()) return Promise.resolve()
   if (!initPromise) {
-    initPromise = (async () => {
+    initPromise = enqueueAd(async () => {
       const cfg = await loadAppConfig()
       const network = activeNetwork(cfg)
       if (network === 'none') return
@@ -230,12 +322,10 @@ export function initAds(path: string): Promise<void> {
         await showSpot(spotForRoute(path))
         return
       }
-      await AdMob.initialize({ initializeForTesting: cfg.admob.testMode })
-      initialized = true
-      initializedForTesting = cfg.admob.testMode
+      if (!(await ensureAdMobInitialized(cfg.admob.testMode))) return
       appliedAdmobKey = admobKey(cfg)
       await showSpot(spotForRoute(path))
-    })().catch(() => {
+    }).catch(() => {
       initPromise = null
     })
   }
@@ -245,35 +335,28 @@ export function initAds(path: string): Promise<void> {
 /** Switch the banner for a new route (native app only). Re-reads the
  *  loaded config each time, so disabling ads / changing unit IDs in
  *  app-config.json takes effect on the next navigation. */
-export async function updateAdsForRoute(path: string): Promise<void> {
+export function updateAdsForRoute(path: string): Promise<void> {
   lastRoute = path
-  if (!isNativeApp()) return
-  const cfg = await loadAppConfig()
-  if (initialized && admobKey(cfg) !== appliedAdmobKey) {
-    await refreshAds()
-    return
-  }
-  if (activeNetwork(cfg) === 'none') {
-    if (currentSpot !== 'none') await hideBanners()
-    return
-  }
-  if (activeNetwork(cfg) === 'unity') {
-    if (!initialized) {
-      initPromise = null
-      await initAds(path)
+  if (!isNativeApp()) return Promise.resolve()
+  return enqueueAd(async () => {
+    const cfg = await loadAppConfig()
+    if (admobKey(cfg) !== appliedAdmobKey && appliedAdmobKey !== '') {
+      // Config changed under us (network/testMode/unit flip).
+      currentKey = ''
+      bannerRetryCount = 0
+    }
+    if (activeNetwork(cfg) === 'none') {
+      if (currentSpot !== 'none') await hideBanners()
+      appliedAdmobKey = admobKey(cfg)
       return
     }
+    if (activeNetwork(cfg) === 'unity') {
+      await ensureUnityInitialized(cfg)
+      initialized = true
+    }
     await showSpot(spotForRoute(path))
-    return
-  }
-  if (!initialized || initializedForTesting !== cfg.admob.testMode) {
-    // First run, or testMode flipped in config — (re)initialise.
-    initialized = false
-    initPromise = null
-    await initAds(path)
-    return
-  }
-  await showSpot(spotForRoute(path))
+    appliedAdmobKey = admobKey(cfg)
+  }).catch(() => {})
 }
 
 // ---------------------------------------------------------------------------
@@ -295,12 +378,7 @@ async function ensureInitialized(): Promise<boolean> {
   const network = activeNetwork(cfg)
   if (network === 'none') return false
   if (network === 'unity') return ensureUnityInitialized(cfg)
-  if (!initialized || initializedForTesting !== cfg.admob.testMode) {
-    await AdMob.initialize({ initializeForTesting: cfg.admob.testMode })
-    initialized = true
-    initializedForTesting = cfg.admob.testMode
-  }
-  return true
+  return ensureAdMobInitialized(cfg.admob.testMode)
 }
 
 /**
@@ -327,7 +405,7 @@ export function showInterstitialAd(): void {
       if (!admob.enabled || !admob.interstitialEnabled) return
       if (!(await ensureInitialized())) return
       await AdMob.prepareInterstitial({
-        adId: admob.interstitialUnitId,
+        adId: admob.testMode ? ADMOB_TEST_INTERSTITIAL_ID : admob.interstitialUnitId,
         isTesting: admob.testMode,
       })
       await AdMob.showInterstitial()
@@ -364,7 +442,7 @@ export async function showRewardedAd(): Promise<boolean> {
     if (!admob.enabled || !admob.rewardedEnabled) return false
     if (!(await ensureInitialized())) return false
     await AdMob.prepareRewardVideoAd({
-      adId: admob.rewardedUnitId,
+      adId: admob.testMode ? ADMOB_TEST_REWARDED_ID : admob.rewardedUnitId,
       isTesting: admob.testMode,
     })
     return await new Promise<boolean>((resolve) => {
