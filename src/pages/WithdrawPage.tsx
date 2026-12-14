@@ -29,6 +29,23 @@ const METHODS = ['bKash', 'Nagad', 'Rocket', 'Upay', 'Bank']
 
 export function WithdrawPage() {
   const { user } = useAuth()
+  // Mobile/app: no BDT/USD toggle — bKash, Nagad and Binance appear in
+  // one list (William 2026-12-14). Desktop web keeps the toggle and
+  // its filtered lists exactly as before. Payment logic untouched:
+  // Binance still submits as USD via isBinance(method) below.
+  const [isDesktop, setIsDesktop] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(min-width: 1024px)').matches &&
+      !document.body.classList.contains('is-native'),
+  )
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const update = () => setIsDesktop(mq.matches && !document.body.classList.contains('is-native'))
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
   const [wallet, setWallet] = useState<Wallet | null>(null)
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([])
   const [wdMethods, setWdMethods] = useState<WithdrawalMethod[]>([])
@@ -256,6 +273,7 @@ export function WithdrawPage() {
         </div>
       </div>
 
+      {isDesktop ? (
       <div className="wallet-tabs" role="tablist" aria-label="Withdrawal currency">
         <button
           type="button"
@@ -276,16 +294,17 @@ export function WithdrawPage() {
           $ USD
         </button>
       </div>
+      ) : null}
 
       <Card className="mt">
-        <h3>{currency === 'USD' ? 'USD withdrawal — Binance' : 'Withdrawal method'}</h3>
+        <h3>{isDesktop && currency === 'USD' ? 'USD withdrawal — Binance' : 'Withdrawal method'}</h3>
         {(wdMethods.length === 0
           ? METHODS.map((name) => ({ id: name, name, image_url: null as string | null }))
           : wdMethods.some((m) => /binance/i.test(m.name))
             ? wdMethods
             : [...wdMethods, { id: 'binance', name: 'Binance', image_url: BINANCE_ICON_URL, is_active: true, sort_order: 99, created_at: '', updated_at: '' }]
         )
-          .filter((m) => (currency === 'USD' ? isBinance(m.name) : !isBinance(m.name)))
+          .filter((m) => !isDesktop || (currency === 'USD' ? isBinance(m.name) : !isBinance(m.name)))
           .map((m) => (
           <button
             key={m.id}
@@ -313,7 +332,7 @@ export function WithdrawPage() {
             <ChevronRight className="method-card-chev" size={20} />
           </button>
           ))}
-        {currency === 'USD' ? (
+        {isDesktop && currency === 'USD' ? (
           <p className="small muted">USD withdraw শুধু Binance-এ — rate {binanceRate} Tk = 1 USD।</p>
         ) : null}
       </Card>
