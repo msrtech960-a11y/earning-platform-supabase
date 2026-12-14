@@ -3867,3 +3867,47 @@ body.is-native .page-main:has(.wallet-page),body.is-native .page-main:has(.video
 body.is-native.has-ad-top .page-main:has(.wallet-page),body.is-native.has-ad-top .page-main:has(.videos-page){padding-top:calc(54px + env(safe-area-inset-top))}
 body.is-native .wallet-page .wallet-credit-card{margin-top:0}
 body.is-native .videos-page>.card.mt{margin-top:0}
+
+/* Mobile Videos user-friendly compact (William 2026-12-14): filter
+   buttons raised higher (Wallet untouched), helper text removed,
+   compact Sort + smaller filter/cards, extra bottom clearance so
+   the last card scrolls fully above banner ad + bottom nav.
+   Mobile shape + native app only; desktop unchanged. */
+@media (max-width:1023px){
+  .videos-page>.card-3d.mt{margin-top:0;padding:12px 12px 10px}
+  .videos-page .vc-filter-row{margin:0;gap:6px}
+  .videos-page .vc-platform-chip{min-height:34px;padding:6px 12px;font-size:13px;gap:5px}
+  .videos-page .job-toolbar{margin:8px 0 2px;gap:6px;align-items:center;justify-content:flex-end}
+  .videos-page .job-toolbar-hint{display:none}
+  .videos-page .job-toolbar label{display:flex;align-items:center;gap:6px;font-size:11px}
+  .videos-page .job-toolbar select{min-height:34px;padding:6px 10px;font-size:13px;border-radius:10px}
+  .videos-page .vc-job-card{padding:10px 12px;margin:7px 0;border-radius:15px}
+  .videos-page .vc-job-top{gap:9px}
+  .videos-page .vc-job-logo{width:42px;height:42px;border-radius:12px}
+  .videos-page .vc-job-logo .platform-icon-lg,.videos-page .vc-job-logo img{width:31px;height:31px}
+  .videos-page .vc-job-title{font-size:14.5px}
+  .videos-page .vc-job-reward{font-size:15.5px}
+  .videos-page .vc-job-meta{font-size:11.5px}
+  .videos-page .vc-job-chips{gap:5px;margin-top:7px}
+  .videos-page .vc-job-chips .vc-action-badge,.videos-page .vc-vpn-chip,.videos-page .vc-novpn-chip{padding:2px 8px;font-size:11px}
+  .videos-page .vc-job-progress{margin-top:7px;font-size:11px;gap:7px}
+  body.has-ad-bottom .page-main:has(.videos-page){padding-bottom:calc(192px + env(safe-area-inset-bottom))}
+}
+body.is-native .videos-page>.card-3d.mt{margin-top:0;padding:12px 12px 10px}
+body.is-native .videos-page .vc-filter-row{margin:0;gap:6px}
+body.is-native .videos-page .vc-platform-chip{min-height:34px;padding:6px 12px;font-size:13px;gap:5px}
+body.is-native .videos-page .job-toolbar{margin:8px 0 2px;gap:6px;align-items:center;justify-content:flex-end}
+body.is-native .videos-page .job-toolbar-hint{display:none}
+body.is-native .videos-page .job-toolbar label{display:flex;align-items:center;gap:6px;font-size:11px}
+body.is-native .videos-page .job-toolbar select{min-height:34px;padding:6px 10px;font-size:13px;border-radius:10px}
+body.is-native .videos-page .vc-job-card{padding:10px 12px;margin:7px 0;border-radius:15px}
+body.is-native .videos-page .vc-job-top{gap:9px}
+body.is-native .videos-page .vc-job-logo{width:42px;height:42px;border-radius:12px}
+body.is-native .videos-page .vc-job-logo .platform-icon-lg,body.is-native .videos-page .vc-job-logo img{width:31px;height:31px}
+body.is-native .videos-page .vc-job-title{font-size:14.5px}
+body.is-native .videos-page .vc-job-reward{font-size:15.5px}
+body.is-native .videos-page .vc-job-meta{font-size:11.5px}
+body.is-native .videos-page .vc-job-chips{gap:5px;margin-top:7px}
+body.is-native .videos-page .vc-job-chips .vc-action-badge,body.is-native .videos-page .vc-vpn-chip,body.is-native .videos-page .vc-novpn-chip{padding:2px 8px;font-size:11px}
+body.is-native .videos-page .vc-job-progress{margin-top:7px;font-size:11px;gap:7px}
+body.is-native.has-ad-bottom .page-main:has(.videos-page){padding-bottom:calc(192px + env(safe-area-inset-bottom))}
