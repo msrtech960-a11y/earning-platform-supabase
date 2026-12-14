@@ -8,6 +8,7 @@ import { ArrowLeft, ChevronRight, Wallet as WalletIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchSettings, fetchWallet, fetchWithdrawalMethods, settingNum } from '../lib/data'
+import { BINANCE_ICON_URL, isBinance } from '../lib/paymentGuide'
 import type { Wallet, Withdrawal, WithdrawalMethod } from '../lib/types'
 import {
   Button,
@@ -33,6 +34,7 @@ export function WithdrawPage() {
   const [wdMethods, setWdMethods] = useState<WithdrawalMethod[]>([])
   const [minWithdrawal, setMinWithdrawal] = useState(100)
   const [binanceRate, setBinanceRate] = useState(125)
+  const [currency, setCurrency] = useState<'BDT' | 'USD'>('BDT')
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState('bKash')
   const [detailOpen, setDetailOpen] = useState(false)
@@ -86,8 +88,11 @@ export function WithdrawPage() {
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!user) return
-    const amt = Number(amount)
-    if (!Number.isFinite(amt) || amt <= 0) {
+    const entered = Number(amount)
+    const usdMode = currency === 'USD' || isBinance(method)
+    const usdAmount = usdMode ? Math.round(entered * 100) / 100 : null
+    const amt = usdMode ? Math.round(entered * binanceRate * 100) / 100 : entered
+    if (!Number.isFinite(entered) || entered <= 0 || (usdMode && binanceRate <= 0)) {
       setError('Enter an amount greater than 0.')
       return
     }
@@ -107,18 +112,36 @@ export function WithdrawPage() {
     setMsg('')
     setBusy(true)
     const id = `wd-${Math.random().toString(16).slice(2, 10)}${Date.now().toString(16)}`
-    const { data, error: err } = await supabase
+    const baseRow = {
+      id,
+      user_id: user.id,
+      amount: amt,
+      method,
+      account_details: accountDetails.trim(),
+      status: 'pending',
+    }
+    let { data, error: err } = await supabase
       .from('withdrawals')
-      .insert({
-        id,
-        user_id: user.id,
-        amount: amt,
-        method,
-        account_details: accountDetails.trim(),
-        status: 'pending',
-      })
+      .insert(
+        usdMode
+          ? { ...baseRow, currency: 'USD', usd_amount: usdAmount, rate: binanceRate }
+          : { ...baseRow, currency: 'BDT' },
+      )
       .select()
       .single()
+    if (err && /currency|usd_amount|rate|column/i.test(err.message)) {
+      // Migration 0031 not run yet: keep USD visible to admin in details.
+      ;({ data, error: err } = await supabase
+        .from('withdrawals')
+        .insert({
+          ...baseRow,
+          account_details: usdMode
+            ? `${accountDetails.trim()} (${usdAmount?.toFixed(2)} USD)`
+            : baseRow.account_details,
+        })
+        .select()
+        .single())
+    }
     setBusy(false)
     if (err || !data) {
       setError(err?.message ?? 'Could not submit the withdrawal.')
@@ -127,7 +150,7 @@ export function WithdrawPage() {
     setWithdrawals((prev) => [data as Withdrawal, ...prev])
     setAmount('')
     setAccountDetails('')
-    setMsg('Withdrawal requested. The admin will send the money and mark it paid.')
+    setMsg(usdMode ? `Withdrawal requested — ${usdAmount?.toFixed(2)} USD (USDT) আপনার Binance UID-তে পাঠানো হবে।` : 'Withdrawal requested. The admin will send the money and mark it paid.')
   }
 
   // Dedicated detail screen: only this method, nothing else (William).
@@ -150,8 +173,8 @@ export function WithdrawPage() {
         </div>
         <Card className="method-detail-card">
           <div className="method-head">
-            {current?.image_url ? (
-              <img src={current.image_url} alt={`${method} icon`} className="method-icon-img method-icon-img-lg" />
+            {current?.image_url || isBinance(method) ? (
+              <img src={current?.image_url ?? BINANCE_ICON_URL} alt={`${method} icon`} className="method-icon-img method-icon-img-lg" />
             ) : (
               <Icon3D icon={WalletIcon} tone="gold" size="lg" />
             )}
@@ -159,7 +182,7 @@ export function WithdrawPage() {
           </div>
           {/binance/i.test(method) ? (
             <ol className="guide-steps">
-              <li><span>1</span><p>Enter the amount in Tk (minimum <b>{formatTaka(minWithdrawal)}</b>). Rate: <b>{binanceRate} Tk = 1 USD</b>.</p></li>
+              <li><span>1</span><p>Enter the amount in <b>USD ($)</b>. Rate: <b>{binanceRate} Tk = 1 USD</b> — Tk will be deducted from your Earning balance.</p></li>
               <li><span>2</span><p>Enter your own <b>Binance UID</b> carefully — USDT will be sent to this UID.</p></li>
               <li><span>3</span><p>Tap <b>Request withdrawal</b>. The admin will send the USDT and mark it paid.</p></li>
             </ol>
@@ -173,7 +196,14 @@ export function WithdrawPage() {
         </Card>
       <Card className="method-detail-card">
         <form onSubmit={onSubmit}>
-          <Field label="Amount (Tk)" hint={`Minimum ${formatTaka(minWithdrawal)}. At most ${formatTaka(available)} right now.`}>
+          <Field
+            label={isBinance(method) ? 'Amount (USD $)' : 'Amount (Tk)'}
+            hint={
+              isBinance(method)
+                ? `Rate ${binanceRate} Tk = 1 USD. Available ${formatTaka(available)} ≈ $${binanceRate > 0 ? (available / binanceRate).toFixed(2) : '0'} USD.`
+                : `Minimum ${formatTaka(minWithdrawal)}. At most ${formatTaka(available)} right now.`
+            }
+          >
             <TextInput
               type="number"
               inputMode="decimal"
@@ -182,12 +212,12 @@ export function WithdrawPage() {
               required
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder={String(minWithdrawal)}
+              placeholder={isBinance(method) ? 'e.g. 5' : String(minWithdrawal)}
             />
           </Field>
-          {/binance/i.test(method) && Number(amount) > 0 && binanceRate > 0 ? (
+          {isBinance(method) && Number(amount) > 0 && binanceRate > 0 ? (
             <Notice tone="info">
-              {formatTaka(Number(amount))} = {(Number(amount) / binanceRate).toFixed(2)} USD (USDT) পাবেন
+              ${Number(amount).toFixed(2)} USD পাবেন · Balance থেকে {formatTaka(Math.round(Number(amount) * binanceRate * 100) / 100)} কাটবে
             </Notice>
           ) : null}
           <Field
@@ -226,14 +256,37 @@ export function WithdrawPage() {
         </div>
       </div>
 
+      <div className="wallet-tabs" role="tablist" aria-label="Withdrawal currency">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={currency === 'BDT'}
+          className={`wallet-tab${currency === 'BDT' ? ' wallet-tab-active' : ''}`}
+          onClick={() => setCurrency('BDT')}
+        >
+          ৳ BDT
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={currency === 'USD'}
+          className={`wallet-tab${currency === 'USD' ? ' wallet-tab-active' : ''}`}
+          onClick={() => setCurrency('USD')}
+        >
+          $ USD
+        </button>
+      </div>
+
       <Card className="mt">
-        <h3>Withdrawal method</h3>
+        <h3>{currency === 'USD' ? 'USD withdrawal — Binance' : 'Withdrawal method'}</h3>
         {(wdMethods.length === 0
           ? METHODS.map((name) => ({ id: name, name, image_url: null as string | null }))
           : wdMethods.some((m) => /binance/i.test(m.name))
             ? wdMethods
-            : [...wdMethods, { id: 'binance', name: 'Binance', image_url: null, is_active: true, sort_order: 99, created_at: '', updated_at: '' }]
-        ).map((m) => (
+            : [...wdMethods, { id: 'binance', name: 'Binance', image_url: BINANCE_ICON_URL, is_active: true, sort_order: 99, created_at: '', updated_at: '' }]
+        )
+          .filter((m) => (currency === 'USD' ? isBinance(m.name) : !isBinance(m.name)))
+          .map((m) => (
           <button
             key={m.id}
             type="button"
@@ -247,19 +300,22 @@ export function WithdrawPage() {
             }}
           >
             <span className="list-row-ico">
-              {m.image_url ? (
-                <img src={m.image_url} alt={`${m.name} icon`} className="method-icon-img" />
+              {m.image_url || isBinance(m.name) ? (
+                <img src={m.image_url ?? BINANCE_ICON_URL} alt={`${m.name} icon`} className="method-icon-img" />
               ) : (
                 <Icon3D icon={WalletIcon} tone="navy" size="sm" />
               )}
             </span>
             <span className="list-row-main">
               <span className="list-row-title">{m.name}</span>
-              <span className="list-row-sub">{/binance/i.test(m.name) ? `Binance UID · ${binanceRate} Tk = 1 USD` : `Withdraw to your ${m.name} account`}</span>
+              <span className="list-row-sub">{isBinance(m.name) ? `$ USD · Binance UID · ${binanceRate} Tk = 1 USD` : `Withdraw to your ${m.name} account`}</span>
             </span>
             <ChevronRight className="method-card-chev" size={20} />
           </button>
-        ))}
+          ))}
+        {currency === 'USD' ? (
+          <p className="small muted">USD withdraw শুধু Binance-এ — rate {binanceRate} Tk = 1 USD।</p>
+        ) : null}
       </Card>
 
       <Card className="mt">
@@ -275,7 +331,11 @@ export function WithdrawPage() {
                 </div>
                 <div className="list-row-sub">{formatDate(w.created_at)}</div>
               </div>
-              <span className="list-row-amount amount-neg">−{formatTaka(w.amount)}</span>
+              <span className="list-row-amount amount-neg">
+                {w.currency === 'USD' && w.usd_amount != null
+                  ? `$${Number(w.usd_amount).toFixed(2)} USD · −${formatTaka(w.amount)}`
+                  : `−${formatTaka(w.amount)}`}
+              </span>
               {statusBadge(w.status)}
             </div>
           ))

@@ -161,9 +161,18 @@ export function AdminWithdrawals() {
                 {filtered.map((w) => (
                   <tr key={w.id}>
                     <td className="mono small">{profiles[w.user_id]?.email ?? w.user_id}</td>
-                    <td>{formatTaka(Number(w.amount))}</td>
-                    <td>{w.method}</td>
-                    <td className="mono small">{w.account_details}</td>
+                    <td>
+                      {w.currency === 'USD' && w.usd_amount != null ? (
+                        <>
+                          <b>${Number(w.usd_amount).toFixed(2)} USD</b>
+                          <div className="small muted">−{formatTaka(Number(w.amount))}{w.rate ? ` · ${w.rate} Tk/USD` : ''}</div>
+                        </>
+                      ) : (
+                        formatTaka(Number(w.amount))
+                      )}
+                    </td>
+                    <td>{w.method}{w.currency === 'USD' ? ' ($ USD)' : ''}</td>
+                    <td className="mono small">{w.currency === 'USD' ? `UID: ${w.account_details}` : w.account_details}</td>
                     <td>{statusBadge(w.status)}</td>
                     <td className="small">{formatDate(w.created_at)}</td>
                     <td>

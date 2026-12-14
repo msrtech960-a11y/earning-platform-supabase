@@ -16,6 +16,11 @@ export function isBinance(name: string): boolean {
   return /binance/i.test(name)
 }
 
+// Binance-style gold icon in payment-icons storage (William 2026-12-14).
+// Used as fallback whenever a Binance method has no icon set yet.
+export const BINANCE_ICON_URL =
+  'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/payment-icons/icons/binance.png'
+
 export function bengaliGuide(type: string, number?: string | null): string {
   const num = number?.trim() ? ` (${number.trim()})` : ''
   if (isBinance(type)) {

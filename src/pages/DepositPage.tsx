@@ -13,7 +13,7 @@ import { ArrowLeft, Check, CheckCircle2, ChevronRight, Copy, QrCode, Wallet, X }
 import { depositVerifyErrorMessage, invokeDepositVerify, supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchPaymentMethods, fetchSettings, settingNum } from '../lib/data'
-import { bengaliGuide, isBinance } from '../lib/paymentGuide'
+import { bengaliGuide, BINANCE_ICON_URL, isBinance } from '../lib/paymentGuide'
 import type { Deposit, DepositVerifyResult, PaymentMethod } from '../lib/types'
 import {
   Button,
@@ -44,6 +44,7 @@ export function DepositPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [binanceRate, setBinanceRate] = useState(120)
+  const [usdPreview, setUsdPreview] = useState('')
   const pollTimer = useRef<number | null>(null)
 
   // Refresh "My deposits" from the server (the Edge Function credits the
@@ -239,12 +240,12 @@ export function DepositPage() {
         {error ? <Notice tone="error">{error}</Notice> : null}
         <Card className="method-detail-card">
           <div className="method-head">
-            {selected.image_url ? (
-              <img src={selected.image_url} alt={`${selected.name} icon`} className="method-icon-img method-icon-img-lg" />
+            {selected.image_url || selected.kind === 'binance' ? (
+              <img src={selected.image_url ?? BINANCE_ICON_URL} alt={`${selected.name} icon`} className="method-icon-img method-icon-img-lg" />
             ) : (
               <Icon3D icon={selected.kind === 'qr' ? QrCode : Wallet} tone="gold" size="lg" />
             )}
-            <h3>{selected.name}</h3>
+            <h3>{selected.name}{selected.kind === 'binance' ? <span className="usd-badge">$ USD</span> : null}</h3>
           </div>
           <ol className="guide-steps">
             {(selected.description?.trim() || bengaliGuide(selected.kind === 'qr' ? 'QR' : selected.kind === 'binance' ? 'Binance' : selected.name, selected.number))
@@ -285,7 +286,25 @@ export function DepositPage() {
             </div>
           ) : null}
           {selected.kind === 'binance' ? (
-            <Notice tone="info">1 USD = {binanceRate} Tk — USDT পাঠালে এই rate-এ টাকা Deposit balance-এ যোগ হবে।</Notice>
+            <>
+              <Notice tone="info">$ USD deposit — 1 USD = {binanceRate} Tk। USDT পাঠালে এই rate-এ টাকা Deposit balance-এ যোগ হবে।</Notice>
+              <Field label="কত USD পাঠাবেন? (হিসাব দেখুন)" hint="শুধু হিসাবের জন্য — আসল amount আপনার Binance payment থেকেই মিলবে।">
+                <TextInput
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={usdPreview}
+                  onChange={(e) => setUsdPreview(e.target.value)}
+                  placeholder="e.g. 5"
+                />
+              </Field>
+              {Number(usdPreview) > 0 ? (
+                <Notice tone="ok">
+                  ${Number(usdPreview).toFixed(2)} USD = {formatTaka(Math.round(Number(usdPreview) * binanceRate * 100) / 100)} Deposit balance-এ যোগ হবে
+                </Notice>
+              ) : null}
+            </>
           ) : null}
           {selected.link && selected.kind === 'auto' ? (
             <p className="small">
@@ -417,8 +436,8 @@ export function DepositPage() {
               }}
             >
               <span className="list-row-ico">
-                {m.image_url ? (
-                  <img src={m.image_url} alt={`${m.name} icon`} className="method-icon-img" />
+                {m.image_url || m.kind === 'binance' ? (
+                  <img src={m.image_url ?? BINANCE_ICON_URL} alt={`${m.name} icon`} className="method-icon-img" />
                 ) : (
                   <Icon3D icon={m.kind === 'qr' ? QrCode : Wallet} tone="navy" size="sm" />
                 )}
@@ -426,7 +445,7 @@ export function DepositPage() {
               <span className="list-row-main">
                 <span className="list-row-title">{m.name}</span>
                 <span className="list-row-sub">
-                  {m.kind === 'auto' ? 'Auto — verify with TrxID' : m.kind === 'binance' ? `Binance — Transaction ID only · 1 USD = ${binanceRate} Tk` : 'QR — verify with your phone number'}
+                  {m.kind === 'auto' ? 'Auto — verify with TrxID' : m.kind === 'binance' ? `$ USD · Binance — Transaction ID only · 1 USD = ${binanceRate} Tk` : 'QR — verify with your phone number'}
                   {m.number ? ` · ${m.number}` : ''}
                 </span>
               </span>

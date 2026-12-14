@@ -129,6 +129,11 @@ export interface Withdrawal {
   amount: number
   method: string
   account_details: string
+  // Binance USD withdrawals (0031): amount stays Tk deducted,
+  // usd_amount is what admin pays out, rate = Tk per USD at request.
+  currency?: string | null
+  usd_amount?: number | null
+  rate?: number | null
   status: WithdrawalStatus
   reviewed_by: string | null
   reviewed_at: string | null
