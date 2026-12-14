@@ -3565,3 +3565,23 @@ body.has-ad-bottom .page-main{padding-bottom:calc(174px + env(safe-area-inset-bo
 @media (prefers-reduced-motion: reduce) {
   .offline-icon, .offline-ring, .offline-dot, .offline-bars span { animation: none; }
 }
+
+/* Account page bottom space (William 2026-12-14): mobile shape only —
+   scrolling ends right after "TazUp v3.0.0", no big empty gap below it.
+   The global 124px clearance is trimmed to just above the fixed bottom
+   nav (~91px) + a small breathing gap. Desktop web (>=1024px, sidebar)
+   is untouched; native app is always mobile shape. */
+@media (max-width: 1023px) {
+  .page-main:has(.account-page) { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  body.has-ad-bottom .page-main:has(.account-page) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
+body.is-native .page-main:has(.account-page) { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+body.is-native.has-ad-bottom .page-main:has(.account-page) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1023px) {
+  .page-main:has(.account-page) { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  body.has-ad-bottom .page-main:has(.account-page) { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body.is-native .page-main:has(.account-page) { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  body.is-native.has-ad-bottom .page-main:has(.account-page) { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+}

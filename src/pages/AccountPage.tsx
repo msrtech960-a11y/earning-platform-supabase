@@ -299,7 +299,7 @@ export function AccountPage() {
   const link = profile?.referral_code ? referralLink(profile.referral_code) : ''
 
   return (
-    <div className="page">
+    <div className="page account-page">
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
 
