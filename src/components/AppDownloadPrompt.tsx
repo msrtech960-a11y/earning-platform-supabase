@@ -5,12 +5,13 @@
 // inside the native app (isNativeApp guard). Dismissal remembered 7 days;
 // landing popup also only once per browser session.
 // Download URL: platform_settings.apk_download_url (Admin -> Settings),
-// fallback = direct APK asset from latest GitHub release. William
-// (2026-12-14): the downloaded file must be named tazup.apk, not
-// app-debug.apk. The release asset is renamed by the Android workflow;
-// until the first release carrying tazup.apk exists, that URL 404s, so
-// resolve against the GitHub API and only switch once the asset is
-// really there — the download never breaks in between.
+// fallback = direct tazup.apk asset from latest GitHub release. William
+// (2026-12-14): the downloaded file must ALWAYS be named tazup.apk, not
+// app-debug.apk. The Android workflow renames the asset and release
+// app-v9 (2026-12-14) verified carrying tazup.apk, so link straight to
+// it — no async GitHub-API resolve (that left app-debug.apk as the
+// initial href, so an early click / API rate-limit downloaded the old
+// name; William caught this on his phone the same evening).
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import { Download, Smartphone, X } from 'lucide-react'
@@ -20,28 +21,15 @@ import { isNativeApp } from '../services/admob.service'
 const RELEASE_BASE =
   'https://github.com/msrtech960-a11y/earning-platform-supabase/releases/latest/download'
 const TAZUP_URL = `${RELEASE_BASE}/tazup.apk`
-const FALLBACK_URL = `${RELEASE_BASE}/app-debug.apk`
 
-/** True for our own latest-release URLs (either asset name) — those are
- *  auto-resolved to tazup.apk as soon as the asset exists, even if an
- *  old app-debug.apk link was saved in Admin settings. */
+/** True for any of our own GitHub release APK URLs (latest or a tagged
+ *  release, either asset name) — those always auto-resolve to the
+ *  latest tazup.apk, even if an old app-debug.apk link was saved in
+ *  Admin settings / App Control. A truly custom Admin link is kept. */
 export function isAutoApkUrl(url: string): boolean {
-  return url.trim() === FALLBACK_URL || url.trim() === TAZUP_URL
-}
-
-async function resolveReleaseApkUrl(): Promise<string> {
-  try {
-    const res = await fetch(
-      'https://api.github.com/repos/msrtech960-a11y/earning-platform-supabase/releases/latest',
-      { headers: { Accept: 'application/vnd.github+json' } },
-    )
-    if (!res.ok) return FALLBACK_URL
-    const data = (await res.json()) as { assets?: { name?: string }[] }
-    const names = (data.assets ?? []).map((a) => a.name)
-    return names.includes('tazup.apk') ? TAZUP_URL : FALLBACK_URL
-  } catch {
-    return FALLBACK_URL
-  }
+  return /^https:\/\/github\.com\/msrtech960-a11y\/earning-platform-supabase\/releases\/(latest\/download|download\/[^/]+)\/(tazup|app-debug)\.apk$/.test(
+    url.trim(),
+  )
 }
 const LOGO =
   'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png'
@@ -52,7 +40,9 @@ const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000
 let cachedUrl: string | null = null
 
 export function useApkUrl(): string {
-  const [url, setUrl] = useState(cachedUrl ?? FALLBACK_URL)
+  // tazup.apk from the very first render — never app-debug.apk, not
+  // even while Admin settings are still loading.
+  const [url, setUrl] = useState(cachedUrl ?? TAZUP_URL)
   useEffect(() => {
     if (cachedUrl) return
     let cancelled = false
@@ -60,10 +50,7 @@ export function useApkUrl(): string {
       const settings = await fetchSettings()
       const v = settings['apk_download_url']
       const adminUrl = typeof v === 'string' ? v.trim() : ''
-      cachedUrl =
-        adminUrl && !isAutoApkUrl(adminUrl)
-          ? adminUrl
-          : await resolveReleaseApkUrl()
+      cachedUrl = adminUrl && !isAutoApkUrl(adminUrl) ? adminUrl : TAZUP_URL
       if (!cancelled) setUrl(cachedUrl)
     })()
     return () => {
