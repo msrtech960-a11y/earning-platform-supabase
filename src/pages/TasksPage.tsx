@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, Clapperboard, ClipboardList, Inbox, Lightbulb, ListChecks, Pencil, Rocket, Target } from 'lucide-react'
+import { CheckCircle2, Clapperboard, ClipboardList, Inbox, Lightbulb, ListChecks, Pencil, Rocket, Target, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -17,6 +17,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmSheet,
   EmptyState,
   formatDate,
   formatTaka,
@@ -79,6 +80,8 @@ export function TasksPage() {
   const [msg, setMsg] = useState('')
   const [busyId, setBusyId] = useState('')
   const [editingId, setEditingId] = useState('')
+  const [deleting, setDeleting] = useState<Task | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
   const [taskSubs, setTaskSubs] = useState<Record<string, { total: number; approved: number }>>({})
   const [reviewSubs, setReviewSubs] = useState<TaskSubmission[]>([])
   const [feedSubs, setFeedSubs] = useState<Record<string, { total: number; approved: number }>>({})
@@ -109,7 +112,9 @@ export function TasksPage() {
       }
       setFeedSubs(counts)
     }
-    const mine = (mtRes.data ?? []) as Task[]
+    // Deleted tasks are gone from My tasks (row stays server-side
+    // only for transaction history).
+    const mine = ((mtRes.data ?? []) as Task[]).filter((t) => t.status !== 'deleted')
     setMyTasks(mine)
     if (mine.length > 0) {
       const { data: subRows } = await supabase
@@ -193,6 +198,29 @@ export function TasksPage() {
       return
     }
     setMsg(approve ? 'Approved — reward paid to the worker.' : 'Submission rejected.')
+    void load()
+  }
+
+  const deleteTask = async () => {
+    if (!deleting) return
+    setError(''); setMsg(''); setDeleteBusy(true)
+    const { data, error: e } = await supabase.rpc('delete_task', { p_task_id: deleting.id })
+    setDeleteBusy(false)
+    const res = data as { ok?: boolean; reason?: string; pending_count?: number } | null
+    if (e || !res?.ok) {
+      setDeleting(null)
+      setError(
+        res?.reason === 'pending_submissions'
+          ? `This task has ${res.pending_count ?? 0} pending submission(s). Approve or reject them first, then delete.`
+          : e?.message?.includes('delete_task') || e?.message?.includes('schema cache')
+            ? 'Delete is not active yet — migrations 0040 + 0041 must be run first.'
+            : e?.message ?? 'Could not delete this task.',
+      )
+      return
+    }
+    if (deleting.image_url) void deleteCampaignImage(deleting.image_url)
+    setDeleting(null)
+    setMsg('Task deleted.')
     void load()
   }
 
@@ -319,6 +347,9 @@ export function TasksPage() {
                           </Button>
                         </Link>
                       )}
+                      <Button tone="danger" className="btn-sm" onClick={() => setDeleting(t)}>
+                        <Trash2 size={14} className="inline-ico" /> Delete
+                      </Button>
                     </div>
                     {editingId === t.id ? (
                       <TaskEditPanel task={t}
@@ -470,6 +501,27 @@ export function TasksPage() {
           {tab === 'tasks' && mySubs.length > 0 ? submissionsCard : null}
         </>
       )}
+
+      {deleting ? (
+        <ConfirmSheet
+          title="Delete this task?"
+          confirmLabel="Delete task"
+          busy={deleteBusy}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => void deleteTask()}
+          body={(
+            <>
+              <p><strong>{deleting.title}</strong> will be removed for workers. This cannot be undone.</p>
+              <p>
+                {taskSubs[deleting.id]?.approved ?? 0} completed · {taskSubs[deleting.id]?.total ?? 0} submissions
+                {reviewSubs.some((s) => s.task_id === deleting.id && s.status === 'pending')
+                  ? ' — pending submissions must be approved or rejected first.'
+                  : '.'}
+              </p>
+            </>
+          )}
+        />
+      ) : null}
     </div>
   )
 }

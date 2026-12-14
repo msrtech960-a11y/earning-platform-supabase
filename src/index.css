@@ -4004,3 +4004,10 @@ body.is-native .videos-page .vc-platform-picker-btn:active{transform:scale(.99)}
 .platform-icon-lg.platform-icon-new{font-size:19px}
 .vc-platform-sheet{max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .vc-platform-sheet .sheet-head{position:sticky;top:-16px;background:var(--surface);padding:6px 0 10px;z-index:2}
+
+/* --- Publisher delete confirm sheet --- */
+.confirm-sheet{max-width:480px}
+.confirm-sheet-body{margin-top:12px;font-size:15px;line-height:1.55;color:var(--text)}
+.confirm-sheet-body p{margin:0 0 8px}
+.confirm-refund{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--gold-soft,#fdf3d7);border:1px solid var(--gold,#f5c542);font-weight:700}
+.confirm-refund-amount{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}

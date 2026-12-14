@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 import { useState } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
-import { BadgeCheck, CircleAlert, Inbox, Info, TriangleAlert } from 'lucide-react'
+import { BadgeCheck, CircleAlert, Inbox, Info, Trash2, TriangleAlert, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Profile } from '../lib/types'
 import { LevelIcon } from './LevelIcon'
@@ -371,5 +371,44 @@ export function LevelChip({ totalEarned, levels, claimedIds }: { totalEarned: nu
       <LevelIcon value={level.emoji} size={20} />{' '}
       {level.completed ? `${level.completed.name} member` : `Level ${level.targetIndex + 1} · ${level.target?.name ?? level.name}`}
     </span>
+  )
+}
+
+/** Confirm popup (bottom sheet) for destructive actions — publisher
+ *  deleting own campaign/task. Backdrop tap / X / Cancel closes;
+ *  confirm button is danger-toned and disabled while busy. */
+export function ConfirmSheet({
+  title,
+  body,
+  confirmLabel,
+  busy,
+  onConfirm,
+  onClose,
+}: {
+  title: string
+  body: ReactNode
+  confirmLabel: string
+  busy?: boolean
+  onConfirm: () => void
+  onClose: () => void
+}) {
+  return (
+    <div className="sheet-overlay" role="dialog" aria-modal="true" aria-label={title} onClick={busy ? undefined : onClose}>
+      <div className="sheet confirm-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-head">
+          <h3 className="h-ico"><Icon3D icon={Trash2} tone="red" size="sm" /> {title}</h3>
+          <button type="button" className="sheet-close" aria-label="Close" disabled={busy} onClick={onClose}>
+            <X size={16} />
+          </button>
+        </div>
+        <div className="confirm-sheet-body">{body}</div>
+        <div className="sheet-actions">
+          <Button tone="ghost" block disabled={busy} onClick={onClose}>Cancel</Button>
+          <Button tone="danger" block disabled={busy} onClick={onConfirm}>
+            <Trash2 size={16} className="inline-ico" /> {busy ? 'Deleting…' : confirmLabel}
+          </Button>
+        </div>
+      </div>
+    </div>
   )
 }

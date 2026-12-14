@@ -7,7 +7,7 @@ export type Role = 'user' | 'moderator' | 'admin' | 'super_admin'
 /** Worker = earn & withdraw. Publisher = deposit & boost. */
 export type AccountMode = 'worker' | 'publisher'
 export type UserStatus = 'active' | 'suspended' | 'pending' | 'banned'
-export type TaskStatus = 'draft' | 'active' | 'paused' | 'completed'
+export type TaskStatus = 'draft' | 'active' | 'paused' | 'completed' | 'deleted'
 export type SubmissionStatus = 'pending' | 'approved' | 'rejected'
 export type WithdrawalStatus = 'pending' | 'approved' | 'rejected' | 'paid'
 export type DepositStatus = 'pending' | 'approved' | 'rejected'

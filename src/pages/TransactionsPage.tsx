@@ -18,7 +18,7 @@ const FILTERS: { key: 'all' | TransactionType; label: string }[] = [
   { key: 'adjustment', label: 'Adjustment' },
   { key: 'boost_fund', label: 'Boost fund' },
   { key: 'boost_claim', label: 'Boost claim' },
-  { key: 'boost_refund', label: 'Boost refund' },
+  { key: 'boost_refund', label: 'Campaign refund' },
   { key: 'video_post_fee', label: 'Video post fee' },
   { key: 'verification_fee', label: 'Verification fee' },
 ]

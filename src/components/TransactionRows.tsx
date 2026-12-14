@@ -20,7 +20,7 @@ const TYPE_LABEL: Record<string, string> = {
   adjustment: 'Adjustment',
   boost_fund: 'Boost',
   boost_claim: 'Earning',
-  boost_refund: 'Boost refund',
+  boost_refund: 'Campaign refund',
   video_post_fee: 'Video post fee',
   verification_fee: 'Verification fee',
   referral_commission: 'Referral commission',

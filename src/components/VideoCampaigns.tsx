@@ -41,6 +41,7 @@ import type {
 import {
   Button,
   Card,
+  ConfirmSheet,
   Icon3D,
   EmptyState,
   Field,
@@ -265,6 +266,8 @@ function PublisherCampaigns() {
   const [busy, setBusy] = useState(false)
   const [busyId, setBusyId] = useState('')
   const [editingId, setEditingId] = useState('')
+  const [deleting, setDeleting] = useState<VideoCampaign | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
 
   // Form state
   const [platform, setPlatform] = useState<VideoCampaignPlatform>('YouTube')
@@ -313,7 +316,9 @@ function PublisherCampaigns() {
       setLoading(false)
       return
     }
-    const camps = (campRes.data ?? []) as VideoCampaign[]
+    // Deleted (cancelled) campaigns are gone from My campaigns; the
+    // row only remains server-side for transaction history.
+    const camps = ((campRes.data ?? []) as VideoCampaign[]).filter((c) => c.status !== 'cancelled')
     setCampaigns(camps)
     if (camps.length > 0) {
       const { data: subData } = await supabase
@@ -506,6 +511,48 @@ function PublisherCampaigns() {
       approve
         ? `Approved — ${formatTaka(Number(result.reward ?? sub.reward))} paid to the worker.${deleteNote}`
         : 'Submission rejected. The slot is free for another worker.',
+    )
+    await load()
+  }
+
+  // Remaining budget that comes back on delete (server computes the
+  // same way in delete_video_campaign; proof fee itself never shown).
+  const refundEstimate = (c: VideoCampaign) => {
+    const unit = Number(c.reward_per_task ?? 0) + Number(c.proof_price ?? 0) * Number(c.proof_images ?? 0)
+    return Math.max(Math.round((Number(c.total_cost ?? 0) - Math.round((c.completed_count ?? 0) * unit * 100) / 100) * 100) / 100, 0)
+  }
+
+  const deleteCampaign = async () => {
+    if (!deleting) return
+    setError('')
+    setMsg('')
+    setDeleteBusy(true)
+    const { data, error: rpcErr } = await supabase.rpc('delete_video_campaign', {
+      p_campaign_id: deleting.id,
+    })
+    setDeleteBusy(false)
+    if (rpcErr) {
+      setDeleting(null)
+      return setError(/delete_video_campaign|schema cache|function/i.test(rpcErr.message)
+        ? 'Delete is not active yet — migrations 0040 + 0041 must be run first.'
+        : rpcErr.message)
+    }
+    const result = data as RpcResult | null
+    if (!result?.ok) {
+      setDeleting(null)
+      return setError(
+        result?.reason === 'pending_submissions'
+          ? `This campaign has ${Number(result.pending_count ?? 0)} pending submission(s). Approve or reject them first, then delete.`
+          : `Could not delete the campaign (${result?.reason ?? 'unknown error'}).`,
+      )
+    }
+    if (deleting.image_url) void deleteCampaignImage(deleting.image_url)
+    const refund = Number(result.refund ?? 0)
+    setDeleting(null)
+    setMsg(
+      refund > 0
+        ? `Campaign deleted. ${formatTaka(refund)} refunded to your Deposit balance.`
+        : 'Campaign deleted.',
     )
     await load()
   }
@@ -811,6 +858,9 @@ function PublisherCampaigns() {
                   <Button tone="ghost" className="btn-sm" onClick={() => setEditingId(editingId === c.id ? '' : c.id)}>
                     <Pencil size={14} className="inline-ico" /> {editingId === c.id ? 'Close edit' : 'Edit & republish'}
                   </Button>
+                  <Button tone="danger" className="btn-sm" onClick={() => setDeleting(c)}>
+                    <Trash2 size={14} className="inline-ico" /> Delete
+                  </Button>
                 </div>
                 {editingId === c.id ? (
                   <CampaignEditPanel campaign={c} onDone={async (message) => { setEditingId(''); setMsg(message); await load() }} onError={setError} />
@@ -858,6 +908,33 @@ function PublisherCampaigns() {
           </>
         ) : null}
       </Card>
+
+      {deleting ? (
+        <ConfirmSheet
+          title="Delete this campaign?"
+          confirmLabel="Delete campaign"
+          busy={deleteBusy}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => void deleteCampaign()}
+          body={(
+            <>
+              <p><strong>{deleting.title}</strong> ({deleting.platform}) will be removed for workers. This cannot be undone.</p>
+              <p>
+                {deleting.completed_count ?? 0} of {deleting.quantity ?? 0} tasks completed
+                {submissions.some((s) => s.campaign_id === deleting.id && s.status === 'pending')
+                  ? ' — pending submissions must be approved or rejected first.'
+                  : '.'}
+              </p>
+              {refundEstimate(deleting) > 0 ? (
+                <div className="confirm-refund">
+                  <span>Refund to Deposit balance</span>
+                  <span className="confirm-refund-amount">{formatTaka(refundEstimate(deleting))}</span>
+                </div>
+              ) : null}
+            </>
+          )}
+        />
+      ) : null}
     </>
   )
 }

@@ -49,7 +49,7 @@ export function HomePage() {
         supabase.from('user_videos').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
       ])
       if (cancelled) return
-      const tasks = (taskRes.data ?? []) as Task[]
+      const tasks = ((taskRes.data ?? []) as Task[]).filter((t) => t.status !== 'deleted')
       const taskDone: Record<string, number> = {}
       if (tasks.length > 0) {
         const { data: subRows } = await supabase

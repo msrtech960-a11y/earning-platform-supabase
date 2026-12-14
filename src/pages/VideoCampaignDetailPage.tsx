@@ -191,6 +191,8 @@ export function VideoCampaignDetailPage() {
             {mine.status === 'pending' ? ' waiting for publisher review' : ''}
             {mine.status === 'approved' ? ` — ${formatTaka(mine.reward)} paid` : ''}
             {mine.status === 'rejected' ? ' — rejected by the publisher' : ''}</p>
+        ) : campaign.status !== 'active' ? (
+          <p className="small muted vc-detail-note">This campaign is no longer available.</p>
         ) : remaining <= 0 ? (
           <p className="small muted vc-detail-note">Full — no slots left.</p>
         ) : (
