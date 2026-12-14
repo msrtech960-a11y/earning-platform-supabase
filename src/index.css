@@ -3853,3 +3853,17 @@ body.is-native .wallet-embed .withdraw-available-card{display:none}
 }
 body.is-native .page-main{padding-top:calc(12px + env(safe-area-inset-top))}
 body.is-native.has-ad-top .page-main{padding-top:calc(62px + env(safe-area-inset-top))}
+
+/* Mobile Wallet + Videos raised higher (William 2026-12-14):
+   content starts near the top like his screenshot 2, small gap only.
+   Mobile shape + native app only; desktop unchanged. */
+@media (max-width:1023px){
+  .page-main:has(.wallet-page),.page-main:has(.videos-page){padding-top:calc(4px + env(safe-area-inset-top))}
+  body.has-ad-top .page-main:has(.wallet-page),body.has-ad-top .page-main:has(.videos-page){padding-top:calc(54px + env(safe-area-inset-top))}
+  .wallet-page .wallet-credit-card{margin-top:0}
+  .videos-page>.card.mt{margin-top:0}
+}
+body.is-native .page-main:has(.wallet-page),body.is-native .page-main:has(.videos-page){padding-top:calc(4px + env(safe-area-inset-top))}
+body.is-native.has-ad-top .page-main:has(.wallet-page),body.is-native.has-ad-top .page-main:has(.videos-page){padding-top:calc(54px + env(safe-area-inset-top))}
+body.is-native .wallet-page .wallet-credit-card{margin-top:0}
+body.is-native .videos-page>.card.mt{margin-top:0}

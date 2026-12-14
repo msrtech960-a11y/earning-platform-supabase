@@ -31,7 +31,7 @@ export function VideosPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page videos-page">
 
 
       <VideoCampaigns publisher={publisher} />

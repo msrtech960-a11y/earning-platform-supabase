@@ -82,7 +82,7 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
 
 
   return (
-    <div className="page">
+    <div className="page wallet-page">
 
       {/* Both balances, both modes (William 2026-12-13):
           Earning = withdraw only, cannot boost.
