@@ -56,6 +56,7 @@ import { AdminAppControl } from './admin/AdminAppControl'
 import { AdminAuditLogs } from './admin/AdminAuditLogs'
 import { Button, Card, EmptyState, Spinner } from './components/ui'
 import { useApkUrl } from './components/AppDownloadPrompt'
+import { OfflineOverlay } from './components/OfflineOverlay'
 
 
 /** Suspended/banned = ban (William 2026-12-13): blocked everywhere in the
@@ -249,6 +250,7 @@ export default function App() {
       <HashRouter>
         <AdBannerManager />
         <UpdateGate />
+        <OfflineOverlay />
         <Routes>
           {/* Public pages */}
           <Route path="/" element={<RootRoute />} />

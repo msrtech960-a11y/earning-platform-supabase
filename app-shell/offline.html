@@ -8,43 +8,133 @@
       * { box-sizing: border-box; margin: 0; padding: 0; }
       body {
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        background: linear-gradient(160deg, #1d2b53 0%, #131e3d 100%);
+        background:
+          radial-gradient(420px 300px at 50% 18%, rgba(245,197,66,0.16), transparent 65%),
+          linear-gradient(160deg, #1d2b53 0%, #131e3d 100%);
         color: #fff; min-height: 100svh;
         display: flex; align-items: center; justify-content: center;
         padding: 24px; text-align: center;
       }
-      .card { max-width: 340px; width: 100%; }
-      .icon {
-        width: 92px; height: 92px; margin: 0 auto 22px;
-        border-radius: 26px; background: rgba(255,255,255,0.08);
-        border: 1px solid rgba(255,255,255,0.16);
+      .card { max-width: 340px; width: 100%; animation: popupIn 450ms cubic-bezier(.2,1.4,.4,1) both; }
+      .icon-wrap {
+        position: relative; width: 150px; height: 150px; margin: 0 auto 26px;
         display: flex; align-items: center; justify-content: center;
-        font-size: 44px;
       }
-      h1 { font-size: 22px; font-weight: 800; margin-bottom: 10px; }
-      p { font-size: 15px; line-height: 1.55; color: rgba(255,255,255,0.78); margin-bottom: 26px; }
+      .icon {
+        position: relative; overflow: hidden; z-index: 2;
+        width: 92px; height: 92px; border-radius: 26px;
+        background: linear-gradient(145deg, #ffdf6b, #d9a91f); color: #1d2b53;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow:
+          inset 0 2px 0 rgba(255,255,255,0.45),
+          inset 0 -3px 0 rgba(0,0,0,0.18),
+          0 14px 28px rgba(0,0,0,0.35);
+        animation: floaty 3.2s ease-in-out infinite;
+      }
+      .icon::after {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.4) 50%, transparent 70%);
+        transform: translateX(-130%);
+        animation: sheen 4.5s ease-in-out infinite;
+      }
+      .icon svg { width: 46px; height: 46px; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25)); }
+      .ring {
+        position: absolute; inset: 0; border-radius: 50%;
+        border: 2px solid rgba(245,197,66,0.45);
+        animation: ring 2.6s ease-out infinite;
+      }
+      .ring-2 { animation-delay: 0.85s; }
+      .ring-3 { animation-delay: 1.7s; }
+      .dot {
+        position: absolute; width: 9px; height: 9px; border-radius: 50%;
+        background: #f5c542; z-index: 2;
+        box-shadow: 0 0 10px rgba(245,197,66,0.8);
+        animation: dotFloat 3s ease-in-out infinite;
+      }
+      .dot-1 { top: 6px; left: 22px; }
+      .dot-2 { top: 30px; right: 4px; animation-delay: 1s; }
+      .dot-3 { bottom: 12px; left: 8px; animation-delay: 2s; }
+      h1 { font-size: 23px; font-weight: 800; margin-bottom: 10px; }
+      p { font-size: 15px; line-height: 1.55; color: rgba(255,255,255,0.78); margin-bottom: 22px; }
+      .bars {
+        display: flex; align-items: flex-end; justify-content: center; gap: 6px;
+        height: 26px; margin-bottom: 26px;
+      }
+      .bars span {
+        width: 7px; border-radius: 4px; background: rgba(255,255,255,0.22);
+        animation: bar 1.6s ease-in-out infinite;
+      }
+      .bars span:nth-child(1) { height: 9px; }
+      .bars span:nth-child(2) { height: 14px; animation-delay: 0.2s; }
+      .bars span:nth-child(3) { height: 19px; animation-delay: 0.4s; }
+      .bars span:nth-child(4) { height: 25px; animation-delay: 0.6s; }
       button {
         width: 100%; padding: 15px; border: none; border-radius: 14px;
-        background: #f5c542; color: #1d2b53;
+        background: linear-gradient(145deg, #ffdf6b, #e3b62c); color: #1d2b53;
         font-size: 16px; font-weight: 800; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; gap: 9px;
+        box-shadow: 0 10px 22px rgba(245,197,66,0.3), inset 0 2px 0 rgba(255,255,255,0.5);
+        transition: transform 120ms ease-out;
       }
       button:active { transform: scale(0.98); }
-      .brand { margin-top: 28px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: rgba(255,255,255,0.45); }
+      .brand { margin-top: 28px; font-size: 15px; font-weight: 900; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); }
+      .brand span { color: #f5c542; }
+      @keyframes popupIn { from { transform: scale(.7) translateY(18px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+      @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+      @keyframes sheen { 0%, 55% { transform: translateX(-130%); } 85%, 100% { transform: translateX(130%); } }
+      @keyframes ring { 0% { transform: scale(0.55); opacity: 0.9; } 100% { transform: scale(1.05); opacity: 0; } }
+      @keyframes dotFloat { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.55; } 50% { transform: translateY(-9px) scale(1.25); opacity: 1; } }
+      @keyframes bar { 0%, 100% { background: rgba(255,255,255,0.22); } 50% { background: #f5c542; } }
+      @media (prefers-reduced-motion: reduce) {
+        .icon, .icon::after, .ring, .dot, .bars span { animation: none; }
+      }
     </style>
   </head>
   <body>
     <div class="card">
-      <div class="icon">📡</div>
+      <div class="icon-wrap">
+        <span class="ring"></span>
+        <span class="ring ring-2"></span>
+        <span class="ring ring-3"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 2l20 20"/>
+            <path d="M8.5 16.5a5 5 0 0 1 7 0"/>
+            <path d="M2 8.82a15 15 0 0 1 4.17-2.65"/>
+            <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/>
+            <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/>
+            <path d="M5 13a10 10 0 0 1 5.24-2.76"/>
+            <path d="M12 20h.01"/>
+          </svg>
+        </div>
+        <span class="dot dot-1"></span>
+        <span class="dot dot-2"></span>
+        <span class="dot dot-3"></span>
+      </div>
       <h1>No Internet Connection</h1>
       <p>TazUp needs an internet connection to open. Please turn on mobile data or Wi-Fi, then try again.</p>
-      <button id="retry" type="button">Try Again</button>
-      <div class="brand">TAZUP</div>
+      <div class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <button id="retry" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <path d="M21 3v6h-6"/>
+        </svg>
+        Try Again
+      </button>
+      <div class="brand">Taz<span>Up</span></div>
     </div>
     <script>
       var SITE = 'https://earning-platform-supabase.pages.dev/';
       function go() { window.location.href = SITE; }
       document.getElementById('retry').addEventListener('click', go);
       window.addEventListener('online', go);
+      // Keep checking: the moment the internet returns, open the app
+      // by itself — no need to tap Try Again.
+      setInterval(function () {
+        fetch(SITE, { method: 'HEAD', cache: 'no-store' })
+          .then(function () { go(); })
+          .catch(function () {});
+      }, 3000);
     </script>
   </body>
 </html>
