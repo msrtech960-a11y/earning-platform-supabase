@@ -3414,3 +3414,26 @@ body.has-ad-bottom .page-main{padding-bottom:calc(174px + env(safe-area-inset-bo
 @media (orientation:landscape) and (max-height:500px){
   body.has-ad-bottom .page-main{padding-bottom:calc(154px + env(safe-area-inset-bottom))}
 }
+
+/* Admin money-flow chart (redesign 2026-12-14) */
+.mf-totals{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.mf-total{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#667085;background:#f8fafc;border:1px solid #eef1f6;border-radius:999px;padding:6px 12px}
+.mf-total i{width:9px;height:9px;border-radius:3px}
+.mf-total.dep i{background:#22c55e}.mf-total.wd i{background:#8b5cf6}
+.mf-total b{color:#16204a;font-variant-numeric:tabular-nums}
+.mf-total.net b{color:#15803d}.mf-total.net.neg b{color:#dc2626}
+.mf-svg{width:100%;height:auto;display:block}
+.mf-grid{stroke:#eef1f6;stroke-width:1;stroke-dasharray:3 4}
+.mf-axis{stroke:#d8dee9;stroke-width:1.4}
+.mf-ylabel,.mf-unit{font-size:11px;fill:#98a2b3;font-weight:700;font-variant-numeric:tabular-nums}
+.mf-xlabel{font-size:11px;fill:#98a2b3;font-weight:600}
+.mf-xlabel.on{fill:#16204a;font-weight:800}
+.mf-hit{fill:transparent}.mf-hl{fill:#f5c542;opacity:.14}
+.mf-col{cursor:pointer}
+.mf-bar{transform-origin:bottom;transform-box:fill-box;animation:ovGrow .65s cubic-bezier(.2,.8,.25,1) both}
+.mf-detail{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(135deg,#16204a,#24356e);color:#fff;border-radius:14px;padding:11px 16px;font-size:13.5px;font-variant-numeric:tabular-nums}
+.mf-detail span{display:inline-flex;align-items:center;gap:7px;font-weight:800}
+.mf-detail i{width:9px;height:9px;border-radius:3px}
+.mf-detail .dep i{background:#4ade80}.mf-detail .wd i{background:#c4b5fd}
+.mf-users{margin-left:auto;color:rgba(255,255,255,.7);font-weight:600!important}
+@media(prefers-reduced-motion:reduce){.mf-bar{animation:none}}

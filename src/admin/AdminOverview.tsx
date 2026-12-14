@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ClipboardList, Users, Wallet,
@@ -30,6 +30,71 @@ function CountUp({ value, money }: { value: number; money?: boolean }) {
 }
 
 interface DayPoint { label: string; deposits: number; withdrawals: number; users: number }
+
+function niceMax(v: number): number {
+  if (v <= 0) return 100
+  const p = Math.pow(10, Math.floor(Math.log10(v)))
+  for (const m of [1, 2, 2.5, 5, 10]) if (v <= m * p) return m * p
+  return 10 * p
+}
+const compactTk = (v: number) => v >= 1000 ? `${(v / 1000).toFixed(v % 1000 ? 1 : 0)}k` : `${Math.round(v)}`
+
+function MoneyChart({ series }: { series: DayPoint[] }) {
+  const [sel, setSel] = useState(series.length - 1)
+  const W = 720, H = 264, L = 46, R = 10, T = 18, B = 34
+  const plotW = W - L - R, plotH = H - T - B
+  const max = niceMax(Math.max(0, ...series.flatMap((d) => [d.deposits, d.withdrawals])))
+  const slot = plotW / Math.max(1, series.length)
+  const bw = Math.min(16, slot * 0.3)
+  const y = (v: number) => T + plotH - (v / max) * plotH
+  const d = series[sel] ?? series[series.length - 1]
+  const totDep = series.reduce((s, x) => s + x.deposits, 0)
+  const totWd = series.reduce((s, x) => s + x.withdrawals, 0)
+  return (
+    <div className="mf">
+      <div className="mf-totals">
+        <span className="mf-total dep"><i />Deposits<b>{formatTaka(totDep)}</b></span>
+        <span className="mf-total wd"><i />Withdrawals<b>{formatTaka(totWd)}</b></span>
+        <span className={`mf-total net${totDep - totWd < 0 ? ' neg' : ''}`}>Net<b>{totDep - totWd < 0 ? '−' : '+'}{formatTaka(Math.abs(totDep - totWd))}</b></span>
+      </div>
+      <svg className="mf-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Deposits and withdrawals per day, last 14 days">
+        <defs>
+          <linearGradient id="mfDep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4ade80" /><stop offset="1" stopColor="#16a34a" /></linearGradient>
+          <linearGradient id="mfWd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c4b5fd" /><stop offset="1" stopColor="#7c3aed" /></linearGradient>
+        </defs>
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => (
+          <g key={f}>
+            <line x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} className={f === 0 ? 'mf-axis' : 'mf-grid'} />
+            <text x={L - 8} y={y(max * f) + 4} textAnchor="end" className="mf-ylabel">{compactTk(max * f)}</text>
+          </g>
+        ))}
+        <text x={L - 8} y={10} textAnchor="end" className="mf-unit">Tk</text>
+        {series.map((p, i) => {
+          const cx = L + slot * i + slot / 2
+          const dh = Math.max(p.deposits > 0 ? 3 : 0, (p.deposits / max) * plotH)
+          const wh = Math.max(p.withdrawals > 0 ? 3 : 0, (p.withdrawals / max) * plotH)
+          return (
+            <g key={p.label + i} className="mf-col" onMouseEnter={() => setSel(i)} onClick={() => setSel(i)}>
+              <rect x={L + slot * i + 2} y={T - 6} width={slot - 4} height={plotH + 6} rx={10} className={i === sel ? 'mf-hl' : 'mf-hit'} />
+              <rect x={cx - bw - 2} y={T + plotH - dh} width={bw} height={dh} rx={Math.min(6, bw / 2)} fill="url(#mfDep)" className="mf-bar" style={{ animationDelay: `${i * 35}ms` }} />
+              <rect x={cx + 2} y={T + plotH - wh} width={bw} height={wh} rx={Math.min(6, bw / 2)} fill="url(#mfWd)" className="mf-bar" style={{ animationDelay: `${i * 35 + 50}ms` }} />
+              {i % 2 === 0 || i === series.length - 1 ? <text x={cx} y={H - 12} textAnchor="middle" className={i === sel ? 'mf-xlabel on' : 'mf-xlabel'}>{p.label}</text> : null}
+              <title>{`${p.label} · Deposits ${formatTaka(p.deposits)} · Withdrawals ${formatTaka(p.withdrawals)}`}</title>
+            </g>
+          )
+        })}
+      </svg>
+      {d ? (
+        <div className="mf-detail" aria-live="polite">
+          <b>{d.label}</b>
+          <span className="dep"><i />{formatTaka(d.deposits)}</span>
+          <span className="wd"><i />{formatTaka(d.withdrawals)}</span>
+          <span className="mf-users">{d.users} new user{d.users === 1 ? '' : 's'}</span>
+        </div>
+      ) : null}
+    </div>
+  )
+}
 
 export function AdminOverview() {
   const [loading, setLoading] = useState(true)
@@ -106,7 +171,6 @@ export function AdminOverview() {
     finally { setLoading(false) }
   }
 
-  const maxVal = useMemo(() => Math.max(1, ...series.flatMap((d) => [d.deposits, d.withdrawals])), [series])
   if (loading) return <Spinner />
 
   return (
@@ -126,19 +190,8 @@ export function AdminOverview() {
 
       <div className="ov-grid">
         <Card>
-          <div className="ov-card-head"><h2>Money flow · 14 days</h2>
-            <span className="ov-legend"><i className="dot dep" /> Deposits <i className="dot wd" /> Withdrawals</span></div>
-          <div className="ov-chart" role="img" aria-label="Deposits and withdrawals per day, last 14 days">
-            {series.map((d, i) => (
-              <div className="ov-bar-col" key={d.label} title={`${d.label} · Deposits ${formatTaka(d.deposits)} · Withdrawals ${formatTaka(d.withdrawals)} · New users ${d.users}`}>
-                <div className="ov-bars">
-                  <span className="ov-bar dep" style={{ height: `${Math.max(2, (d.deposits / maxVal) * 100)}%`, animationDelay: `${i * 40}ms` }} />
-                  <span className="ov-bar wd" style={{ height: `${Math.max(2, (d.withdrawals / maxVal) * 100)}%`, animationDelay: `${i * 40 + 60}ms` }} />
-                </div>
-                <span className="ov-bar-label">{i % 2 === 0 ? d.label : ''}</span>
-              </div>
-            ))}
-          </div>
+          <div className="ov-card-head"><h2>Money flow · 14 days</h2></div>
+          <MoneyChart series={series} />
         </Card>
 
         <Card>
