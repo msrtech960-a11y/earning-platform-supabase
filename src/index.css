@@ -3911,3 +3911,28 @@ body.is-native .videos-page .vc-job-chips{gap:5px;margin-top:7px}
 body.is-native .videos-page .vc-job-chips .vc-action-badge,body.is-native .videos-page .vc-vpn-chip,body.is-native .videos-page .vc-novpn-chip{padding:2px 8px;font-size:11px}
 body.is-native .videos-page .vc-job-progress{margin-top:7px;font-size:11px;gap:7px}
 body.is-native.has-ad-bottom .page-main:has(.videos-page){padding-bottom:calc(192px + env(safe-area-inset-bottom))}
+
+/* Account quick actions + smaller stat boxes (William 2026-12-14) */
+.account-quick-actions{display:grid;gap:10px}
+.account-quick-btn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid #e6e9f2;border-radius:16px;padding:12px 14px;box-shadow:0 4px 14px rgba(29,43,83,.06);cursor:pointer;font:inherit}
+.account-quick-btn:active{transform:scale(.985)}
+.account-quick-text{flex:1;display:flex;flex-direction:column;gap:1px}
+.account-quick-text b{font-size:15px;color:#17233f}
+.account-quick-text small{font-size:12px;color:#7a8499}
+.account-quick-chev{color:#9aa3b8}
+@media (max-width:1023px){
+  .account-page .account-stats-grid{gap:7px}
+  .account-page .account-stats-grid .stat-card{padding:8px 4px;border-radius:12px}
+  .account-page .account-stats-grid .stat-value{font-size:15px}
+  .account-page .account-stats-grid .stat-label{font-size:10.5px}
+  .account-page .account-stats-grid .stat-icon{margin-bottom:2px}
+  .account-page .account-stats-grid .ico-3d-sm{width:26px;height:26px;border-radius:8px}
+  .account-page .account-stats-grid .ico-3d-sm svg{width:15px;height:15px}
+}
+body.is-native .account-page .account-stats-grid{gap:7px}
+body.is-native .account-page .account-stats-grid .stat-card{padding:8px 4px;border-radius:12px}
+body.is-native .account-page .account-stats-grid .stat-value{font-size:15px}
+body.is-native .account-page .account-stats-grid .stat-label{font-size:10.5px}
+body.is-native .account-page .account-stats-grid .stat-icon{margin-bottom:2px}
+body.is-native .account-page .account-stats-grid .ico-3d-sm{width:26px;height:26px;border-radius:8px}
+body.is-native .account-page .account-stats-grid .ico-3d-sm svg{width:15px;height:15px}

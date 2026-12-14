@@ -109,7 +109,7 @@ export function UserLayout() {
           <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png" alt="TazUp logo" />
           <span>TazUp</span>
         </div>
-        {DESK_NAV.map((n) =>
+        {DESK_NAV.filter((n) => n.to !== '/support' || mode === 'publisher').map((n) =>
           n.soon || !n.to ? (
             <span key={n.label} className="desk-nav-soon" aria-disabled="true">
               <n.icon size={18} />

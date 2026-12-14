@@ -22,7 +22,7 @@ import {
   TrendingUp,
   Users,
   Wallet,
-  ArrowLeftRight, CalendarDays, Camera, ChevronRight, Crown, FileText, Gift, HardHat, Hourglass, ImagePlus, KeyRound, Megaphone, RotateCcw, Save, ShieldCheck, Star, X } from 'lucide-react'
+  ArrowLeftRight, CalendarDays, Camera, ChevronRight, Crown, FileText, Gift, HardHat, Hourglass, ImagePlus, KeyRound, LifeBuoy, Megaphone, Receipt, RotateCcw, Save, ShieldCheck, Star, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -440,6 +440,28 @@ export function AccountPage() {
           value={formatTaka(wallet?.total_withdrawn ?? 0)}
           icon={<Icon3D icon={ArrowDownToLine} tone="blue" size="sm" />}
         />
+      </div>
+
+      {/* ---- Quick actions: transactions (+ support for publishers) ---- */}
+      <div className="account-quick-actions mt">
+        <button type="button" className="account-quick-btn" onClick={() => navigate('/transactions')}>
+          <Icon3D icon={Receipt} tone="blue" size="md" />
+          <span className="account-quick-text">
+            <b>Transaction history</b>
+            <small>All deposits, earnings &amp; boosts</small>
+          </span>
+          <ChevronRight size={18} className="account-quick-chev" />
+        </button>
+        {mode === 'publisher' ? (
+          <button type="button" className="account-quick-btn" onClick={() => navigate('/support')}>
+            <Icon3D icon={LifeBuoy} tone="rose" size="md" />
+            <span className="account-quick-text">
+              <b>Support ticket</b>
+              <small>Open a ticket, get admin reply</small>
+            </span>
+            <ChevronRight size={18} className="account-quick-chev" />
+          </button>
+        ) : null}
       </div>
 
       {appConfig.features.referrals ? (

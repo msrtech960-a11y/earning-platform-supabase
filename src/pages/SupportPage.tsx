@@ -25,7 +25,7 @@ import {
 type Priority = 'low' | 'normal' | 'high'
 
 export function SupportPage() {
-  const { user, profile } = useAuth()
+  const { user, profile, mode } = useAuth()
   const [tickets, setTickets] = useState<SupportTicket[]>([])
   const [selectedId, setSelectedId] = useState('')
   const [messages, setMessages] = useState<SupportTicketMessage[]>([])
@@ -134,6 +134,17 @@ export function SupportPage() {
     }
     setMessages((prev) => [...prev, data as SupportTicketMessage])
     setReply('')
+  }
+
+  if (mode !== 'publisher') {
+    return (
+      <Card className="mt">
+        <EmptyState
+          title="Support tickets are for Publisher accounts"
+          body="Switch to Publisher mode from Account to open a support ticket."
+        />
+      </Card>
+    )
   }
 
   return (
