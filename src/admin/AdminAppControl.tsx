@@ -131,7 +131,7 @@ export function AdminAppControl() {
         </Field>
         <Field
           label="Download link (Update URL)"
-          hint="Where the popup Download button goes. Leave blank to use the website APK download link automatically."
+          hint="Where the popup Download button goes. Leave blank to download tazup.apk from the latest release automatically."
         >
           <TextInput value={cfg.updateUrl} placeholder="Blank = website APK download" onChange={(e) => set({ updateUrl: e.target.value })} />
         </Field>

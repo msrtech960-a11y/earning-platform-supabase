@@ -5,15 +5,44 @@
 // inside the native app (isNativeApp guard). Dismissal remembered 7 days;
 // landing popup also only once per browser session.
 // Download URL: platform_settings.apk_download_url (Admin -> Settings),
-// fallback = direct APK asset (app-debug.apk) from latest GitHub release.
+// fallback = direct APK asset from latest GitHub release. William
+// (2026-12-14): the downloaded file must be named tazup.apk, not
+// app-debug.apk. The release asset is renamed by the Android workflow;
+// until the first release carrying tazup.apk exists, that URL 404s, so
+// resolve against the GitHub API and only switch once the asset is
+// really there — the download never breaks in between.
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import { Download, Smartphone, X } from 'lucide-react'
 import { fetchSettings } from '../lib/data'
 import { isNativeApp } from '../services/admob.service'
 
-const FALLBACK_URL =
-  'https://github.com/msrtech960-a11y/earning-platform-supabase/releases/latest/download/app-debug.apk'
+const RELEASE_BASE =
+  'https://github.com/msrtech960-a11y/earning-platform-supabase/releases/latest/download'
+const TAZUP_URL = `${RELEASE_BASE}/tazup.apk`
+const FALLBACK_URL = `${RELEASE_BASE}/app-debug.apk`
+
+/** True for our own latest-release URLs (either asset name) — those are
+ *  auto-resolved to tazup.apk as soon as the asset exists, even if an
+ *  old app-debug.apk link was saved in Admin settings. */
+export function isAutoApkUrl(url: string): boolean {
+  return url.trim() === FALLBACK_URL || url.trim() === TAZUP_URL
+}
+
+async function resolveReleaseApkUrl(): Promise<string> {
+  try {
+    const res = await fetch(
+      'https://api.github.com/repos/msrtech960-a11y/earning-platform-supabase/releases/latest',
+      { headers: { Accept: 'application/vnd.github+json' } },
+    )
+    if (!res.ok) return FALLBACK_URL
+    const data = (await res.json()) as { assets?: { name?: string }[] }
+    const names = (data.assets ?? []).map((a) => a.name)
+    return names.includes('tazup.apk') ? TAZUP_URL : FALLBACK_URL
+  } catch {
+    return FALLBACK_URL
+  }
+}
 const LOGO =
   'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png'
 const DISMISS_KEY = 'tazup-apk-prompt-dismissed-at'
@@ -27,11 +56,16 @@ export function useApkUrl(): string {
   useEffect(() => {
     if (cachedUrl) return
     let cancelled = false
-    void fetchSettings().then((settings) => {
+    void (async () => {
+      const settings = await fetchSettings()
       const v = settings['apk_download_url']
-      cachedUrl = typeof v === 'string' && v.trim() ? v.trim() : FALLBACK_URL
+      const adminUrl = typeof v === 'string' ? v.trim() : ''
+      cachedUrl =
+        adminUrl && !isAutoApkUrl(adminUrl)
+          ? adminUrl
+          : await resolveReleaseApkUrl()
       if (!cancelled) setUrl(cachedUrl)
-    })
+    })()
     return () => {
       cancelled = true
     }

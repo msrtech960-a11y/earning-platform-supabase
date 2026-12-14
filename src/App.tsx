@@ -55,7 +55,7 @@ import { AdminPolicies } from './admin/AdminPolicies'
 import { AdminAppControl } from './admin/AdminAppControl'
 import { AdminAuditLogs } from './admin/AdminAuditLogs'
 import { Button, Card, EmptyState, Spinner } from './components/ui'
-import { useApkUrl } from './components/AppDownloadPrompt'
+import { isAutoApkUrl, useApkUrl } from './components/AppDownloadPrompt'
 import { OfflineOverlay } from './components/OfflineOverlay'
 
 
@@ -206,7 +206,10 @@ function UpdateGate() {
   if (!isNativeApp() || !nativeVersion) return null
   const mismatch = isVersionMismatch(nativeVersion, cfg.appVersion)
   if (!mismatch) return null
-  const downloadUrl = cfg.updateUrl || apkUrl
+  // A saved latest-release link (old app-debug.apk name) auto-resolves
+  // to tazup.apk once that asset exists; a custom Admin link is kept.
+  const downloadUrl =
+    cfg.updateUrl && !isAutoApkUrl(cfg.updateUrl) ? cfg.updateUrl : apkUrl
   const download = () => {
     // Direct APK download in the same window — no external site page.
     const a = document.createElement('a')
