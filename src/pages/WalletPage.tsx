@@ -2,19 +2,19 @@
 // WalletPage — ONE wallet page with Deposit | Withdraw tabs at the top.
 // UI/navigation only: the existing DepositPage / WithdrawPage components are
 // embedded unchanged inside the tabs (deposit verification flow untouched).
+// Transaction history lives in Account -> Transaction history page
+// (removed from Wallet, William 2026-12-14).
 // Both tabs open in both modes (William 2026-12-13): deposit credits the
 // Deposit balance, withdraw pays from the Earning balance.
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpFromLine, Nfc, ReceiptText } from 'lucide-react'
-import { supabase } from '../lib/supabase'
+import { useSearchParams } from 'react-router-dom'
+import { ArrowDownToLine, ArrowUpFromLine, Nfc } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
 import { useLiveTick } from '../lib/liveSync'
-import type { Wallet, WalletTransaction } from '../lib/types'
-import { Card, EmptyState, formatTaka, Spinner, Icon3D } from '../components/ui'
-import { TransactionRows } from '../components/TransactionRows'
+import type { Wallet } from '../lib/types'
+import { formatTaka, Spinner } from '../components/ui'
 import { DepositPage } from './DepositPage'
 import { WithdrawPage } from './WithdrawPage'
 
@@ -41,7 +41,6 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
     section ?? (requested === 'deposit' || requested === 'withdraw' ? requested : allowed),
   )
   const [wallet, setWallet] = useState<Wallet | null>(null)
-  const [txns, setTxns] = useState<WalletTransaction[]>([])
   const [loading, setLoading] = useState(true)
 
   // Keep the tab in sync with the mode + ?tab= deep link.
@@ -59,18 +58,9 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
     if (!user) return
     let cancelled = false
     ;(async () => {
-      const [w, txRes] = await Promise.all([
-        fetchWallet(user.id),
-        supabase
-          .from('wallet_transactions')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(20),
-      ])
+      const w = await fetchWallet(user.id)
       if (cancelled) return
       setWallet(w)
-      setTxns((txRes.data ?? []) as WalletTransaction[])
       setLoading(false)
     })()
     return () => {
@@ -149,17 +139,6 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
 
       <div className="wallet-embed">{(separate ? section : tab) === 'deposit' ? <DepositPage /> : <WithdrawPage />}</div>
 
-      <Card>
-        <h3 className="h-ico"><Icon3D icon={ReceiptText} tone="teal" size="sm" /> Transaction history</h3>
-        {txns.length === 0 ? (
-          <EmptyState title="No transactions yet" body="Complete a task or video to earn your first Taka." />
-        ) : (
-          <TransactionRows txns={txns} />
-        )}
-        <p className="small mt">
-          <Link to="/transactions">View all transactions →</Link>
-        </p>
-      </Card>
     </div>
   )
 }
