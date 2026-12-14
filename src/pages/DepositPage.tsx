@@ -93,8 +93,6 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
     }
   }, [user?.id])
 
-  if (loading) return <Spinner />
-
   const selected = methods.find((m) => m.id === selectedId) ?? null
 
   const copyText = async (text: string, key: string) => {
@@ -136,6 +134,8 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
     const t = window.setTimeout(goBack, verifyResult.status === 'verified' ? 2400 : 2800)
     return () => window.clearTimeout(t)
   }, [standalone, verifying, verifyResult, goBack])
+
+  if (loading) return <Spinner />
 
   /** Poll deposit-verify until a terminal status, then show it. */
   const pollUntilDone = (pollBody: Record<string, string>) => {
