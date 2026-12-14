@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import { ArrowDownToLine, Rocket, Sparkles, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { App as CapacitorApp } from '@capacitor/app'
 import { initAds, updateAdsForRoute, isNativeApp, watchConfigForAds } from './services/admob.service'
 import { isVersionBelow, loadAppConfig, refreshAppConfig, useAppConfig } from './lib/appConfig'
 import { AuthProvider, useAuth } from './lib/auth'
@@ -196,19 +197,28 @@ function UpdateGate() {
   })
   useEffect(() => {
     if (!isNativeApp()) return
-    const app = (
-      window as unknown as {
-        Capacitor?: {
-          Plugins?: { App?: { getInfo?: () => Promise<{ version?: string }> } }
-        }
-      }
-    ).Capacitor?.Plugins?.App
-    app
-      ?.getInfo?.()
+    // Old APKs (1.x and the first 2.0 build) were built WITHOUT the
+    // @capacitor/app native plugin, so getInfo() rejects there. The
+    // website-loaded code still runs in those APKs, so treat an
+    // unknown installed version as 1.0.0: they get the update popup,
+    // and once they install a build WITH the plugin (3.0+) the real
+    // version is read and the popup stops. (William 2026-12-14)
+    let done = false
+    const fallback = window.setTimeout(() => {
+      if (!done) setNativeVersion('1.0.0')
+    }, 2500)
+    CapacitorApp.getInfo()
       .then((info) => {
-        if (info?.version) setNativeVersion(info.version)
+        done = true
+        window.clearTimeout(fallback)
+        setNativeVersion(info?.version || '1.0.0')
       })
-      .catch(() => {})
+      .catch(() => {
+        done = true
+        window.clearTimeout(fallback)
+        setNativeVersion('1.0.0')
+      })
+    return () => window.clearTimeout(fallback)
   }, [])
   if (!isNativeApp() || !nativeVersion) return null
   const forced = isVersionBelow(nativeVersion, cfg.minVersion)

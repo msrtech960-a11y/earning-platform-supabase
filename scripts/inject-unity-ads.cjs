@@ -304,17 +304,17 @@ if (!manifest.includes('com.google.android.gms.permission.AD_ID')) {
   console.log('Added AD_ID permission to AndroidManifest.xml')
 }
 
-// Android version (William 2026-12-14): versionName 2.0, versionCode 2.
+// Android version (William 2026-12-14): versionName 3.0, versionCode 3.
 // android/ is generated in CI, so set it here on every build.
 {
   let g = fs.readFileSync(gradlePath, 'utf8')
   const before = g
-  g = g.replace(/versionCode\s+\d+/, 'versionCode 2')
-  g = g.replace(/versionName\s+"[^"]*"/, 'versionName "2.0"')
+  g = g.replace(/versionCode\s+\d+/, 'versionCode 3')
+  g = g.replace(/versionName\s+"[^"]*"/, 'versionName "3.0"')
   if (g !== before) {
     fs.writeFileSync(gradlePath, g)
-    console.log('Set Android versionName 2.0 / versionCode 2')
-  } else if (!g.includes('versionName "2.0"')) {
+    console.log('Set Android versionName 3.0 / versionCode 3')
+  } else if (!g.includes('versionName "3.0"')) {
     console.error('versionName/versionCode not found in build.gradle')
     process.exit(1)
   }

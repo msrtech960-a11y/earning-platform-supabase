@@ -57,7 +57,7 @@ export interface AppConfig {
 }
 
 export const DEFAULT_APP_CONFIG: AppConfig = {
-  appVersion: '2.0.0',
+  appVersion: '3.0.0',
   minVersion: '1.0.0',
   updateUrl: '',
   maintenance: { enabled: false, message: '' },
