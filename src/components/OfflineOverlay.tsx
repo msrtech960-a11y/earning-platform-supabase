@@ -6,7 +6,8 @@
 // the connection returns, then it disappears by itself. This never shows
 // on the website — it renders only on the native platform. (Opening the
 // app with no internet at all is handled by app-shell/index.html, which
-// shows the same design before the website even loads.)
+// shows the same design before the website even loads. Net back = the
+// page lifts by itself; the user never has to restart the app.)
 // ---------------------------------------------------------------------------
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
