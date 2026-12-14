@@ -55,7 +55,7 @@ export function AdminPaymentGateway() {
   const [methods, setMethods] = useState<PaymentMethod[]>([])
   const [mName, setMName] = useState('')
   const [mCurrency, setMCurrency] = useState('BDT')
-  const [mKind, setMKind] = useState<'auto' | 'qr'>('auto')
+  const [mKind, setMKind] = useState<'auto' | 'qr' | 'binance'>('auto')
   const [mNumber, setMNumber] = useState('')
   const [mLink, setMLink] = useState('')
   const [mImageUrl, setMImageUrl] = useState('')
@@ -141,7 +141,7 @@ export function AdminPaymentGateway() {
     setMNumber(m.number ?? '')
     setMLink(m.link ?? '')
     setMImageUrl(m.image_url ?? '')
-    setMDescription(m.description ?? bengaliGuide(m.kind === 'qr' ? 'QR' : m.name, m.number))
+    setMDescription(m.description ?? bengaliGuide(m.kind === 'qr' ? 'QR' : m.kind === 'binance' ? 'Binance' : m.name, m.number))
     setNotice('')
   }
 
@@ -164,7 +164,11 @@ export function AdminPaymentGateway() {
       return
     }
     if (mKind === 'auto' && !mNumber.trim()) {
-      setError(isBinance(mName) ? 'Binance methods need a UID.' : 'Auto methods need a payment number.')
+      setError('Auto methods need a payment number.')
+      return
+    }
+    if (mKind === 'binance' && !mNumber.trim()) {
+      setError('Binance methods need a UID.')
       return
     }
     if (mKind === 'qr' && !mImageUrl.trim() && !mLink.trim() && !mNumber.trim()) {
@@ -178,7 +182,7 @@ export function AdminPaymentGateway() {
       number: mNumber.trim() || null,
       link: mLink.trim() || null,
       image_url: mImageUrl.trim() || null,
-      description: mDescription.trim() || bengaliGuide(mKind === 'qr' ? 'QR' : mName.trim(), mNumber),
+      description: mDescription.trim() || bengaliGuide(mKind === 'qr' ? 'QR' : mKind === 'binance' ? 'Binance' : mName.trim(), mNumber),
     }
     if (editingId) {
       let { error: err } = await supabase.from('payment_methods').update(payload).eq('id', editingId)
@@ -268,7 +272,7 @@ export function AdminPaymentGateway() {
                     </td>
                     <td>{m.name}</td>
                     <td>
-                      <Badge tone={m.kind === 'auto' ? 'green' : 'blue'}>{m.kind}</Badge>
+                      <Badge tone={m.kind === 'auto' ? 'green' : m.kind === 'binance' ? 'gold' : 'blue'}>{m.kind}</Badge>
                     </td>
                     <td className="mono small">
                       {[m.number, m.link].filter(Boolean).join(' · ') || '—'}
@@ -315,12 +319,13 @@ export function AdminPaymentGateway() {
           <TextInput value={mCurrency} onChange={(e) => setMCurrency(e.target.value)} />
         </Field>
         <Field label="Kind">
-          <SelectInput value={mKind} onChange={(e) => setMKind(e.target.value as 'auto' | 'qr')}>
-            <option value="auto">auto</option>
-            <option value="qr">qr</option>
+          <SelectInput value={mKind} onChange={(e) => setMKind(e.target.value as 'auto' | 'qr' | 'binance')}>
+            <option value="auto">Auto</option>
+            <option value="qr">QR</option>
+            <option value="binance">Binance</option>
           </SelectInput>
         </Field>
-        <Field label={isBinance(mName) ? 'Binance UID' : 'Number'}>
+        <Field label={mKind === 'binance' || isBinance(mName) ? 'Binance UID' : 'Number'}>
           <TextInput value={mNumber} onChange={(e) => setMNumber(e.target.value)} />
         </Field>
         <Field label="Link">

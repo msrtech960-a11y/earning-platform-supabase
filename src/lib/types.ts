@@ -11,7 +11,7 @@ export type TaskStatus = 'draft' | 'active' | 'paused' | 'completed'
 export type SubmissionStatus = 'pending' | 'approved' | 'rejected'
 export type WithdrawalStatus = 'pending' | 'approved' | 'rejected' | 'paid'
 export type DepositStatus = 'pending' | 'approved' | 'rejected'
-export type DepositKind = 'auto' | 'qr' | 'manual'
+export type DepositKind = 'auto' | 'qr' | 'manual' | 'binance'
 export type BoostStatus = 'pending' | 'active' | 'paused' | 'completed' | 'cancelled'
 export type TransactionType =
   | 'earn'
@@ -216,7 +216,7 @@ export interface PaymentMethod {
   number: string | null
   link: string | null
   image_url: string | null
-  kind: 'auto' | 'qr'
+  kind: 'auto' | 'qr' | 'binance'
   description?: string | null
   created_at: string
   updated_at: string

@@ -84,6 +84,14 @@ async function getAutoPayment(sb: SB): Promise<boolean> {
   return false
 }
 
+// Binance (William 2026-12-14): reader amount is USD, credit Tk =
+// USD * binance_deposit_rate (default 120); no sender/phone match.
+async function getBinanceRate(sb: SB): Promise<number> {
+  const { data } = await sb.from('platform_settings').select('value').eq('key', 'binance_deposit_rate').maybeSingle()
+  const v = Number((data as { value?: unknown } | null)?.value)
+  return Number.isFinite(v) && v > 0 ? v : 120
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405)
   const body = await req.json().catch(() => ({})) as Record<string, unknown>
@@ -153,7 +161,7 @@ Deno.serve(async (req) => {
   }
 
   // ---- Verified: sanity checks before any money moves. ----
-  if (!trxId || !/^[A-Z0-9]{6,20}$/.test(trxId) || !Number.isFinite(amount) || amount <= 0 || amount > 100000) {
+  if (!trxId || !/^[A-Z0-9]{6,64}$/.test(trxId) || !Number.isFinite(amount) || amount <= 0 || amount > 100000) {
     await sb.from('reader_requests').update({ status: 'not_matched', found: false, message: 'bad_answer', updated_at: now }).eq('id', requestId)
     return json({ ok: true, verified: false, credited: false, status: 'not_matched' })
   }
@@ -168,9 +176,11 @@ Deno.serve(async (req) => {
   // needs 7 digits), do NOT credit and do NOT tick — not_matched.
   // senderMatches() alone is fail-open on missing values, so the
   // comparability check must come first on this credit path.
+  const binance = /binance/i.test(String(request.method ?? '')) || /binance/i.test(method ?? '')
+  const creditAmount = binance ? Math.round(amount * (await getBinanceRate(sb)) * 100) / 100 : amount
   const senderComparable = digitsOnly(senderMasked).length >= 7
     && digitsOnly(request.phone as string | null).length >= 7
-  if (!senderComparable || !senderMatches(senderMasked, request.phone)) {
+  if (!binance && (!senderComparable || !senderMatches(senderMasked, request.phone))) {
     await sb.from('reader_requests').update({ status: 'not_matched', found: false, message: 'sender_mismatch', updated_at: now }).eq('id', requestId)
     return json({ ok: true, verified: false, credited: false, status: 'not_matched' })
   }
@@ -210,7 +220,7 @@ Deno.serve(async (req) => {
         id: depositId,
         user_id: request.user_id,
         trx_id: trxId,
-        amount,
+        amount: creditAmount,
         method_name: method ?? 'QR',
         method_number: '',
         sender_number: senderMasked,
@@ -255,7 +265,7 @@ Deno.serve(async (req) => {
     // money, then send the tick (verified-marking is the success point
     // when auto_payment is OFF).
     const { error: markErr } = await sb.from('deposits').update({
-      amount,
+      amount: creditAmount,
       verified: true,
       verified_method: 'auto',
       verified_at: now,
@@ -267,7 +277,7 @@ Deno.serve(async (req) => {
   }
   const { data: credit, error: creditErr } = await sb.rpc('credit_deposit', {
     p_deposit_id: depositId,
-    p_amount: amount,
+    p_amount: creditAmount,
   })
   if (creditErr) return json({ ok: false, error: creditErr.message }, 500)
   let credited = !!(credit as { ok?: boolean } | null)?.ok

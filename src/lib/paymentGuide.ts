@@ -3,12 +3,12 @@
 // User detail page shows the stored description, else this built-in guide.
 export type MethodType = 'bKash' | 'Nagad' | 'Rocket' | 'Upay' | 'Binance' | 'QR'
 
-export const METHOD_TYPES: { type: MethodType; kind: 'auto' | 'qr'; currency: string }[] = [
+export const METHOD_TYPES: { type: MethodType; kind: 'auto' | 'qr' | 'binance'; currency: string }[] = [
   { type: 'bKash', kind: 'auto', currency: 'BDT' },
   { type: 'Nagad', kind: 'auto', currency: 'BDT' },
   { type: 'Rocket', kind: 'auto', currency: 'BDT' },
   { type: 'Upay', kind: 'auto', currency: 'BDT' },
-  { type: 'Binance', kind: 'auto', currency: 'USDT' },
+  { type: 'Binance', kind: 'binance', currency: 'USDT' },
   { type: 'QR', kind: 'qr', currency: 'BDT' },
 ]
 
@@ -23,7 +23,7 @@ export function bengaliGuide(type: string, number?: string | null): string {
       'Binance অ্যাপ খুলুন এবং Wallet থেকে Send / Pay অপশনে যান।',
       `উপরে দেওয়া Binance UID${num}-তে আপনার পছন্দের পরিমাণ USDT পাঠান।`,
       'পেমেন্ট সম্পন্ন হলে Transaction ID (TxID) কপি করুন।',
-      'এই পেজে TxID এবং আপনার Binance UID / নম্বর বসিয়ে Verify চাপুন — টাকা স্বয়ংক্রিয়ভাবে যোগ হয়ে যাবে।',
+      'এই পেজে শুধু Transaction ID বসিয়ে Verify চাপুন — নম্বর লাগবে না, টাকা স্বয়ংক্রিয়ভাবে যোগ হয়ে যাবে।',
     ].join('\n')
   }
   if (/qr/i.test(type)) {

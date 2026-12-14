@@ -112,6 +112,23 @@ async function getAutoPayment(sb: SB): Promise<boolean> {
   return false
 }
 
+// Binance (William 2026-12-14): reader amount is USD; credit Tk =
+// USD * binance_deposit_rate (admin setting, default 120). No phone /
+// sender match for Binance — Transaction ID only. bKash/Nagad/QR flow
+// below is unchanged.
+async function getBinanceRate(sb: SB): Promise<number> {
+  const { data } = await sb.from('platform_settings').select('value').eq('key', 'binance_deposit_rate').maybeSingle()
+  const v = Number((data as { value?: unknown } | null)?.value)
+  return Number.isFinite(v) && v > 0 ? v : 120
+}
+function isBinanceDeposit(deposit: Record<string, unknown> | null, request: Record<string, unknown> | null): boolean {
+  return deposit?.kind === 'binance' || /binance/i.test(String(request?.method ?? ''))
+}
+async function toCreditAmount(sb: SB, binance: boolean, amount: number): Promise<number> {
+  if (!binance) return amount
+  return Math.round(amount * (await getBinanceRate(sb)) * 100) / 100
+}
+
 async function getUserId(req: Request): Promise<string | null> {
   const auth = req.headers.get('Authorization')
   if (!auth || !auth.startsWith('Bearer ')) return null
@@ -228,6 +245,7 @@ async function creditThenApprove(
   trxId: string | null,
   amount: number,
   sender: string | null,
+  requestAmount?: number,
 ): Promise<VerifyResult> {
   const autoPay = await getAutoPayment(sb)
   if (!autoPay) {
@@ -238,7 +256,7 @@ async function creditThenApprove(
       verified_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }).eq('id', depId)
-    await markUsedAfterCredit(sb, requestId, trxId, amount, sender)
+    await markUsedAfterCredit(sb, requestId, trxId, requestAmount ?? amount, sender)
     return { status: 'verified', amount, deposit_id: depId, request_id: requestId, credited: false, message: 'awaiting_admin_approval' }
   }
   const { data: credit, error: creditErr } = await sb.rpc('credit_deposit', { p_deposit_id: depId, p_amount: amount })
@@ -252,7 +270,7 @@ async function creditThenApprove(
       return { status: 'pending', deposit_id: depId, request_id: requestId }
     }
   }
-  await markUsedAfterCredit(sb, requestId, trxId, amount, sender)
+  await markUsedAfterCredit(sb, requestId, trxId, requestAmount ?? amount, sender)
   return { status: 'verified', amount, deposit_id: depId, request_id: requestId, credited: true }
 }
 
@@ -291,6 +309,14 @@ async function tryVerify(
         return { status: 'pending', deposit_id: depositId, request_id: requestId }
       }
       const trxId = String(request.trx_id ?? deposit?.trx_id ?? '').toUpperCase() || null
+      if (isBinanceDeposit(deposit, request)) {
+        // Binance: amount is USD from the reader; no sender/phone match.
+        // Credit Tk = USD * rate; reader request keeps the USD amount.
+        let depId = depositId
+        if (!depId) return { status: 'pending', deposit_id: null, request_id: requestId }
+        const creditAmount = await toCreditAmount(sb, true, amount)
+        return await creditThenApprove(sb, depId, requestId, trxId, creditAmount, null, amount)
+      }
       // WEBSITE MATCHES ITSELF: never credit on the reader's word alone.
       // The sender the reader returned must match the number the user
       // entered; if the answer carries no sender, fall back to the
@@ -371,7 +397,7 @@ async function tryVerify(
         // Auto: look the TrxID up directly.
         const pay = await findPaymentByTrxId(sb, trxId)
         if (pay) {
-          if (!senderMatches(pay.sender as string | null, enteredPhone)) {
+          if (!isBinanceDeposit(deposit, request) && !senderMatches(pay.sender as string | null, enteredPhone)) {
             return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
           }
           if (pay.used) {
@@ -418,7 +444,7 @@ async function tryVerify(
       const trxId = String(request.trx_id ?? deposit?.trx_id ?? '').toUpperCase() || null
       const pay = trxId ? await findPaymentByTrxId(sb, trxId) : null
       const sender = (pay?.sender as string | null) ?? (request.sender as string | null) ?? null
-      if (sender && enteredPhone && !senderMatches(sender, enteredPhone)) {
+      if (!isBinanceDeposit(deposit, request) && sender && enteredPhone && !senderMatches(sender, enteredPhone)) {
         return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
       }
       return { status: 'already_used', deposit_id: depositId, request_id: requestId, message: 'This transaction has already been used.' }
@@ -442,7 +468,8 @@ async function tryVerify(
       // 'already_used', even when the TrxID is real and already spent.
       // The number check therefore comes BEFORE the used check. Only
       // the correct number may ever see already_used.
-      if (enteredPhone && !senderMatches(pay.sender as string | null, enteredPhone)) {
+      const binance = isBinanceDeposit(deposit, request)
+      if (!binance && enteredPhone && !senderMatches(pay.sender as string | null, enteredPhone)) {
         return { status: 'wrong', deposit_id: depositId, request_id: requestId, message: 'This transaction is wrong.' }
       }
       if (pay.used) {
@@ -450,8 +477,10 @@ async function tryVerify(
       }
       // Found + unused + sender matches: credit now; DB status
       // verified/found/used is written only after credit succeeds.
+      // Binance: pay.amount is USD, credit Tk = USD * rate.
       const amount = Number(pay.amount)
-      return await creditThenApprove(sb, depositId as string, requestId, trxId.toUpperCase(), amount, maskSender(pay.sender as string | null))
+      const creditAmount = await toCreditAmount(sb, binance, amount)
+      return await creditThenApprove(sb, depositId as string, requestId, trxId.toUpperCase(), creditAmount, binance ? null : maskSender(pay.sender as string | null), amount)
     }
     return { status: 'pending', deposit_id: depositId, request_id: requestId }
   }
@@ -521,17 +550,18 @@ Deno.serve(async (req) => {
   }
 
   // ---- CREATE ----
-  const kind = body.kind === 'qr' ? 'qr' : 'auto'
+  const kind = body.kind === 'qr' ? 'qr' : body.kind === 'binance' ? 'binance' : 'auto'
   const phone = typeof body.phone === 'string' ? body.phone.trim() : ''
   const methodName = typeof body.method_name === 'string' && body.method_name ? body.method_name : (kind === 'qr' ? 'QR' : 'Auto')
   const methodNumber = typeof body.method_number === 'string' ? body.method_number : ''
-  if (!/^01[0-9]{9}$/.test(phone)) {
+  if (kind !== 'binance' && !/^01[0-9]{9}$/.test(phone)) {
     return json({ ok: false, error: 'invalid_phone' }, 400)
   }
 
-  if (kind === 'auto') {
+  if (kind === 'auto' || kind === 'binance') {
+    const binance = kind === 'binance'
     const trxId = typeof body.trx_id === 'string' ? body.trx_id.trim().toUpperCase() : ''
-    if (!/^[A-Z0-9]{6,20}$/.test(trxId)) {
+    if (!(binance ? /^[A-Z0-9]{6,64}$/ : /^[A-Z0-9]{6,20}$/).test(trxId)) {
       return json({ ok: false, error: 'invalid_trx_id' }, 400)
     }
     const depositId = `dep-${trxId}`
@@ -545,10 +575,10 @@ Deno.serve(async (req) => {
       const { data: reqRow, error: reqErr } = await sb.from('reader_requests').insert({
         user_id: userId,
         trx_id: trxId,
-        phone,
-        last4: phone.slice(-4),
-        sender: maskSender(phone),
-        method: methodName,
+        phone: binance ? null : phone,
+        last4: binance ? null : phone.slice(-4),
+        sender: binance ? null : maskSender(phone),
+        method: binance ? 'Binance' : methodName,
         status: 'pending',
         found: false,
         used: false,
@@ -565,7 +595,7 @@ Deno.serve(async (req) => {
         // always shows 'wrong' — never already_used, never
         // verified. Only the number that made the payment may see
         // its real status.
-        if (!senderMatches(existing.sender_number as string | null, phone)) {
+        if (!binance && !senderMatches(existing.sender_number as string | null, phone)) {
           return json({ ok: true, status: 'wrong', message: 'This transaction is wrong.' })
         }
         return json({ ok: true, status: 'already_used', amount: existing.amount, deposit_id: depositId, message: 'This transaction has already been used.' })
@@ -573,7 +603,7 @@ Deno.serve(async (req) => {
       if (existing.user_id !== userId) {
         // Another user's pending deposit for this TrxID: never
         // re-query or credit it for someone else.
-        if (!senderMatches(existing.sender_number as string | null, phone)) {
+        if (!binance && !senderMatches(existing.sender_number as string | null, phone)) {
           return json({ ok: true, status: 'wrong', message: 'This transaction is wrong.' })
         }
         return json({ ok: true, status: 'already_used', message: 'This transaction has already been used.' })
@@ -587,12 +617,12 @@ Deno.serve(async (req) => {
       let req = latestReq
       const reuseLatest = latestReq && (
         latestReq.status === 'verified'
-        || (latestReq.status === 'pending' && latestAgeMs < 30 * 1000 && latestReq.phone === phone)
+        || (latestReq.status === 'pending' && latestAgeMs < 30 * 1000 && (binance || latestReq.phone === phone))
       )
       if (!reuseLatest) {
         // Keep the deposit's entered number current (user may have
         // corrected it on retry); the fresh query carries it too.
-        await sb.from('deposits').update({ sender_number: maskSender(phone), updated_at: new Date().toISOString() }).eq('id', depositId)
+        if (!binance) await sb.from('deposits').update({ sender_number: maskSender(phone), updated_at: new Date().toISOString() }).eq('id', depositId)
         try {
           req = await createReaderQuery()
         } catch (e) {
@@ -615,11 +645,12 @@ Deno.serve(async (req) => {
       user_id: userId,
       trx_id: trxId,
       amount: 0.01,
-      method_name: methodName,
+      currency: binance ? 'USDT' : 'BDT',
+      method_name: binance ? 'Binance' : methodName,
       method_number: methodNumber,
-      sender_number: maskSender(phone),
+      sender_number: binance ? '' : maskSender(phone),
       status: 'pending',
-      kind: 'auto',
+      kind,
       verified: false,
     })
     if (depErr) return json({ ok: false, error: depErr.message }, 500)

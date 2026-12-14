@@ -12,7 +12,7 @@ import type { FormEvent } from 'react'
 import { ArrowLeft, Check, CheckCircle2, ChevronRight, Copy, QrCode, Wallet, X } from 'lucide-react'
 import { depositVerifyErrorMessage, invokeDepositVerify, supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { fetchPaymentMethods } from '../lib/data'
+import { fetchPaymentMethods, fetchSettings, settingNum } from '../lib/data'
 import { bengaliGuide, isBinance } from '../lib/paymentGuide'
 import type { Deposit, DepositVerifyResult, PaymentMethod } from '../lib/types'
 import {
@@ -43,6 +43,7 @@ export function DepositPage() {
   const [verifyResult, setVerifyResult] = useState<DepositVerifyResult | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [binanceRate, setBinanceRate] = useState(120)
   const pollTimer = useRef<number | null>(null)
 
   // Refresh "My deposits" from the server (the Edge Function credits the
@@ -68,8 +69,9 @@ export function DepositPage() {
     if (!user) return
     let cancelled = false
     ;(async () => {
-      const [m, dRes] = await Promise.all([
+      const [m, settings, dRes] = await Promise.all([
         fetchPaymentMethods(),
+        fetchSettings(),
         supabase
           .from('deposits')
           .select('*')
@@ -79,6 +81,7 @@ export function DepositPage() {
       ])
       if (cancelled) return
       setMethods(m)
+      setBinanceRate(settingNum(settings, 'binance_deposit_rate', 120))
       setDeposits((dRes.data ?? []) as Deposit[])
       setLoading(false)
     })()
@@ -154,7 +157,12 @@ export function DepositPage() {
     e.preventDefault()
     setError('')
     setVerifyResult(null)
-    if (selected?.kind === 'auto') {
+    if (selected?.kind === 'binance') {
+      if (!/^[A-Za-z0-9]{6,64}$/.test(trxId.trim())) {
+        setError('Enter the Binance Transaction ID (6–64 letters or digits).')
+        return
+      }
+    } else if (selected?.kind === 'auto') {
       if (!/^[A-Za-z0-9]{6,20}$/.test(trxId.trim())) {
         setError('Enter the TrxID from your payment message (6–20 letters or digits).')
         return
@@ -177,8 +185,8 @@ export function DepositPage() {
     // never writes wallets or wallet_transactions.
     const { data, error: fnErr } = await invokeDepositVerify<DepositVerifyResult>({
       kind: selected.kind,
-      trx_id: selected.kind === 'auto' ? trxId.trim().toUpperCase() : undefined,
-      phone: phone.trim(),
+      trx_id: selected.kind === 'qr' ? undefined : trxId.trim().toUpperCase(),
+      phone: selected.kind === 'binance' ? '' : phone.trim(),
       method_name: selected.name,
       method_number: selected.number ?? '',
     })
@@ -209,7 +217,7 @@ export function DepositPage() {
     const pollBody: Record<string, string> = {}
     if (res.deposit_id) pollBody.deposit_id = res.deposit_id
     else if (res.request_id) pollBody.request_id = res.request_id
-    else if (selected.kind === 'auto') pollBody.trx_id = trxId.trim().toUpperCase()
+    else if (selected.kind !== 'qr') pollBody.trx_id = trxId.trim().toUpperCase()
     pollUntilDone(pollBody)
   }
 
@@ -239,7 +247,7 @@ export function DepositPage() {
             <h3>{selected.name}</h3>
           </div>
           <ol className="guide-steps">
-            {(selected.description?.trim() || bengaliGuide(selected.kind === 'qr' ? 'QR' : selected.name, selected.number))
+            {(selected.description?.trim() || bengaliGuide(selected.kind === 'qr' ? 'QR' : selected.kind === 'binance' ? 'Binance' : selected.name, selected.number))
               .split('\n')
               .filter((line) => line.trim())
               .map((line, i) => (
@@ -268,13 +276,16 @@ export function DepositPage() {
           {selected.number ? (
             <div className="pay-number">
               <div>
-                <div className="pay-number-label">{isBinance(selected.name) ? 'Binance UID' : 'Send money to this number'}</div>
+                <div className="pay-number-label">{selected.kind === 'binance' || isBinance(selected.name) ? 'Binance UID' : 'Send money to this number'}</div>
                 <div className="pay-number-value mono">{selected.number}</div>
               </div>
               <Button tone="gold" className="btn-sm" onClick={() => void copyText(selected.number ?? '', 'number')}>
                 {copied === 'number' ? <><CheckCircle2 size={15} /> Copied</> : <><Copy size={15} /> Copy</>}
               </Button>
             </div>
+          ) : null}
+          {selected.kind === 'binance' ? (
+            <Notice tone="info">1 USD = {binanceRate} Tk — USDT পাঠালে এই rate-এ টাকা Deposit balance-এ যোগ হবে।</Notice>
           ) : null}
           {selected.link && selected.kind === 'auto' ? (
             <p className="small">
@@ -286,27 +297,32 @@ export function DepositPage() {
 
           {submitted ? null : (
             <form onSubmit={onVerify}>
-              {selected.kind === 'auto' ? (
-                <Field label="TrxID" hint="From your payment confirmation message (6–20 letters or digits).">
+              {selected.kind !== 'qr' ? (
+                <Field
+                  label={selected.kind === 'binance' ? 'Transaction ID' : 'TrxID'}
+                  hint={selected.kind === 'binance' ? 'Binance payment-এর Transaction ID — নম্বর লাগবে না।' : 'From your payment confirmation message (6–20 letters or digits).'}
+                >
                   <TextInput
                     required
                     value={trxId}
                     onChange={(e) => setTrxId(e.target.value.toUpperCase())}
-                    placeholder="e.g. 9AB123CD45"
-                    maxLength={20}
+                    placeholder={selected.kind === 'binance' ? 'Transaction ID' : 'e.g. 9AB123CD45'}
+                    maxLength={selected.kind === 'binance' ? 64 : 20}
                   />
                 </Field>
               ) : null}
-              <Field label="Your own number" hint="11 digits, starting with 01.">
-                <TextInput
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="01XXXXXXXXX"
-                  maxLength={11}
-                />
-              </Field>
+              {selected.kind !== 'binance' ? (
+                <Field label="Your own number" hint="11 digits, starting with 01.">
+                  <TextInput
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="01XXXXXXXXX"
+                    maxLength={11}
+                  />
+                </Field>
+              ) : null}
               <Button tone="gold" block type="submit">
                 Verify
               </Button>
@@ -410,7 +426,7 @@ export function DepositPage() {
               <span className="list-row-main">
                 <span className="list-row-title">{m.name}</span>
                 <span className="list-row-sub">
-                  {m.kind === 'auto' ? 'Auto — verify with TrxID' : 'QR — verify with your phone number'}
+                  {m.kind === 'auto' ? 'Auto — verify with TrxID' : m.kind === 'binance' ? `Binance — Transaction ID only · 1 USD = ${binanceRate} Tk` : 'QR — verify with your phone number'}
                   {m.number ? ` · ${m.number}` : ''}
                 </span>
               </span>

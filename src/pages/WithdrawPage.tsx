@@ -32,6 +32,7 @@ export function WithdrawPage() {
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([])
   const [wdMethods, setWdMethods] = useState<WithdrawalMethod[]>([])
   const [minWithdrawal, setMinWithdrawal] = useState(100)
+  const [binanceRate, setBinanceRate] = useState(125)
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState('bKash')
   const [detailOpen, setDetailOpen] = useState(false)
@@ -57,6 +58,7 @@ export function WithdrawPage() {
       ])
       if (cancelled) return
       setMinWithdrawal(settingNum(settings, 'min_withdrawal', 100))
+      setBinanceRate(settingNum(settings, 'binance_withdraw_rate', 125))
       setWallet(w)
       setWithdrawals((wdRes.data ?? []) as Withdrawal[])
       setWdMethods(methods)
@@ -155,11 +157,19 @@ export function WithdrawPage() {
             )}
             <h3>Withdraw to {method}</h3>
           </div>
-          <ol className="guide-steps">
-            <li><span>1</span><p>Enter the amount you want to withdraw (minimum <b>{formatTaka(minWithdrawal)}</b>).</p></li>
-            <li><span>2</span><p>Enter your own <b>{method}</b> number carefully — the money will be sent to this number.</p></li>
-            <li><span>3</span><p>Tap <b>Request withdrawal</b>. The admin will send the money and mark it paid.</p></li>
-          </ol>
+          {/binance/i.test(method) ? (
+            <ol className="guide-steps">
+              <li><span>1</span><p>Enter the amount in Tk (minimum <b>{formatTaka(minWithdrawal)}</b>). Rate: <b>{binanceRate} Tk = 1 USD</b>.</p></li>
+              <li><span>2</span><p>Enter your own <b>Binance UID</b> carefully — USDT will be sent to this UID.</p></li>
+              <li><span>3</span><p>Tap <b>Request withdrawal</b>. The admin will send the USDT and mark it paid.</p></li>
+            </ol>
+          ) : (
+            <ol className="guide-steps">
+              <li><span>1</span><p>Enter the amount you want to withdraw (minimum <b>{formatTaka(minWithdrawal)}</b>).</p></li>
+              <li><span>2</span><p>Enter your own <b>{method}</b> number carefully — the money will be sent to this number.</p></li>
+              <li><span>3</span><p>Tap <b>Request withdrawal</b>. The admin will send the money and mark it paid.</p></li>
+            </ol>
+          )}
         </Card>
       <Card className="method-detail-card">
         <form onSubmit={onSubmit}>
@@ -175,15 +185,20 @@ export function WithdrawPage() {
               placeholder={String(minWithdrawal)}
             />
           </Field>
+          {/binance/i.test(method) && Number(amount) > 0 && binanceRate > 0 ? (
+            <Notice tone="info">
+              {formatTaka(Number(amount))} = {(Number(amount) / binanceRate).toFixed(2)} USD (USDT) পাবেন
+            </Notice>
+          ) : null}
           <Field
-            label="Account details"
-            hint="The number or account that should receive the money — check it twice, payments cannot be recalled."
+            label={/binance/i.test(method) ? 'Your Binance UID' : 'Account details'}
+            hint={/binance/i.test(method) ? 'USDT এই UID-তে যাবে — দুবার check করুন, payment ফেরত আনা যায় না।' : 'The number or account that should receive the money — check it twice, payments cannot be recalled.'}
           >
             <TextInput
               required
               value={accountDetails}
               onChange={(e) => setAccountDetails(e.target.value)}
-              placeholder="e.g. 01XXXXXXXXX"
+              placeholder={/binance/i.test(method) ? 'Binance UID' : 'e.g. 01XXXXXXXXX'}
             />
           </Field>
           <Button tone="gold" block type="submit" disabled={busy}>
@@ -215,7 +230,9 @@ export function WithdrawPage() {
         <h3>Withdrawal method</h3>
         {(wdMethods.length === 0
           ? METHODS.map((name) => ({ id: name, name, image_url: null as string | null }))
-          : wdMethods
+          : wdMethods.some((m) => /binance/i.test(m.name))
+            ? wdMethods
+            : [...wdMethods, { id: 'binance', name: 'Binance', image_url: null, is_active: true, sort_order: 99, created_at: '', updated_at: '' }]
         ).map((m) => (
           <button
             key={m.id}
@@ -238,7 +255,7 @@ export function WithdrawPage() {
             </span>
             <span className="list-row-main">
               <span className="list-row-title">{m.name}</span>
-              <span className="list-row-sub">Withdraw to your {m.name} account</span>
+              <span className="list-row-sub">{/binance/i.test(m.name) ? `Binance UID · ${binanceRate} Tk = 1 USD` : `Withdraw to your ${m.name} account`}</span>
             </span>
             <ChevronRight className="method-card-chev" size={20} />
           </button>
