@@ -285,9 +285,9 @@ export function DepositPage() {
             </div>
           ) : null}
           {selected.kind === 'binance' ? (
-            <>
-              <Notice tone="info">$ USD deposit — 1 USD = {binanceRate} Tk। শুধু Transaction ID দিন — amount Reader থেকে মিলবে, এই rate-এ টাকা Deposit balance-এ যোগ হবে।</Notice>
-            </>
+            <div className="binance-rate-row">
+              <span className="usd-badge binance-rate-badge">1 USD = {binanceRate} Tk</span>
+            </div>
           ) : null}
           {selected.link && selected.kind === 'auto' ? (
             <p className="small">
