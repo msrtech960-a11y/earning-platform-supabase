@@ -22,12 +22,12 @@ import {
   TrendingUp,
   Users,
   Wallet,
-  ArrowLeftRight, CalendarDays, Camera, ChevronRight, Crown, FileText, Gift, HardHat, ImagePlus, KeyRound, Megaphone, RotateCcw, Save, ShieldCheck, Star, X } from 'lucide-react'
+  ArrowLeftRight, CalendarDays, Camera, ChevronRight, Crown, FileText, Gift, HardHat, Hourglass, ImagePlus, KeyRound, Megaphone, RotateCcw, Save, ShieldCheck, Star, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import { useLiveTick } from '../lib/liveSync'
-import { fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
+import { fetchPendingBalance, fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
 import { fetchClaimedLevelIds, fetchLevels, type LevelRow } from '../lib/levels'
 import type { AccountMode, Wallet as WalletData } from '../lib/types'
 import { VerifyBadgeButton } from '../components/VerifyCard'
@@ -98,6 +98,7 @@ export function AccountPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appConfig.features.publisherMode, mode])
   const [wallet, setWallet] = useState<WalletData | null>(null)
+  const [pendingBalance, setPendingBalance] = useState(0)
   const [levels, setLevels] = useState<LevelRow[]>([])
   const [claimedLevelIds, setClaimedLevelIds] = useState<string[]>([])
   const [referralCount, setReferralCount] = useState(0)
@@ -165,13 +166,15 @@ export function AccountPage() {
     if (!user) return
     let cancelled = false
     ;(async () => {
-      const [w, lv, claimedIds] = await Promise.all([
+      const [w, pending, lv, claimedIds] = await Promise.all([
         fetchWallet(user.id),
+        fetchPendingBalance(user.id),
         fetchLevels(),
         fetchClaimedLevelIds(user.id),
       ])
       if (cancelled) return
       setWallet(w)
+      setPendingBalance(pending)
       setLevels(lv)
       setClaimedLevelIds(claimedIds)
       if (profile) {
@@ -416,11 +419,16 @@ export function AccountPage() {
       ) : null}
 
       {/* ---- Earnings stats ---- */}
-      <div className="stat-grid mt">
+      <div className="stat-grid account-stats-grid mt">
         <StatCard
-          label={mode === 'publisher' ? 'Publisher balance' : 'Worker balance'}
-          value={formatTaka(mode === 'publisher' ? (wallet?.publisher_balance ?? 0) : (wallet?.balance ?? 0))}
+          label="Main Balance"
+          value={formatTaka(wallet?.balance ?? 0)}
           icon={<Icon3D icon={Wallet} tone="gold" size="sm" />}
+        />
+        <StatCard
+          label="Pending Balance"
+          value={formatTaka(pendingBalance)}
+          icon={<Icon3D icon={Hourglass} tone="amber" size="sm" />}
         />
         <StatCard
           label="Total earned"

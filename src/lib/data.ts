@@ -25,6 +25,49 @@ export async function fetchWallet(userId: string): Promise<Wallet | null> {
   return data as Wallet
 }
 
+/**
+ * Pending Balance: rewards from the worker's real pending submissions.
+ * General tasks pay the task reward on approval; video campaigns pay the
+ * submission reward snapshot on approval. Approved rows are excluded here
+ * because approval already credits the Main (Earning) balance.
+ */
+export async function fetchPendingBalance(userId: string): Promise<number> {
+  const [taskRes, videoRes] = await Promise.all([
+    supabase
+      .from('task_submissions')
+      .select('task_id')
+      .eq('user_id', userId)
+      .eq('status', 'pending'),
+    supabase
+      .from('video_campaign_submissions')
+      .select('reward')
+      .eq('worker_id', userId)
+      .eq('status', 'pending'),
+  ])
+
+  let totalCents = 0
+  for (const row of (videoRes.data ?? []) as { reward: number | string }[]) {
+    totalCents += Math.round(Number(row.reward ?? 0) * 100)
+  }
+
+  const taskIds = ((taskRes.data ?? []) as { task_id: string }[]).map((row) => row.task_id)
+  if (taskIds.length > 0) {
+    const { data: tasks } = await supabase
+      .from('tasks')
+      .select('id, reward')
+      .in('id', [...new Set(taskIds)])
+    const rewardByTask = new Map(
+      ((tasks ?? []) as { id: string; reward: number | string }[]).map((task) => [
+        task.id,
+        Math.round(Number(task.reward ?? 0) * 100),
+      ]),
+    )
+    for (const taskId of taskIds) totalCents += rewardByTask.get(taskId) ?? 0
+  }
+
+  return totalCents / 100
+}
+
 export async function fetchSettings(): Promise<Record<string, unknown>> {
   const { data, error } = await supabase.from('platform_settings').select('key, value')
   if (error || !data) return {}

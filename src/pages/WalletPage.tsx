@@ -88,7 +88,12 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
       {/* Both balances, both modes (William 2026-12-13):
           Earning = withdraw only, cannot boost.
           Deposit = boost + verify, cannot withdraw. */}
-      <div className="dual-balance">
+      <div className="dual-balance wallet-credit-card">
+        <div className="wallet-credit-head" aria-hidden="true">
+          <span className="balance-chip" />
+          <span className="wallet-credit-brand">Taz<span>Up</span></span>
+          <Nfc className="balance-nfc" size={22} strokeWidth={2.2} />
+        </div>
         <div className={`dual-balance-card earning${!publisher ? ' is-current' : ''}`}>
           <span className="premium-shine" aria-hidden="true" />
           <div className="balance-card-top">

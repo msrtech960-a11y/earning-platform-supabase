@@ -3775,3 +3775,63 @@ body.is-native .account-page .level-icon-tile svg,body.is-native .account-page .
 body.is-native .account-page .level-card-title{font-size:15px;font-weight:850;color:#1d2b53}
 body.is-native .account-page .level-progress-head p{font-size:12px;line-height:1.35;margin-top:2px}
 body.is-native .account-page .level-progress{height:8px}
+
+/* Mobile Wallet credit card (William 2026-12-14): Earning + Deposit
+   become two separate glass boxes inside ONE premium credit-card shell;
+   the Earned/Withdrawn/mode line is hidden. Mobile shape only —
+   desktop web keeps the two separate cards and the line unchanged.
+   Payment logic untouched. */
+.wallet-credit-head{display:none}
+@media (max-width:1023px){
+
+.wallet-credit-card{position:relative;isolation:isolate;overflow:hidden;grid-template-columns:1fr 1fr;grid-template-areas:"head head" "earning deposit";gap:12px;margin:14px 0 16px;padding:18px;border-radius:28px;color:#fff;border:1px solid rgba(245,197,66,.5);background:radial-gradient(110% 130% at 92% -18%,rgba(245,197,66,.42),transparent 48%),radial-gradient(100% 130% at -14% 112%,rgba(45,212,191,.42),transparent 54%),linear-gradient(145deg,#2b3f7d 0%,#1d2b53 48%,#0d6b36 118%);box-shadow:0 26px 48px -16px rgba(16,26,56,.58),0 10px 22px -10px rgba(6,78,39,.45),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -20px 32px -20px rgba(0,0,0,.58)}
+.wallet-credit-card::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.48;background:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1.4px),linear-gradient(115deg,rgba(255,255,255,.17),transparent 44%);background-size:14px 14px,100% 100%;-webkit-mask-image:linear-gradient(160deg,#000 0%,transparent 74%);mask-image:linear-gradient(160deg,#000 0%,transparent 74%)}
+.wallet-credit-card::after{content:'';position:absolute;z-index:0;width:210px;height:210px;right:-84px;top:-112px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:radial-gradient(circle,rgba(255,255,255,.2),rgba(255,255,255,0) 68%);pointer-events:none}
+.wallet-credit-head{grid-area:head;position:relative;z-index:2;display:flex;align-items:center;gap:12px;margin-bottom:2px}
+.wallet-credit-head .balance-chip{width:42px;height:30px}
+.wallet-credit-brand{margin-left:auto;font-size:17px;font-weight:900;letter-spacing:.02em;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.wallet-credit-brand span{color:#f5c542}
+.wallet-credit-card .dual-balance-card{min-width:0;padding:15px 13px 16px;border-radius:19px;border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -14px 24px -16px rgba(0,0,0,.55),0 12px 24px -14px rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.wallet-credit-card .dual-balance-card:hover,.wallet-credit-card .dual-balance-card:active{transform:none}
+.wallet-credit-card .dual-balance-card.earning{grid-area:earning;background:linear-gradient(150deg,rgba(52,74,140,.82),rgba(16,26,56,.86))}
+.wallet-credit-card .dual-balance-card.boosting{grid-area:deposit;background:linear-gradient(150deg,rgba(24,166,88,.82),rgba(6,78,39,.88))}
+.wallet-credit-card .dual-balance-card.is-current{border-color:rgba(245,197,66,.95);box-shadow:0 0 0 2px rgba(245,197,66,.88),inset 0 1px 0 rgba(255,255,255,.3),0 14px 26px -14px rgba(0,0,0,.55)}
+.wallet-credit-card .balance-brand,.wallet-credit-card .balance-card-mid{display:none}
+.wallet-credit-card .balance-label{font-size:10.5px;line-height:1.35;letter-spacing:.12em;color:rgba(255,255,255,.84)}
+.wallet-credit-card .dual-balance-value{margin-top:11px;font-size:clamp(21px,6.4vw,29px);white-space:nowrap}
+.wallet-credit-card .dual-balance-value::after{width:34px;margin-top:10px}
+.dual-balance-sub{display:none}
+}
+
+body.is-native .wallet-credit-card{position:relative;isolation:isolate;overflow:hidden;grid-template-columns:1fr 1fr;grid-template-areas:"head head" "earning deposit";gap:12px;margin:14px 0 16px;padding:18px;border-radius:28px;color:#fff;border:1px solid rgba(245,197,66,.5);background:radial-gradient(110% 130% at 92% -18%,rgba(245,197,66,.42),transparent 48%),radial-gradient(100% 130% at -14% 112%,rgba(45,212,191,.42),transparent 54%),linear-gradient(145deg,#2b3f7d 0%,#1d2b53 48%,#0d6b36 118%);box-shadow:0 26px 48px -16px rgba(16,26,56,.58),0 10px 22px -10px rgba(6,78,39,.45),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -20px 32px -20px rgba(0,0,0,.58)}
+body.is-native .wallet-credit-card::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.48;background:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1.4px),linear-gradient(115deg,rgba(255,255,255,.17),transparent 44%);background-size:14px 14px,100% 100%;-webkit-mask-image:linear-gradient(160deg,#000 0%,transparent 74%);mask-image:linear-gradient(160deg,#000 0%,transparent 74%)}
+body.is-native .wallet-credit-card::after{content:'';position:absolute;z-index:0;width:210px;height:210px;right:-84px;top:-112px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:radial-gradient(circle,rgba(255,255,255,.2),rgba(255,255,255,0) 68%);pointer-events:none}
+body.is-native .wallet-credit-head{grid-area:head;position:relative;z-index:2;display:flex;align-items:center;gap:12px;margin-bottom:2px}
+body.is-native .wallet-credit-head .balance-chip{width:42px;height:30px}
+body.is-native .wallet-credit-brand{margin-left:auto;font-size:17px;font-weight:900;letter-spacing:.02em;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+body.is-native .wallet-credit-brand span{color:#f5c542}
+body.is-native .wallet-credit-card .dual-balance-card{min-width:0;padding:15px 13px 16px;border-radius:19px;border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -14px 24px -16px rgba(0,0,0,.55),0 12px 24px -14px rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.is-native .wallet-credit-card .dual-balance-card:hover,body.is-native .wallet-credit-card .dual-balance-card:active{transform:none}
+body.is-native .wallet-credit-card .dual-balance-card.earning{grid-area:earning;background:linear-gradient(150deg,rgba(52,74,140,.82),rgba(16,26,56,.86))}
+body.is-native .wallet-credit-card .dual-balance-card.boosting{grid-area:deposit;background:linear-gradient(150deg,rgba(24,166,88,.82),rgba(6,78,39,.88))}
+body.is-native .wallet-credit-card .dual-balance-card.is-current{border-color:rgba(245,197,66,.95);box-shadow:0 0 0 2px rgba(245,197,66,.88),inset 0 1px 0 rgba(255,255,255,.3),0 14px 26px -14px rgba(0,0,0,.55)}
+body.is-native .wallet-credit-card .balance-brand,body.is-native .wallet-credit-card .balance-card-mid{display:none}
+body.is-native .wallet-credit-card .balance-label{font-size:10.5px;line-height:1.35;letter-spacing:.12em;color:rgba(255,255,255,.84)}
+body.is-native .wallet-credit-card .dual-balance-value{margin-top:11px;font-size:clamp(21px,6.4vw,29px);white-space:nowrap}
+body.is-native .wallet-credit-card .dual-balance-value::after{width:34px;margin-top:10px}
+body.is-native .dual-balance-sub{display:none}
+@media (max-width:380px){
+
+.wallet-credit-card{gap:9px;padding:15px;border-radius:24px}
+.wallet-credit-card .dual-balance-card{padding:13px 11px 14px;border-radius:17px}
+.wallet-credit-head .balance-chip{width:36px;height:26px}
+.wallet-credit-brand{font-size:15px}
+}
+
+/* Account stats: Main + Pending + Total Earned + Total Withdrawn
+   together (William 2026-12-14). Mobile/native 2x2, desktop 4 across. */
+.account-page .account-stats-grid{grid-template-columns:repeat(2,1fr)}
+@media(min-width:1024px){
+  body:not(.is-native) .account-page .account-stats-grid{grid-template-columns:repeat(4,1fr)}
+}
+body.is-native .account-page .account-stats-grid{grid-template-columns:repeat(2,1fr)}
