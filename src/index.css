@@ -3957,3 +3957,38 @@ body.is-native.has-ad-bottom .bottom-nav{bottom:0;padding-bottom:env(safe-area-i
 body.is-native.has-ad-bottom .page-main{padding-bottom:calc(186px + env(safe-area-inset-bottom))}
 body.is-native.has-ad-bottom .page-main:has(.videos-page){padding-bottom:calc(202px + env(safe-area-inset-bottom))}
 body.is-native.has-ad-bottom .page-main:has(.account-page){padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+
+/* Mobile Videos platform picker (William 2026-12-14): tapping
+   "All platforms" opens a bottom-sheet popup with every social
+   platform icon; selecting one filters to only that platform's
+   tasks. Mobile shape + native app only; desktop keeps the chip
+   row unchanged. Payment logic untouched. */
+.vc-platform-picker-btn{display:none}
+.vc-platform-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.vc-platform-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 6px 11px;border-radius:17px;border:1.5px solid #e6e9f2;background:linear-gradient(160deg,#fff,#f6f8fd);box-shadow:0 6px 16px -10px rgba(29,43,83,.35);cursor:pointer;font:inherit;transition:transform .15s,border-color .15s,box-shadow .15s}
+.vc-platform-tile:active{transform:scale(.96)}
+.vc-platform-tile.selected{border-color:#f5c542;background:linear-gradient(160deg,#fffdf2,#fff3cf);box-shadow:0 0 0 2px rgba(245,197,66,.55),0 10px 20px -12px rgba(217,154,6,.6)}
+.vc-platform-tile-icon{display:grid;place-items:center;width:50px;height:50px;border-radius:15px;background:#fff;box-shadow:0 8px 18px -8px rgba(29,43,83,.45),inset 0 1px 0 rgba(255,255,255,.9)}
+.vc-platform-tile-icon .platform-icon-lg{width:40px;height:40px;border-radius:11px}
+.vc-platform-tile-all{background:linear-gradient(145deg,#31427c,#1d2b53);color:#f5c542}
+.vc-platform-tile-name{font-size:12.5px;font-weight:800;color:#17233f;line-height:1.2;text-align:center}
+.vc-platform-tile-count{font-size:11px;font-weight:700;color:#7a8499}
+.vc-platform-tile-check{position:absolute;top:7px;right:7px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:linear-gradient(145deg,#ffd95e,#f5b921);color:#3a2c00;box-shadow:0 4px 10px -3px rgba(217,154,6,.8)}
+.vc-platform-sheet{padding-top:16px}
+@media (min-width:1024px){
+  body:not(.is-native) .vc-platform-overlay{display:none}
+}
+@media (max-width:1023px){
+  .videos-page .vc-filter-desktop{display:none}
+  .videos-page .vc-platform-picker-btn{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:8px 14px 8px 9px;border:1px solid rgba(245,197,66,.55);border-radius:17px;background:linear-gradient(145deg,#31427c,#1d2b53);color:#fff;box-shadow:0 14px 26px -14px rgba(19,28,58,.75),inset 0 1px 0 rgba(255,255,255,.22);cursor:pointer;font:inherit;text-align:left}
+  .videos-page .vc-platform-picker-btn:active{transform:scale(.99)}
+  .vc-platform-picker-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 auto;border-radius:12px;background:linear-gradient(145deg,#ffd95e,#f5b921);color:#1d2b53;box-shadow:inset 0 1px 0 rgba(255,255,255,.65)}
+  .vc-platform-picker-icon .platform-icon-md{width:32px;height:32px;border-radius:9px}
+  .vc-platform-picker-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+  .vc-platform-picker-text b{font-size:15px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vc-platform-picker-text small{font-size:11.5px;font-weight:700;color:rgba(255,255,255,.75)}
+  .vc-platform-picker-chev{flex:0 0 auto;color:#f5c542}
+}
+body.is-native .videos-page .vc-filter-desktop{display:none}
+body.is-native .videos-page .vc-platform-picker-btn{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:8px 14px 8px 9px;border:1px solid rgba(245,197,66,.55);border-radius:17px;background:linear-gradient(145deg,#31427c,#1d2b53);color:#fff;box-shadow:0 14px 26px -14px rgba(19,28,58,.75),inset 0 1px 0 rgba(255,255,255,.22);cursor:pointer;font:inherit;text-align:left}
+body.is-native .videos-page .vc-platform-picker-btn:active{transform:scale(.99)}

@@ -23,7 +23,7 @@ import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { BellPlus, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
+import { BellPlus, ChevronDown, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { CampaignImagePicker } from './CampaignImagePicker'
@@ -1011,6 +1011,7 @@ function WorkerCampaigns() {
   const [campaigns, setCampaigns] = useState<VideoCampaign[]>([])
   const [mySubs, setMySubs] = useState<VideoCampaignSubmission[]>([])
   const [platformFilter, setPlatformFilter] = useState<string>('All')
+  const [platformPickerOpen, setPlatformPickerOpen] = useState(false)
   const [sort, setSort] = useState<'new' | 'reward-high' | 'reward-low'>('reward-high')
   const navigate = useNavigate()
 
@@ -1044,6 +1045,13 @@ function WorkerCampaigns() {
 
   const subFor = (campaignId: string) => mySubs.find((s) => s.campaign_id === campaignId)
 
+  useEffect(() => {
+    if (!platformPickerOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPlatformPickerOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [platformPickerOpen])
+
   if (loading) return <Spinner small />
 
   const filterPlatforms = CAMPAIGN_PLATFORMS.filter((p) =>
@@ -1068,7 +1076,28 @@ function WorkerCampaigns() {
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Card className="mt">
         {campaigns.length > 0 ? (
-          <div className="chip-row vc-filter-row" role="tablist" aria-label="Filter by platform">
+          <button
+            type="button"
+            className="vc-platform-picker-btn"
+            onClick={() => setPlatformPickerOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={platformPickerOpen}
+            aria-label={`Platform: ${platformFilter === 'All' ? 'All platforms' : platformFilter}. Tap to choose a platform`}
+          >
+            <span className="vc-platform-picker-icon">
+              {platformFilter === 'All'
+                ? <Globe size={20} strokeWidth={2.4} />
+                : <PlatformIcon platform={platformFilter} size="md" />}
+            </span>
+            <span className="vc-platform-picker-text">
+              <b>{platformFilter === 'All' ? 'All platforms' : platformFilter}</b>
+              <small>{visibleCampaigns.length} {visibleCampaigns.length === 1 ? 'task' : 'tasks'}</small>
+            </span>
+            <ChevronDown size={20} strokeWidth={2.6} className="vc-platform-picker-chev" />
+          </button>
+        ) : null}
+        {campaigns.length > 0 ? (
+          <div className="chip-row vc-filter-row vc-filter-desktop" role="tablist" aria-label="Filter by platform">
             <button
               type="button"
               role="tab"
@@ -1151,6 +1180,56 @@ function WorkerCampaigns() {
           })
         )}
       </Card>
+      {platformPickerOpen ? (
+        <div className="sheet-overlay vc-platform-overlay" role="presentation" onClick={() => setPlatformPickerOpen(false)}>
+          <div
+            className="sheet vc-platform-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Select platform"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sheet-head">
+              <h3>Select platform</h3>
+              <button type="button" className="sheet-close" aria-label="Close" onClick={() => setPlatformPickerOpen(false)}>
+                <X size={17} strokeWidth={2.6} />
+              </button>
+            </div>
+            <div className="vc-platform-grid">
+              <button
+                type="button"
+                className={`vc-platform-tile${platformFilter === 'All' ? ' selected' : ''}`}
+                aria-pressed={platformFilter === 'All'}
+                onClick={() => { setPlatformFilter('All'); setPlatformPickerOpen(false) }}
+              >
+                <span className="vc-platform-tile-icon vc-platform-tile-all"><Globe size={24} strokeWidth={2.3} /></span>
+                <span className="vc-platform-tile-name">All platforms</span>
+                <span className="vc-platform-tile-count">{campaigns.length} {campaigns.length === 1 ? 'task' : 'tasks'}</span>
+                {platformFilter === 'All' ? <span className="vc-platform-tile-check"><Check size={13} strokeWidth={3.2} /></span> : null}
+              </button>
+              {CAMPAIGN_PLATFORMS.map((p) => {
+                const count = campaigns.filter((c) => c.platform === p.name).length
+                const selected = platformFilter === p.name
+                return (
+                  <button
+                    key={p.name}
+                    type="button"
+                    className={`vc-platform-tile${selected ? ' selected' : ''}`}
+                    aria-pressed={selected}
+                    onClick={() => { setPlatformFilter(p.name); setPlatformPickerOpen(false) }}
+                  >
+                    <span className="vc-platform-tile-icon"><PlatformIcon platform={p.name} size="lg" /></span>
+                    <span className="vc-platform-tile-name">{p.name}</span>
+                    <span className="vc-platform-tile-count">{count} {count === 1 ? 'task' : 'tasks'}</span>
+                    {selected ? <span className="vc-platform-tile-check"><Check size={13} strokeWidth={3.2} /></span> : null}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   )
 }
+
