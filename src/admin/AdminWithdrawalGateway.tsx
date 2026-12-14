@@ -17,6 +17,7 @@ import { compressImageTo100KB } from '../lib/compressImage'
 import { useAuth } from '../lib/auth'
 import {
   Badge,
+  CurrencyBadge,
   Button,
   Card,
   EmptyState,
@@ -30,6 +31,7 @@ import {
   formatDate,
 } from '../components/ui'
 import type { WithdrawalMethod } from '../lib/types'
+import { isBinance, methodCurrency } from '../lib/paymentGuide'
 
 async function audit(
   userId: string | undefined,
@@ -55,6 +57,7 @@ export function AdminWithdrawalGateway() {
 
   const [methods, setMethods] = useState<WithdrawalMethod[]>([])
   const [mName, setMName] = useState('')
+  const [mCurrency, setMCurrency] = useState<'BDT' | 'USD'>('BDT')
   const [mImageUrl, setMImageUrl] = useState('')
   const [mActive, setMActive] = useState(true)
   const [mSort, setMSort] = useState('0')
@@ -122,6 +125,7 @@ export function AdminWithdrawalGateway() {
   function startEdit(m: WithdrawalMethod) {
     setEditingId(m.id)
     setMName(m.name)
+    setMCurrency(methodCurrency(m.name, m.currency))
     setMImageUrl(m.image_url ?? '')
     setMActive(m.is_active)
     setMSort(String(m.sort_order))
@@ -131,6 +135,7 @@ export function AdminWithdrawalGateway() {
   function resetMethodForm() {
     setEditingId(null)
     setMName('')
+    setMCurrency('BDT')
     setMImageUrl('')
     setMActive(true)
     setMSort('0')
@@ -146,12 +151,17 @@ export function AdminWithdrawalGateway() {
     const sort = Number(mSort)
     const payload = {
       name: mName.trim(),
+      currency: isBinance(mName) ? 'USD' : mCurrency,
       image_url: mImageUrl.trim() || null,
       is_active: mActive,
       sort_order: Number.isFinite(sort) ? Math.trunc(sort) : 0,
     }
     if (editingId) {
-      const { error: err } = await supabase.from('withdrawal_methods').update(payload).eq('id', editingId)
+      let { error: err } = await supabase.from('withdrawal_methods').update(payload).eq('id', editingId)
+      if (err && /currency/.test(err.message)) {
+        const { currency: _c, ...rest } = payload
+        ;({ error: err } = await supabase.from('withdrawal_methods').update(rest).eq('id', editingId))
+      }
       if (err) {
         setError(err.message)
         return
@@ -159,7 +169,11 @@ export function AdminWithdrawalGateway() {
       setNotice(`Withdrawal method "${payload.name}" updated.`)
       await audit(user?.id, profile?.role ?? 'admin', 'withdrawal_method_update', 'withdrawal_method', editingId, payload.name)
     } else {
-      const { data, error: err } = await supabase.from('withdrawal_methods').insert(payload).select().single()
+      let { data, error: err } = await supabase.from('withdrawal_methods').insert(payload).select().single()
+      if (err && /currency/.test(err.message)) {
+        const { currency: _c, ...rest } = payload
+        ;({ data, error: err } = await supabase.from('withdrawal_methods').insert(rest).select().single())
+      }
       if (err) {
         setError(err.message)
         return
@@ -210,6 +224,7 @@ export function AdminWithdrawalGateway() {
                 <tr>
                   <th>Icon</th>
                   <th>Name</th>
+                  <th>Currency</th>
                   <th>Status</th>
                   <th>Order</th>
                   <th>Created</th>
@@ -227,6 +242,9 @@ export function AdminWithdrawalGateway() {
                       )}
                     </td>
                     <td>{m.name}</td>
+                    <td>
+                      <CurrencyBadge currency={methodCurrency(m.name, m.currency)} />
+                    </td>
                     <td>
                       <Badge tone={m.is_active ? 'green' : 'grey'}>{m.is_active ? 'Active' : 'Hidden'}</Badge>
                     </td>
@@ -253,7 +271,20 @@ export function AdminWithdrawalGateway() {
       <Card>
         <h2>{editingId ? 'Edit withdrawal method' : 'Add withdrawal method'}</h2>
         <Field label="Name">
-          <TextInput value={mName} onChange={(e) => setMName(e.target.value)} placeholder="e.g. bKash" />
+          <TextInput
+            value={mName}
+            onChange={(e) => {
+              setMName(e.target.value)
+              if (isBinance(e.target.value)) setMCurrency('USD')
+            }}
+            placeholder="e.g. bKash"
+          />
+        </Field>
+        <Field label="Currency">
+          <SelectInput value={mCurrency} onChange={(e) => setMCurrency(e.target.value as 'BDT' | 'USD')}>
+            <option value="BDT">৳ BDT — Bangladeshi Taka</option>
+            <option value="USD">$ USD — Dollar (Binance)</option>
+          </SelectInput>
         </Field>
         <Field label="Icon image">
           <input type="file" accept="image/*" onChange={(e) => void onIconFile(e)} disabled={uploading} />

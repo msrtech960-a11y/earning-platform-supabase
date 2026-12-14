@@ -14,6 +14,7 @@ import { compressImageTo100KB } from '../lib/compressImage'
 import { useAuth } from '../lib/auth'
 import {
   Badge,
+  CurrencyBadge,
   Button,
   Card,
   EmptyState,
@@ -27,7 +28,7 @@ import {
   formatDate,
 } from '../components/ui'
 import type { PaymentMethod } from '../lib/types'
-import { METHOD_TYPES, bengaliGuide, isBinance } from '../lib/paymentGuide'
+import { METHOD_TYPES, bengaliGuide, isBinance, methodCurrency } from '../lib/paymentGuide'
 import type { MethodType } from '../lib/paymentGuide'
 
 async function audit(
@@ -136,7 +137,7 @@ export function AdminPaymentGateway() {
   function startEdit(m: PaymentMethod) {
     setEditingId(m.id)
     setMName(m.name)
-    setMCurrency(m.currency)
+    setMCurrency(methodCurrency(m.name, m.currency))
     setMKind(m.kind)
     setMNumber(m.number ?? '')
     setMLink(m.link ?? '')
@@ -177,7 +178,7 @@ export function AdminPaymentGateway() {
     }
     const payload = {
       name: mName.trim(),
-      currency: mCurrency.trim() || 'BDT',
+      currency: mKind === 'binance' || isBinance(mName) ? 'USD' : mCurrency === 'USD' ? 'USD' : 'BDT',
       kind: mKind,
       number: mNumber.trim() || null,
       link: mLink.trim() || null,
@@ -254,6 +255,7 @@ export function AdminPaymentGateway() {
                 <tr>
                   <th>Icon</th>
                   <th>Name</th>
+                  <th>Currency</th>
                   <th>Kind</th>
                   <th>Number / link</th>
                   <th>Created</th>
@@ -271,6 +273,9 @@ export function AdminPaymentGateway() {
                       )}
                     </td>
                     <td>{m.name}</td>
+                    <td>
+                      <CurrencyBadge currency={methodCurrency(m.name, m.currency)} />
+                    </td>
                     <td>
                       <Badge tone={m.kind === 'auto' ? 'green' : m.kind === 'binance' ? 'gold' : 'blue'}>{m.kind}</Badge>
                     </td>
@@ -316,10 +321,20 @@ export function AdminPaymentGateway() {
           <TextInput value={mName} onChange={(e) => setMName(e.target.value)} placeholder="e.g. bKash" />
         </Field>
         <Field label="Currency">
-          <TextInput value={mCurrency} onChange={(e) => setMCurrency(e.target.value)} />
+          <SelectInput value={methodCurrency(mName, mCurrency)} onChange={(e) => setMCurrency(e.target.value)}>
+            <option value="BDT">৳ BDT — Bangladeshi Taka</option>
+            <option value="USD">$ USD — Dollar (Binance)</option>
+          </SelectInput>
         </Field>
         <Field label="Kind">
-          <SelectInput value={mKind} onChange={(e) => setMKind(e.target.value as 'auto' | 'qr' | 'binance')}>
+          <SelectInput
+            value={mKind}
+            onChange={(e) => {
+              const k = e.target.value as 'auto' | 'qr' | 'binance'
+              setMKind(k)
+              if (k === 'binance') setMCurrency('USD')
+            }}
+          >
             <option value="auto">Auto</option>
             <option value="qr">QR</option>
             <option value="binance">Binance</option>

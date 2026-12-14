@@ -230,6 +230,7 @@ export interface PaymentMethod {
 export interface WithdrawalMethod {
   id: string
   name: string
+  currency?: string | null
   image_url: string | null
   is_active: boolean
   sort_order: number

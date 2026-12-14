@@ -16,6 +16,12 @@ export function isBinance(name: string): boolean {
   return /binance/i.test(name)
 }
 
+/** Display currency for a gateway method: Binance / USD / USDT -> USD, else BDT. */
+export function methodCurrency(name: string, currency?: string | null): 'BDT' | 'USD' {
+  const c = (currency ?? '').trim().toUpperCase()
+  return isBinance(name) || c === 'USD' || c === 'USDT' || c === '$' ? 'USD' : 'BDT'
+}
+
 // Binance-style gold icon in payment-icons storage (William 2026-12-14).
 // Used as fallback whenever a Binance method has no icon set yet.
 export const BINANCE_ICON_URL =

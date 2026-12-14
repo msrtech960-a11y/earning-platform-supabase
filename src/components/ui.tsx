@@ -133,6 +133,11 @@ export function Badge({ tone = 'grey', children }: { tone?: BadgeTone; children:
   return <span className={`badge badge-${tone}`}>{children}</span>
 }
 
+/** Currency badge for gateway methods: gold "$ USD" / green "৳ BDT". */
+export function CurrencyBadge({ currency }: { currency: 'BDT' | 'USD' }) {
+  return currency === 'USD' ? <Badge tone="gold">$ USD</Badge> : <Badge tone="green">৳ BDT</Badge>
+}
+
 export function statusBadge(status: string): ReactNode {
   const s = status.toLowerCase()
   if (s === 'approved' || s === 'active' || s === 'paid' || s === 'completed' || s === 'resolved' || s === 'verified')
