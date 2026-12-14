@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
 // AdMob banners for the Android app.
 //
-// The app shows a banner ad at the TOP on Home, and at the BOTTOM on the
-// other app pages (Tasks, Videos, Wallet, Deposit, Withdraw, Account).
+// The app shows a banner ad at the BOTTOM (above the bottom nav) on
+// every app page, Home included (William 2026-12-14).
 // No ads on Login / Register / the public landing page.
 //
 // Ads are controlled from GitHub: `app-config.json` at the repo root
@@ -81,7 +81,6 @@ type BannerSpot = 'none' | 'top' | 'bottom'
 
 function spotForRoute(path: string): BannerSpot {
   if (path === '/login' || path === '/register' || path === '/' || path.startsWith('/pay/')) return 'none'
-  if (path === '/home') return 'top'
   return 'bottom'
 }
 

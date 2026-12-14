@@ -144,8 +144,9 @@ function NotFound() {
 
 /**
  * AdMob banners (Android app only — does nothing on the website).
- * Initialises AdMob once, then switches the banner (top on Home, bottom
- * elsewhere, none on Login/Register/landing) whenever the route changes.
+ * Initialises AdMob once, then switches the banner (bottom above the
+ * bottom nav on every app page incl. Home, none on Login/Register/
+ * landing) whenever the route changes.
  */
 function AdBannerManager() {
   const { pathname } = useLocation()
