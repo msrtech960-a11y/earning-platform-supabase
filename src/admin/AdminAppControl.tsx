@@ -109,7 +109,7 @@ export function AdminAppControl() {
         <h3>App update</h3>
         <Field
           label="Update popup message"
-          hint="Only old-version app users see this inside the update popup. It never shows as a top banner on the website or in the app. Leave blank for the default message."
+          hint="Only blocked app users (version does not match Latest) see this inside the update popup. It never shows as a top banner on the website or in the app. Leave blank for the default message."
         >
           <TextArea
             value={cfg.updateMessage}
@@ -119,13 +119,13 @@ export function AdminAppControl() {
         </Field>
         <Field
           label="Latest version"
-          hint="The newest app version number, for example 3.0.0. Every app older than this is blocked until it updates — no Later button."
+          hint="Exact version lock: ONLY this version runs, for example 4.0.0. Higher (5.0.0) and lower (3.0.0, 2.0.0, 1.0.0) are all blocked full-screen with Download — no Later button."
         >
           <TextInput value={cfg.appVersion} onChange={(e) => set({ appVersion: e.target.value })} />
         </Field>
         <Field
           label="Minimum version"
-          hint="Kept for reference. Forced update now applies to every version below Latest."
+          hint="Kept for reference only. Exact version lock uses Latest version above — any mismatch is blocked."
         >
           <TextInput value={cfg.minVersion} onChange={(e) => set({ minVersion: e.target.value })} />
         </Field>

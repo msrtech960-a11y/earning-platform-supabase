@@ -284,3 +284,12 @@ export function compareVersions(a: string, b: string): number {
 export function isVersionBelow(version: string, minVersion: string): boolean {
   return compareVersions(version, minVersion) < 0
 }
+
+/**
+ * Exact version lock (William 2026-12-14): only the exact version set
+ * in Admin App Control (Latest version) may run. Higher OR lower is
+ * blocked — e.g. Admin 4.0.0 blocks 5.0.0, 3.0.0, 2.0.0 and 1.0.0.
+ */
+export function isVersionMismatch(version: string, requiredVersion: string): boolean {
+  return compareVersions(version, requiredVersion) !== 0
+}

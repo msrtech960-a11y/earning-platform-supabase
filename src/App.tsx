@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { App as CapacitorApp } from '@capacitor/app'
 import { initAds, updateAdsForRoute, isNativeApp, watchConfigForAds } from './services/admob.service'
-import { isVersionBelow, loadAppConfig, refreshAppConfig, useAppConfig } from './lib/appConfig'
+import { isVersionMismatch, loadAppConfig, refreshAppConfig, useAppConfig } from './lib/appConfig'
 import { AuthProvider, useAuth } from './lib/auth'
 import { AdminLayout, UserLayout } from './components/Layout'
 import { LandingPage } from './pages/LandingPage'
@@ -164,14 +164,14 @@ function AdBannerManager() {
 }
 
 /**
- * Update popup (native app only, William 2026-12-14): installed version
- * (Capacitor App plugin) vs Admin App Control appVersion/minVersion.
- * - Below appVersion (Latest): FORCED full-screen block, no Later,
- *   no app functions until updated (William 2026-12-14). Any old
- *   version (v1, v2, ...) is offered the Latest version directly.
+ * Exact version lock (native app only, William 2026-12-14): installed
+ * version (Capacitor App plugin) must EXACTLY match Admin App Control
+ * appVersion (Latest version). Higher or lower = FORCED full-screen
+ * block, no Later, no app functions — e.g. Admin 4.0.0 blocks 5.0.0
+ * and 3.0.0/2.0.0/1.0.0 alike; only 4.0.0 runs.
  * Website never shows it; Admin updateMessage appears only inside this
- * popup for old-version app users. Download = Admin updateUrl, else APK
- * download link (Admin Settings / latest GitHub release).
+ * popup. Download = Admin updateUrl, else APK download link (Admin
+ * Settings / latest GitHub release).
  */
 function UpdateGate() {
   const cfg = useAppConfig()
@@ -203,8 +203,8 @@ function UpdateGate() {
     return () => window.clearTimeout(fallback)
   }, [])
   if (!isNativeApp() || !nativeVersion) return null
-  const outdated = isVersionBelow(nativeVersion, cfg.appVersion)
-  if (!outdated) return null
+  const mismatch = isVersionMismatch(nativeVersion, cfg.appVersion)
+  if (!mismatch) return null
   const downloadUrl = cfg.updateUrl || apkUrl
   const download = () => {
     // Direct APK download in the same window — no external site page.
@@ -224,19 +224,19 @@ function UpdateGate() {
         <h2>Update required</h2>
         <p>
           {cfg.updateMessage.trim() ||
-            'A new version of TazUp is ready. Please update the app to continue.'}
+            `Please download TazUp version ${cfg.appVersion} to continue. Only this version works now.`}
         </p>
         <div className="update-version-row" aria-hidden="true">
           <span className="update-version-chip">Your version v{nativeVersion}</span>
           <span className="update-version-arrow">→</span>
-          <span className="update-version-chip is-new">Latest v{cfg.appVersion}</span>
+          <span className="update-version-chip is-new">Required v{cfg.appVersion}</span>
         </div>
         <Button
           tone="gold"
           block
           onClick={download}
         >
-          <ArrowDownToLine size={18} /> Download update
+          <ArrowDownToLine size={18} /> Download v{cfg.appVersion}
         </Button>
       </div>
     </div>
