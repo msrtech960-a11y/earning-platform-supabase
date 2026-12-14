@@ -55,7 +55,8 @@ import {
 export const CAMPAIGN_PLATFORMS: { name: VideoCampaignPlatform }[] = [
   { name: 'YouTube' }, { name: 'Facebook' }, { name: 'TikTok' }, { name: 'Instagram' },
   { name: 'X (Twitter)' }, { name: 'Telegram' }, { name: 'WhatsApp' }, { name: 'Snapchat' },
-  { name: 'LinkedIn' }, { name: 'Pinterest' }, { name: 'Website' }, { name: 'Other' },
+  { name: 'LinkedIn' }, { name: 'Pinterest' }, { name: 'Reddit' }, { name: 'Threads' },
+  { name: 'Discord' }, { name: 'Twitch' }, { name: 'Bluesky' }, { name: 'Other' },
 ]
 
 export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; icon: LucideIcon; tone: 'violet' | 'rose' | 'teal' | 'amber' | 'red' | 'blue' | 'green' | 'navy'; hint: string }[] = [
@@ -83,6 +84,11 @@ export const PLATFORM_ACTIONS: Record<VideoCampaignPlatform, VideoCampaignAction
   Snapchat: ['view', 'follow', 'share'],
   LinkedIn: ['view', 'like', 'comment', 'share', 'follow'],
   Pinterest: ['view', 'save', 'share', 'follow'],
+  Reddit: ['view', 'like', 'comment', 'share', 'join'],
+  Threads: ['view', 'like', 'comment', 'repost', 'follow'],
+  Discord: ['view', 'join', 'share'],
+  Twitch: ['view', 'comment', 'share', 'follow'],
+  Bluesky: ['view', 'like', 'comment', 'repost', 'follow'],
   Website: ['view', 'click', 'share'],
   Other: ['view', 'like', 'comment', 'share', 'follow'],
 }
@@ -143,6 +149,11 @@ const PLATFORM_SLUGS: Record<string, string> = {
   Snapchat: 'snapchat',
   LinkedIn: 'linkedin',
   Pinterest: 'pinterest',
+  Reddit: 'reddit',
+  Threads: 'threads',
+  Discord: 'discord',
+  Twitch: 'twitch',
+  Bluesky: 'bluesky',
   Website: 'website',
   Other: 'other',
 }
@@ -155,6 +166,14 @@ const PLATFORM_IMG_BASE =
   'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/platforms'
 
 /** Platform PNG logo with gradient-tile fallback if the image fails to load. */
+const NEW_PLATFORM_TILES: Record<string, { bg: string; glyph: string }> = {
+  Reddit: { bg: 'linear-gradient(145deg,#ff7a3d,#ff4500)', glyph: 'R' },
+  Threads: { bg: 'linear-gradient(145deg,#3a3a3a,#000)', glyph: '@' },
+  Discord: { bg: 'linear-gradient(145deg,#7b8cff,#5865f2)', glyph: 'D' },
+  Twitch: { bg: 'linear-gradient(145deg,#a970ff,#772ce8)', glyph: 'T' },
+  Bluesky: { bg: 'linear-gradient(145deg,#4db2ff,#0f7bff)', glyph: 'B' },
+}
+
 export function PlatformIcon({
   platform,
   size = 'md',
@@ -163,6 +182,18 @@ export function PlatformIcon({
   size?: 'sm' | 'md' | 'lg'
 }) {
   const [failed, setFailed] = useState(false)
+  const tile = NEW_PLATFORM_TILES[platform]
+  if (tile) {
+    return (
+      <span
+        className={`platform-icon platform-icon-${size} platform-icon-new`}
+        style={{ background: tile.bg }}
+        aria-hidden="true"
+      >
+        {tile.glyph}
+      </span>
+    )
+  }
   if (failed) {
     return (
       <span className={`platform-icon platform-icon-${size} platform-icon-fallback`} aria-hidden="true">

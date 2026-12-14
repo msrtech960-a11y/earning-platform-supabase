@@ -388,6 +388,11 @@ export type VideoCampaignPlatform =
   | 'Snapchat'
   | 'LinkedIn'
   | 'Pinterest'
+  | 'Reddit'
+  | 'Threads'
+  | 'Discord'
+  | 'Twitch'
+  | 'Bluesky'
   | 'Website'
   | 'Other'
 
