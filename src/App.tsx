@@ -51,6 +51,7 @@ import { AdminSettings } from './admin/AdminSettings'
 import { AdminBanners } from './admin/AdminBanners'
 import { AdminLevels } from './admin/AdminLevels'
 import { AdminPolicies } from './admin/AdminPolicies'
+import { AdminAppControl } from './admin/AdminAppControl'
 import { AdminAuditLogs } from './admin/AdminAuditLogs'
 import { Button, Card, EmptyState, Spinner } from './components/ui'
 
@@ -310,6 +311,7 @@ export default function App() {
             <Route path="banners" element={<AdminBanners />} />
             <Route path="levels" element={<AdminLevels />} />
             <Route path="policies" element={<AdminPolicies />} />
+            <Route path="app-control" element={<AdminAppControl />} />
             <Route path="audit-logs" element={<AdminAuditLogs />} />
           </Route>
 

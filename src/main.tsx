@@ -35,3 +35,4 @@ createRoot(document.getElementById('root')!).render(
 // build trigger: app shell offline-flash fix
 
 // splash
+// 2026-12-14: Admin App Control + new APK build trigger.

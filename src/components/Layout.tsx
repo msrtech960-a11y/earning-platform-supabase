@@ -5,7 +5,7 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, Briefcase, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Megaphone,
-  Trophy, Play, PlusCircle, Radio, Receipt, Rocket, ScrollText, Search, Settings, Smartphone, Ticket, UserRound, Users, Wallet } from 'lucide-react'
+  Trophy, Play, PlusCircle, Radio, Receipt, Rocket, ScrollText, Search, Settings, SlidersHorizontal, Smartphone, Ticket, UserRound, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -178,6 +178,7 @@ const ADMIN_NAV: { to: string; label: string; end?: boolean; icon: LucideIcon }[
   { to: '/admin/banners', label: 'Banners & Live Message', icon: Megaphone },
   { to: '/admin/levels', label: 'Levels', icon: Trophy },
   { to: '/admin/policies', label: 'Policies', icon: ScrollText },
+  { to: '/admin/app-control', label: 'App Control', icon: SlidersHorizontal },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
   { to: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollText },
 ]

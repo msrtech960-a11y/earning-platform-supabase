@@ -11,6 +11,7 @@
 // exactly as before with defaults / the last cached config.
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
 
 export interface AppConfig {
   appVersion: string
@@ -197,6 +198,17 @@ function publish(cfg: AppConfig) {
  * never blocks the app: failures keep cache/defaults.
  */
 async function fetchAppConfig(): Promise<AppConfig> {
+  // Admin App Control (Supabase platform_settings 'app_control') wins;
+  // GitHub app-config.json is only a fallback (William 2026-12-14).
+  try {
+    const { data } = await supabase.from('platform_settings').select('value').eq('key', 'app_control').maybeSingle()
+    if (data?.value) {
+      const cfg = mergeAppConfig(data.value)
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(cfg)) } catch { /* best-effort */ }
+      publish(cfg)
+      return cfg
+    }
+  } catch { /* fall through to GitHub file */ }
   try {
     const res = await fetch(`${CONFIG_URL}?t=${Date.now()}`, { cache: 'no-store' })
     if (!res.ok) return current
