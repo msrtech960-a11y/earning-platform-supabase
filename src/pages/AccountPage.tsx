@@ -22,7 +22,7 @@ import {
   TrendingUp,
   Users,
   Wallet,
-  ArrowLeftRight, CalendarDays, Camera, Crown, Gift, HardHat, ImagePlus, KeyRound, Megaphone, Save, Star, X } from 'lucide-react'
+  ArrowLeftRight, CalendarDays, Camera, ChevronRight, Crown, FileText, Gift, HardHat, ImagePlus, KeyRound, Megaphone, RotateCcw, Save, ShieldCheck, Star, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -588,6 +588,22 @@ export function AccountPage() {
         )}
       </Card>
 
+
+      {/* ---- Policies (in-app, William 2026-12-14) ---- */}
+      <Card className="mt">
+        <h3 className="h-ico"><Icon3D icon={ShieldCheck} tone="blue" size="sm" /> Policies</h3>
+        {([
+          { to: '/policy/privacy', label: 'Privacy Policy', icon: ShieldCheck, tone: 'blue' },
+          { to: '/policy/terms', label: 'Terms of Service', icon: FileText, tone: 'violet' },
+          { to: '/policy/refund', label: 'Refund & Withdrawal Policy', icon: RotateCcw, tone: 'gold' },
+        ] as const).map((row) => (
+          <button key={row.to} type="button" className="list-row" style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }} onClick={() => navigate(row.to)}>
+            <span className="list-row-ico"><Icon3D icon={row.icon} tone={row.tone} size="sm" /></span>
+            <span className="list-row-main"><span className="list-row-title">{row.label}</span></span>
+            <ChevronRight size={18} />
+          </button>
+        ))}
+      </Card>
 
       <div className="mt">
         <Button tone="danger" block onClick={logOut}>

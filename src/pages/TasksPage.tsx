@@ -80,6 +80,7 @@ export function TasksPage() {
   const [busyId, setBusyId] = useState('')
   const [editingId, setEditingId] = useState('')
   const [taskSubs, setTaskSubs] = useState<Record<string, { total: number; approved: number }>>({})
+  const [reviewSubs, setReviewSubs] = useState<TaskSubmission[]>([])
   const [feedSubs, setFeedSubs] = useState<Record<string, { total: number; approved: number }>>({})
   const [category, setCategory] = useState('All')
   const [sort, setSort] = useState<'new' | 'reward-high' | 'reward-low'>('new')
@@ -113,8 +114,10 @@ export function TasksPage() {
     if (mine.length > 0) {
       const { data: subRows } = await supabase
         .from('task_submissions')
-        .select('task_id, status')
+        .select('*')
         .in('task_id', mine.map((t) => t.id))
+        .order('created_at', { ascending: false })
+      setReviewSubs((subRows ?? []) as TaskSubmission[])
       const counts: Record<string, { total: number; approved: number }> = {}
       for (const r of (subRows ?? []) as { task_id: string; status: string }[]) {
         const c = counts[r.task_id] ?? { total: 0, approved: 0 }
@@ -169,6 +172,28 @@ export function TasksPage() {
     }
     setMyTasks((prev) => prev.map((x) => (x.id === t.id ? { ...x, status: 'active' } : x)))
     setMsg('Task published.')
+  }
+
+  const reviewSubmission = async (sub: TaskSubmission, approve: boolean) => {
+    setError(''); setMsg(''); setBusyId(sub.id)
+    const { data, error: e } = await supabase.rpc(
+      approve ? 'approve_task_submission' : 'reject_task_submission',
+      { p_submission_id: sub.id },
+    )
+    setBusyId('')
+    const res = data as { ok?: boolean; reason?: string } | null
+    if (e || !res?.ok) {
+      setError(
+        res?.reason === 'insufficient_deposit_balance'
+          ? 'Not enough Deposit balance to approve. Deposit first, then approve.'
+          : e?.message?.includes('approve_task_submission') || e?.message?.includes('reject_task_submission')
+            ? 'Task approval is not active yet — migration 0034 must be run first.'
+            : e?.message ?? 'Could not review this submission.',
+      )
+      return
+    }
+    setMsg(approve ? 'Approved — reward paid to the worker.' : 'Submission rejected.')
+    void load()
   }
 
   const approvedCount = mySubs.filter((s) => s.status === 'approved').length
@@ -307,6 +332,31 @@ export function TasksPage() {
                   </div>
                 )
               })
+            )}
+          </Card>
+
+          <Card className="mt">
+            <h3 className="h-ico"><Icon3D icon={Inbox} tone="blue" size="sm" /> Review submissions ({reviewSubs.filter((x) => x.status === 'pending').length} pending)</h3>
+            {reviewSubs.length === 0 ? (
+              <EmptyState title="No submissions yet" body="Worker proof for your tasks will appear here. Workers are paid only after you approve." />
+            ) : (
+              reviewSubs.map((sub) => (
+                <div key={sub.id} className="list-row">
+                  <div className="list-row-main">
+                    <div className="list-row-title">{myTasks.find((t) => t.id === sub.task_id)?.title ?? 'Task'}</div>
+                    <div className="list-row-sub">
+                      {formatDate(sub.created_at)}
+                      {sub.proof_url ? <> · <a href={sub.proof_url} target="_blank" rel="noreferrer">View proof</a></> : null}
+                    </div>
+                  </div>
+                  {sub.status === 'pending' ? (
+                    <div className="row-actions">
+                      <Button tone="green" className="btn-sm" disabled={busyId === sub.id} onClick={() => void reviewSubmission(sub, true)}>Approve &amp; pay</Button>
+                      <Button tone="danger" className="btn-sm" disabled={busyId === sub.id} onClick={() => void reviewSubmission(sub, false)}>Reject</Button>
+                    </div>
+                  ) : statusBadge(sub.status)}
+                </div>
+              ))
             )}
           </Card>
         </>

@@ -17,6 +17,7 @@ import { AboutPage } from './pages/AboutPage'
 import { HowItWorksPage } from './pages/HowItWorksPage'
 import { TermsPage } from './pages/TermsPage'
 import { PrivacyPage } from './pages/PrivacyPage'
+import { PolicyPage } from './pages/PolicyPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { HomePage } from './pages/HomePage'
@@ -49,6 +50,7 @@ import { AdminTickets } from './admin/AdminTickets'
 import { AdminSettings } from './admin/AdminSettings'
 import { AdminBanners } from './admin/AdminBanners'
 import { AdminLevels } from './admin/AdminLevels'
+import { AdminPolicies } from './admin/AdminPolicies'
 import { AdminAuditLogs } from './admin/AdminAuditLogs'
 import { Button, Card, EmptyState, Spinner } from './components/ui'
 
@@ -277,6 +279,8 @@ export default function App() {
             <Route path="/account" element={<AccountPage />} />
             <Route path="/support" element={<SupportPage />} />
             <Route path="/share-earn" element={<ShareEarnPage />} />
+            <Route path="/policy" element={<PolicyPage />} />
+            <Route path="/policy/:kind" element={<PolicyPage />} />
           </Route>
 
           {/* Admin panel */}
@@ -305,6 +309,7 @@ export default function App() {
             <Route path="settings" element={<AdminSettings />} />
             <Route path="banners" element={<AdminBanners />} />
             <Route path="levels" element={<AdminLevels />} />
+            <Route path="policies" element={<AdminPolicies />} />
             <Route path="audit-logs" element={<AdminAuditLogs />} />
           </Route>
 
