@@ -57,6 +57,7 @@ public class UnityAdsPlugin extends Plugin {
     private int bannerGeneration = 0;
     private List<String> bannerCandidates = new ArrayList<>();
     private String bannerPosition = "bottom";
+    private int bannerMarginBottomDp = 0;
 
     @PluginMethod
     public void initialize(PluginCall call) {
@@ -91,6 +92,8 @@ public class UnityAdsPlugin extends Plugin {
     public void showBanner(PluginCall call) {
         String placement = call.getString("placement", "Banner_Android");
         bannerPosition = call.getString("position", "bottom");
+        Integer margin = call.getInt("marginBottom", 0);
+        bannerMarginBottomDp = margin != null ? Math.max(0, margin) : 0;
         // William created banner placement "Banner_Android" in Unity dashboard.
         // A wrong name fails silently with no fill, so try the
         // configured name first, then the known defaults as fallback.
@@ -155,6 +158,12 @@ public class UnityAdsPlugin extends Plugin {
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
             Math.round(320 * density), Math.round(50 * density));
         params.gravity = ("top".equals(bannerPosition) ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
+        // Bottom banner sits ABOVE the web bottom nav (William
+        // 2026-12-14): JS passes the nav height as marginBottom (dp),
+        // so the banner is fully visible and never cut/under the nav.
+        if (!"top".equals(bannerPosition)) {
+            params.bottomMargin = Math.round(bannerMarginBottomDp * density);
+        }
         // Attach as the last child of the content frame (above the
         // Capacitor WebView), not the decor view.
         ViewGroup parent = activity.findViewById(android.R.id.content);

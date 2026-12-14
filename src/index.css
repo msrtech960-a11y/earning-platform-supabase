@@ -3405,3 +3405,12 @@ a{transition:color .16s}
 .standalone-pay .method-detail-card{margin-top:6px}
 @keyframes standalonePayIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @media (min-width:1024px){.standalone-pay{padding-top:56px}}
+
+/* Banner ABOVE bottom nav (William 2026-12-14): native banner is
+   lifted by the nav height (marginBottom), nav stays flush/fixed at
+   the very bottom, content reserves the extra 50px banner space. */
+body.has-ad-bottom .bottom-nav{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+body.has-ad-bottom .page-main{padding-bottom:calc(174px + env(safe-area-inset-bottom))}
+@media (orientation:landscape) and (max-height:500px){
+  body.has-ad-bottom .page-main{padding-bottom:calc(154px + env(safe-area-inset-bottom))}
+}

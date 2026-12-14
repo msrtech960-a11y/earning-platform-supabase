@@ -32,7 +32,7 @@ import { getAppConfig, loadAppConfig, subscribeAppConfig } from '../lib/appConfi
 // plugin report isPluginAvailable=false and fall back to AdMob.
 interface UnityAdsPlugin {
   initialize(options: { gameId: string; testMode: boolean }): Promise<void>
-  showBanner(options: { placement: string; position: 'top' | 'bottom' }): Promise<void>
+  showBanner(options: { placement: string; position: 'top' | 'bottom'; marginBottom?: number }): Promise<void>
   hideBanner(): Promise<void>
   showInterstitial(options: { placement: string }): Promise<void>
   showRewarded(options: { placement: string }): Promise<{ rewarded: boolean }>
@@ -94,6 +94,13 @@ let currentSpot: BannerSpot = 'none'
 let currentKey = ''
 let initPromise: Promise<void> | null = null
 
+/** Height (dp) of the fixed bottom nav — bottom banners sit above it. */
+function bottomNavHeightDp(): number {
+  const nav = document.querySelector('.bottom-nav')
+  const h = nav ? Math.round(nav.getBoundingClientRect().height) : 0
+  return h > 0 ? h : 72
+}
+
 function applyBodyClass(spot: BannerSpot) {
   document.body.classList.toggle('has-ad-top', spot === 'top')
   document.body.classList.toggle('has-ad-bottom', spot === 'bottom')
@@ -132,6 +139,7 @@ async function showSpot(spot: BannerSpot) {
     await UnityAds.showBanner({
       placement: cfg.unity.bannerPlacement,
       position: spot === 'top' ? 'top' : 'bottom',
+      marginBottom: spot === 'bottom' ? bottomNavHeightDp() : 0,
     })
     currentSpot = spot
     currentKey = key
@@ -149,7 +157,7 @@ async function showSpot(spot: BannerSpot) {
     adSize: BannerAdSize.BANNER,
     position:
       spot === 'top' ? BannerAdPosition.TOP_CENTER : BannerAdPosition.BOTTOM_CENTER,
-    margin: 0,
+    margin: spot === 'bottom' ? bottomNavHeightDp() : 0,
     isTesting: admob.testMode,
   })
   currentSpot = spot
