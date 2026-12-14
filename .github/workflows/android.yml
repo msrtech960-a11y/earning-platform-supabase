@@ -84,11 +84,14 @@ jobs:
       - name: Build APK
         run: cd android && ./gradlew assembleDebug --no-daemon
 
+      - name: Rename APK to tazup.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/tazup.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: tazup-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/tazup.apk
           if-no-files-found: error
 
       - name: Create GitHub Release with the APK
@@ -98,5 +101,6 @@ jobs:
         run: |
           gh release create "${{ inputs.release_tag }}" \
             --title "TazUp App ${{ inputs.release_tag }}" \
-            --notes "Android APK for the TazUp app. Download app-debug.apk and install it on your phone." \
+            --notes "Android APK for the TazUp app. Download tazup.apk and install it on your phone." \
+            android/app/build/outputs/apk/debug/tazup.apk \
             android/app/build/outputs/apk/debug/app-debug.apk
