@@ -6,9 +6,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import type { TransactionType, WalletTransaction } from '../lib/types'
-import { Card, EmptyState, formatDate, formatTaka, PageHead, Spinner } from '../components/ui'
-
-const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee', 'verification_fee'])
+import { Card, EmptyState, PageHead, Spinner } from '../components/ui'
+import { TransactionRows } from '../components/TransactionRows'
 
 const FILTERS: { key: 'all' | TransactionType; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -77,25 +76,7 @@ export function TransactionsPage() {
             body="Complete a task or video to earn your first Taka."
           />
         ) : (
-          shown.map((t) => {
-            const neg = NEGATIVE_TYPES.has(t.type)
-            const amt = Number(t.amount)
-            return (
-              <div key={t.id} className="list-row">
-                <div className="list-row-main">
-                  <div className="list-row-title">{t.type.replace(/_/g, ' ')}</div>
-                  <div className="list-row-sub">
-                    {formatDate(t.created_at)}
-                    {t.reference_id ? ` · ${t.reference_id}` : ''}
-                  </div>
-                </div>
-                <span className={`list-row-amount ${neg ? 'amount-neg' : 'amount-pos'}`}>
-                  {neg ? '−' : '+'}
-                  {formatTaka(amt)}
-                </span>
-              </div>
-            )
-          })
+          <TransactionRows txns={shown} />
         )}
       </Card>
     </div>
