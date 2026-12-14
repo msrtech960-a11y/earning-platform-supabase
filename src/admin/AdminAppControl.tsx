@@ -1,12 +1,12 @@
 // AdminAppControl — control the app from Admin (William 2026-12-14):
 // ad network Unity/AdMob, banner/interstitial/rewarded, test mode,
-// ad IDs, feature toggles, maintenance, version/update. Saved to
+// ad IDs, feature toggles, app-update popup/version/download link. Saved to
 // Supabase platform_settings key 'app_control'; app reads it live,
 // GitHub app-config.json is only a fallback. No GitHub edit needed.
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { Button, Card, Field, Notice, SelectInput, Spinner, TextInput } from '../components/ui'
+import { Button, Card, Field, Notice, SelectInput, Spinner, TextArea, TextInput } from '../components/ui'
 import { DEFAULT_APP_CONFIG, mergeAppConfig, refreshAppConfig } from '../lib/appConfig'
 import type { AppConfig } from '../lib/appConfig'
 
@@ -106,12 +106,35 @@ export function AdminAppControl() {
       </Card>
 
       <Card className="mt">
-        <h3>Maintenance & version</h3>
-        <Toggle label="Maintenance message on" checked={cfg.maintenance.enabled} onChange={(v) => set({ maintenance: { ...cfg.maintenance, enabled: v } })} />
-        <Field label="Maintenance message"><TextInput value={cfg.maintenance.message} onChange={(e) => set({ maintenance: { ...cfg.maintenance, message: e.target.value } })} /></Field>
-        <Field label="App version"><TextInput value={cfg.appVersion} onChange={(e) => set({ appVersion: e.target.value })} /></Field>
-        <Field label="Minimum version (older apps must update)"><TextInput value={cfg.minVersion} onChange={(e) => set({ minVersion: e.target.value })} /></Field>
-        <Field label="Update URL"><TextInput value={cfg.updateUrl} onChange={(e) => set({ updateUrl: e.target.value })} /></Field>
+        <h3>App update</h3>
+        <Field
+          label="Update popup message"
+          hint="Only old-version app users see this inside the update popup. It never shows as a top banner on the website or in the app. Leave blank for the default message."
+        >
+          <TextArea
+            value={cfg.updateMessage}
+            placeholder="Example: New TazUp update is ready. Please download the latest version."
+            onChange={(e) => set({ updateMessage: e.target.value })}
+          />
+        </Field>
+        <Field
+          label="Latest version"
+          hint="The newest app version number, for example 3.0.0. Apps older than this get the update popup with a Later button."
+        >
+          <TextInput value={cfg.appVersion} onChange={(e) => set({ appVersion: e.target.value })} />
+        </Field>
+        <Field
+          label="Minimum version (forced update below this)"
+          hint="Apps older than this must update to continue — no Later button. Keep it low (for example 1.0.0) if you do not want to force anyone."
+        >
+          <TextInput value={cfg.minVersion} onChange={(e) => set({ minVersion: e.target.value })} />
+        </Field>
+        <Field
+          label="Download link (Update URL)"
+          hint="Where the popup Download button goes. Leave blank to use the website APK download link automatically."
+        >
+          <TextInput value={cfg.updateUrl} placeholder="Blank = website APK download" onChange={(e) => set({ updateUrl: e.target.value })} />
+        </Field>
       </Card>
 
       <div className="row-actions mt">

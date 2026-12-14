@@ -17,6 +17,8 @@ export interface AppConfig {
   appVersion: string
   minVersion: string
   updateUrl: string
+  /** Message inside update popup, old-version native app users only. */
+  updateMessage: string
   maintenance: { enabled: boolean; message: string }
   /** Which ad network the app uses: 'unity' or 'admob'. Old APKs
    *  without the Unity plugin fall back to AdMob automatically. */
@@ -60,6 +62,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   appVersion: '3.0.0',
   minVersion: '1.0.0',
   updateUrl: '',
+  updateMessage: '',
   maintenance: { enabled: false, message: '' },
   adNetwork: 'unity',
   unity: {
@@ -122,6 +125,13 @@ export function mergeAppConfig(raw: unknown): AppConfig {
     appVersion: str(raw.appVersion, d.appVersion),
     minVersion: str(raw.minVersion, d.minVersion),
     updateUrl: typeof raw.updateUrl === 'string' ? raw.updateUrl.trim() : d.updateUrl,
+    // Backward compat: pre-rework Admin saved this text as maintenance.message.
+    updateMessage:
+      typeof raw.updateMessage === 'string'
+        ? raw.updateMessage
+        : typeof maintenance.message === 'string'
+          ? maintenance.message
+          : d.updateMessage,
     maintenance: {
       enabled: bool(maintenance.enabled, d.maintenance.enabled),
       message:

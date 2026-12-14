@@ -2,6 +2,7 @@
   "appVersion": "3.0.0",
   "minVersion": "1.0.0",
   "updateUrl": "",
+  "updateMessage": "",
   "maintenance": {
     "enabled": false,
     "message": ""

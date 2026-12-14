@@ -5,7 +5,7 @@
 // lands on a user route is bounced to /admin.
 // ---------------------------------------------------------------------------
 import type { ReactNode } from 'react'
-import { ArrowDownToLine, Rocket, Sparkles, Wrench } from 'lucide-react'
+import { ArrowDownToLine, Rocket, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { App as CapacitorApp } from '@capacitor/app'
@@ -164,26 +164,13 @@ function AdBannerManager() {
 }
 
 /**
- * Maintenance banner from GitHub app-config.json — shown on top of every
- * page when enabled. Never blocks login or anything else.
- */
-function MaintenanceBanner() {
-  const { maintenance } = useAppConfig()
-  if (!maintenance.enabled) return null
-  return (
-    <div className="maintenance-banner" role="status">
-       <Wrench size={15} className="inline-ico" /> {maintenance.message || 'TazUp is under maintenance. Please check back soon.'}
-    </div>
-  )
-}
-
-/**
  * Update popup (native app only, William 2026-12-14): installed version
  * (Capacitor App plugin) vs Admin App Control appVersion/minVersion.
  * - Below minVersion: FORCED popup, no dismiss.
  * - Below appVersion: optional premium popup, Download update + Later
  *   (Later remembered per version, so it does not nag every open).
- * Website never shows it. Download = Admin updateUrl, else the APK
+ * Website never shows it; Admin updateMessage appears only inside this
+ * popup for old-version app users. Download = Admin updateUrl, else APK
  * download link (Admin Settings / latest GitHub release).
  */
 const UPDATE_DISMISS_KEY = 'tazup-update-dismissed-version'
@@ -237,9 +224,10 @@ function UpdateGate() {
         </div>
         <h2>{forced ? 'Update required' : 'New update available'}</h2>
         <p>
-          {forced
-            ? 'A new version of TazUp is ready. Please update the app to continue.'
-            : 'A newer version of TazUp is ready with improvements. Download it now — installing updates the app, nothing is deleted.'}
+          {cfg.updateMessage.trim() ||
+            (forced
+              ? 'A new version of TazUp is ready. Please update the app to continue.'
+              : 'A newer version of TazUp is ready with improvements. Download it now — installing updates the app, nothing is deleted.')}
         </p>
         <div className="update-version-row" aria-hidden="true">
           <span className="update-version-chip">Your version v{nativeVersion}</span>
@@ -268,7 +256,6 @@ export default function App() {
     <AuthProvider>
       <HashRouter>
         <AdBannerManager />
-        <MaintenanceBanner />
         <UpdateGate />
         <Routes>
           {/* Public pages */}
