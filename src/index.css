@@ -3585,3 +3585,117 @@ body.is-native.has-ad-bottom .page-main:has(.account-page) { padding-bottom: cal
   body.is-native .page-main:has(.account-page) { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
   body.is-native.has-ad-bottom .page-main:has(.account-page) { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
 }
+
+/* Compact mobile Account (William 2026-12-14): smaller buttons/cards,
+   account switch, Refer and Change password sections — mobile shape
+   only (web <1024px + native app). Desktop web is untouched. */
+@media (max-width: 1023px) {
+  .account-page .mt{margin-top:10px}
+  .account-page .card-3d{padding:14px;margin-bottom:0;border-radius:16px}
+  .account-page .btn{min-height:42px;padding:9px 16px;font-size:14px;border-radius:12px}
+  .account-page .btn-sm{min-height:34px;padding:6px 12px;font-size:13px}
+  .account-page .profile-hero{padding:14px 14px 12px;margin-bottom:10px;border-radius:16px}
+  .account-page .profile-hero-main{gap:11px}
+  .account-page .profile-hero-name{font-size:18px}
+  .account-page .profile-hero-foot{margin-top:10px;padding-top:9px}
+  .account-page .stat-grid{gap:8px;margin-bottom:0}
+  .account-page .stat-card{padding:10px 6px;border-radius:14px}
+  .account-page .stat-value{font-size:17px}
+  .account-page .stat-label{font-size:11px}
+  .account-page .stat-icon{margin-bottom:4px}
+  .account-page .account-type-row{gap:10px;padding:10px 12px;border-radius:14px}
+  .account-page .account-type-icon{width:44px;height:44px;border-radius:13px}
+  .account-page .account-type-icon .ico-3d{width:36px;height:36px;border-radius:10px}
+  .account-page .account-type-icon .ico-3d svg{width:20px;height:20px}
+  .account-page .account-type-label{font-size:15px}
+  .account-page .account-type-value{font-size:12px}
+  .account-page .account-type-change{font-size:13px;padding:6px 11px}
+  .account-page .account-section-head{gap:10px;margin-bottom:10px}
+  .account-page .account-section-img{width:40px;height:40px;border-radius:12px}
+  .account-page .account-section-head h3{font-size:15px}
+  .account-page .account-section-head p{font-size:12.5px;line-height:1.4}
+  .account-page .h-ico{gap:8px}
+  .account-page .h-ico .ico-3d-sm{width:30px;height:30px;border-radius:9px}
+  .account-page .h-ico .ico-3d-sm svg{width:17px;height:17px}
+  .account-page .ref-link-box{gap:8px;padding:9px 10px;border-radius:11px}
+  .account-page .ref-link-hint{font-size:11.5px;margin-top:5px}
+  .account-page .ref-code-row{gap:8px;margin-top:9px}
+  .account-page .ref-stats{gap:8px;margin-top:9px}
+  .account-page .ref-stat{padding:8px 6px;border-radius:12px}
+  .account-page .ref-stat .ico-3d-sm{width:28px;height:28px;border-radius:8px}
+  .account-page .ref-stat .ico-3d-sm svg{width:16px;height:16px}
+  .account-page .ref-stat b{font-size:16px}
+  .account-page .ref-stat span{font-size:11px}
+  .account-page .auth-field{margin-bottom:10px}
+  .account-page .auth-field-label{font-size:12.5px;margin-bottom:4px}
+  .account-page .auth-field .input{min-height:42px;padding-top:9px;padding-bottom:9px;font-size:14px}
+  .account-page .pw-actions{gap:8px}
+  .account-page .list-row{padding:10px 2px;gap:10px}
+  .account-page .list-row-title{font-size:14px}
+  .account-page .list-row .ico-3d-sm{width:30px;height:30px;border-radius:9px}
+  .account-page .list-row .ico-3d-sm svg{width:17px;height:17px}
+  .account-page .app-version-footer{margin-top:12px}
+  .account-page .mode-popup{padding:16px 14px 14px;border-radius:20px}
+  .account-page .mode-popup-head h3{font-size:16px}
+  .account-page .mode-popup-sub{margin:4px 0 10px}
+  .account-page .mode-popup-options{gap:9px}
+  .account-page .mode-popup-option{gap:11px;padding:12px;border-radius:15px}
+  .account-page .mode-popup-option-icon{width:46px;height:46px;border-radius:14px}
+  .account-page .mode-popup-option-title{font-size:15px}
+  .account-page .mode-popup-feature{font-size:12.5px}
+  .account-page .mode-popup-actions{gap:8px;margin-top:12px}
+}
+body.is-native .account-page .mt{margin-top:10px}
+body.is-native .account-page .card-3d{padding:14px;margin-bottom:0;border-radius:16px}
+body.is-native .account-page .btn{min-height:42px;padding:9px 16px;font-size:14px;border-radius:12px}
+body.is-native .account-page .btn-sm{min-height:34px;padding:6px 12px;font-size:13px}
+body.is-native .account-page .profile-hero{padding:14px 14px 12px;margin-bottom:10px;border-radius:16px}
+body.is-native .account-page .profile-hero-main{gap:11px}
+body.is-native .account-page .profile-hero-name{font-size:18px}
+body.is-native .account-page .profile-hero-foot{margin-top:10px;padding-top:9px}
+body.is-native .account-page .stat-grid{gap:8px;margin-bottom:0}
+body.is-native .account-page .stat-card{padding:10px 6px;border-radius:14px}
+body.is-native .account-page .stat-value{font-size:17px}
+body.is-native .account-page .stat-label{font-size:11px}
+body.is-native .account-page .stat-icon{margin-bottom:4px}
+body.is-native .account-page .account-type-row{gap:10px;padding:10px 12px;border-radius:14px}
+body.is-native .account-page .account-type-icon{width:44px;height:44px;border-radius:13px}
+body.is-native .account-page .account-type-icon .ico-3d{width:36px;height:36px;border-radius:10px}
+body.is-native .account-page .account-type-icon .ico-3d svg{width:20px;height:20px}
+body.is-native .account-page .account-type-label{font-size:15px}
+body.is-native .account-page .account-type-value{font-size:12px}
+body.is-native .account-page .account-type-change{font-size:13px;padding:6px 11px}
+body.is-native .account-page .account-section-head{gap:10px;margin-bottom:10px}
+body.is-native .account-page .account-section-img{width:40px;height:40px;border-radius:12px}
+body.is-native .account-page .account-section-head h3{font-size:15px}
+body.is-native .account-page .account-section-head p{font-size:12.5px;line-height:1.4}
+body.is-native .account-page .h-ico{gap:8px}
+body.is-native .account-page .h-ico .ico-3d-sm{width:30px;height:30px;border-radius:9px}
+body.is-native .account-page .h-ico .ico-3d-sm svg{width:17px;height:17px}
+body.is-native .account-page .ref-link-box{gap:8px;padding:9px 10px;border-radius:11px}
+body.is-native .account-page .ref-link-hint{font-size:11.5px;margin-top:5px}
+body.is-native .account-page .ref-code-row{gap:8px;margin-top:9px}
+body.is-native .account-page .ref-stats{gap:8px;margin-top:9px}
+body.is-native .account-page .ref-stat{padding:8px 6px;border-radius:12px}
+body.is-native .account-page .ref-stat .ico-3d-sm{width:28px;height:28px;border-radius:8px}
+body.is-native .account-page .ref-stat .ico-3d-sm svg{width:16px;height:16px}
+body.is-native .account-page .ref-stat b{font-size:16px}
+body.is-native .account-page .ref-stat span{font-size:11px}
+body.is-native .account-page .auth-field{margin-bottom:10px}
+body.is-native .account-page .auth-field-label{font-size:12.5px;margin-bottom:4px}
+body.is-native .account-page .auth-field .input{min-height:42px;padding-top:9px;padding-bottom:9px;font-size:14px}
+body.is-native .account-page .pw-actions{gap:8px}
+body.is-native .account-page .list-row{padding:10px 2px;gap:10px}
+body.is-native .account-page .list-row-title{font-size:14px}
+body.is-native .account-page .list-row .ico-3d-sm{width:30px;height:30px;border-radius:9px}
+body.is-native .account-page .list-row .ico-3d-sm svg{width:17px;height:17px}
+body.is-native .account-page .app-version-footer{margin-top:12px}
+body.is-native .account-page .mode-popup{padding:16px 14px 14px;border-radius:20px}
+body.is-native .account-page .mode-popup-head h3{font-size:16px}
+body.is-native .account-page .mode-popup-sub{margin:4px 0 10px}
+body.is-native .account-page .mode-popup-options{gap:9px}
+body.is-native .account-page .mode-popup-option{gap:11px;padding:12px;border-radius:15px}
+body.is-native .account-page .mode-popup-option-icon{width:46px;height:46px;border-radius:14px}
+body.is-native .account-page .mode-popup-option-title{font-size:15px}
+body.is-native .account-page .mode-popup-feature{font-size:12.5px}
+body.is-native .account-page .mode-popup-actions{gap:8px;margin-top:12px}
