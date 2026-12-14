@@ -26,6 +26,7 @@ import { CreateTaskPage } from './pages/CreateTaskPage'
 import { VideoCampaignDetailPage } from './pages/VideoCampaignDetailPage'
 import { VideosPage } from './pages/VideosPage'
 import { WalletPage } from './pages/WalletPage'
+import { DepositPage } from './pages/DepositPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 import { AccountPage } from './pages/AccountPage'
 import { SupportPage } from './pages/SupportPage'
@@ -239,6 +240,19 @@ export default function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+
+          {/* Standalone payment page (William 2026-12-14): full-screen,
+              NO dashboard / sidebar / bottom nav — only the method. */}
+          <Route
+            path="/pay/:methodId"
+            element={
+              <RequireAuth>
+                <RequireUserOnly>
+                  <DepositPage standalone />
+                </RequireUserOnly>
+              </RequireAuth>
+            }
+          />
 
           {/* User pages (480px mobile column + bottom nav) */}
           <Route

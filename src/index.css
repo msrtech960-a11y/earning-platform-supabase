@@ -3405,3 +3405,12 @@ a{transition:color .16s}
   padding: 6px 14px;
   font-size: 13px;
 }
+
+/* Standalone payment page (William 2026-12-14): full-screen, no
+   dashboard/sidebar/bottom-nav — only the chosen method + Verify. */
+.standalone-pay{min-height:100dvh;max-width:520px;margin:0 auto;
+  padding:calc(20px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));
+  animation:standalonePayIn .35s cubic-bezier(.22,.8,.3,1) both}
+.standalone-pay .method-detail-card{margin-top:6px}
+@keyframes standalonePayIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (min-width:1024px){.standalone-pay{padding-top:56px}}

@@ -7,7 +7,8 @@
 // The client never writes wallets or wallet_transactions. Manual Deposit
 // is the separate path for payments the reader did not catch.
 // ---------------------------------------------------------------------------
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import type { FormEvent } from 'react'
 import { ArrowLeft, Check, CheckCircle2, ChevronRight, Copy, QrCode, Wallet, X } from 'lucide-react'
 import { depositVerifyErrorMessage, invokeDepositVerify, supabase } from '../lib/supabase'
@@ -30,11 +31,13 @@ import {
   TextInput,
 } from '../components/ui'
 
-export function DepositPage() {
+export function DepositPage({ standalone = false }: { standalone?: boolean } = {}) {
   const { user } = useAuth()
+  const navigate = useNavigate()
+  const { methodId } = useParams()
   const [methods, setMethods] = useState<PaymentMethod[]>([])
   const [deposits, setDeposits] = useState<Deposit[]>([])
-  const [selectedId, setSelectedId] = useState('')
+  const [selectedId, setSelectedId] = useState(methodId ?? '')
   const [trxId, setTrxId] = useState('')
   const [phone, setPhone] = useState('')
   const [copied, setCopied] = useState('')
@@ -118,6 +121,21 @@ export function DepositPage() {
     setVerifyResult(null)
     setVerifying(false)
   }
+
+  /** Standalone payment page (William 2026-12-14): no dashboard/nav,
+   *  only this method. Back goes to the Wallet deposit tab. */
+  const goBack = useCallback(() => {
+    stopPolling()
+    navigate('/wallet?tab=deposit')
+  }, [navigate])
+
+  // After the success tick / cross animation, return by itself.
+  useEffect(() => {
+    if (!standalone || verifying || !verifyResult) return
+    if (!verifyResult.status || !['verified', 'already_used', 'wrong'].includes(verifyResult.status)) return
+    const t = window.setTimeout(goBack, verifyResult.status === 'verified' ? 2400 : 2800)
+    return () => window.clearTimeout(t)
+  }, [standalone, verifying, verifyResult, goBack])
 
   /** Poll deposit-verify until a terminal status, then show it. */
   const pollUntilDone = (pollBody: Record<string, string>) => {
@@ -224,17 +242,18 @@ export function DepositPage() {
   // Dedicated detail screen: only this method, nothing else (William).
   if (selected) {
     return (
-      <div className="page method-detail">
+      <div className={`page method-detail${standalone ? ' standalone-pay' : ''}`}>
         <button
           type="button"
           className="detail-back"
           onClick={() => {
             closePopup()
-            setSelectedId('')
             setError('')
+            if (standalone) goBack()
+            else setSelectedId('')
           }}
         >
-          <ArrowLeft size={18} /> All payment methods
+          <ArrowLeft size={18} /> Back
         </button>
         {error ? <Notice tone="error">{error}</Notice> : null}
         <Card className="method-detail-card">
@@ -337,8 +356,8 @@ export function DepositPage() {
         <div className="verify-overlay" role="dialog" aria-modal="true" aria-label="Payment verification">
           <div className={`verify-popup${verifying ? ' verifying' : ''}`}>
             {!verifying ? (
-              <button type="button" className="verify-popup-close" aria-label="Close" onClick={closePopup}>
-                
+              <button type="button" className="verify-popup-close" aria-label="Close" onClick={() => (standalone ? goBack() : closePopup())}>
+                <X size={16} />
               </button>
             ) : null}
             {verifying ? (
@@ -384,14 +403,27 @@ export function DepositPage() {
             ) : null}
             {!verifying && verifyResult ? (
               <p className="small mt">
-                <Button tone="gold" block onClick={closePopup}>
-                  Verify another payment
+                <Button tone="gold" block onClick={() => (standalone ? goBack() : closePopup())}>
+                  {standalone ? 'Back to Wallet' : 'Verify another payment'}
                 </Button>
               </p>
             ) : null}
           </div>
         </div>
       ) : null}
+      </div>
+    )
+  }
+
+  if (standalone) {
+    return (
+      <div className="page standalone-pay">
+        <button type="button" className="detail-back" onClick={goBack}>
+          <ArrowLeft size={18} /> Back
+        </button>
+        <Card>
+          <EmptyState title="Payment method not found" body="This payment method is no longer available." />
+        </Card>
       </div>
     )
   }
@@ -411,12 +443,7 @@ export function DepositPage() {
               key={m.id}
               type="button"
               className="method-card"
-              onClick={() => {
-                setSelectedId(m.id)
-                setSubmitted(false)
-                setError('')
-                window.scrollTo({ top: 0 })
-              }}
+              onClick={() => navigate(`/pay/${m.id}`)}
             >
               <span className="list-row-ico">
                 {m.image_url || m.kind === 'binance' ? (
