@@ -11,7 +11,8 @@
 // ---------------------------------------------------------------------------
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { RefreshCw, WifiOff } from 'lucide-react'
+import { AndroidSettings, NativeSettings } from '@capgo/capacitor-native-settings'
+import { RefreshCw, Wifi, WifiOff } from 'lucide-react'
 
 async function probeOnline(): Promise<boolean> {
   try {
@@ -28,6 +29,7 @@ async function probeOnline(): Promise<boolean> {
 export function OfflineOverlay() {
   const [offline, setOffline] = useState(false)
   const [checking, setChecking] = useState(false)
+  const [settingsNote, setSettingsNote] = useState(false)
   const timer = useRef<number | null>(null)
 
   const stopTimer = useCallback(() => {
@@ -85,6 +87,22 @@ export function OfflineOverlay() {
     }
   }
 
+  // Open the phone's Wi-Fi / mobile-data settings so the user can
+  // connect without leaving to hunt through the phone (William
+  // 2026-12-14). Wireless settings shows Wi-Fi and mobile networks
+  // together; fall back to the Wi-Fi page, and on old APKs without
+  // the plugin, show a short instruction instead.
+  const openSettings = async () => {
+    try {
+      const res = await NativeSettings.openAndroid({ option: AndroidSettings.Wireless })
+      if (res?.status) return
+      const wifi = await NativeSettings.openAndroid({ option: AndroidSettings.Wifi })
+      if (!wifi?.status) setSettingsNote(true)
+    } catch {
+      setSettingsNote(true)
+    }
+  }
+
   return (
     <div className="offline-overlay" role="alertdialog" aria-label="No Internet Connection">
       <div className="offline-card">
@@ -110,10 +128,20 @@ export function OfflineOverlay() {
           <span />
           <span />
         </div>
-        <button type="button" className="offline-retry" onClick={retry} disabled={checking}>
-          <RefreshCw className={checking ? 'offline-spin' : undefined} size={18} />
+        <button type="button" className="offline-connect" onClick={openSettings}>
+          <Wifi size={19} />
+          Connect Internet
+        </button>
+        <button type="button" className="offline-tryagain" onClick={retry} disabled={checking}>
+          <RefreshCw className={checking ? 'offline-spin' : undefined} size={17} />
           {checking ? 'Checking…' : 'Try Again'}
         </button>
+        {settingsNote && (
+          <p className="offline-note">
+            Please turn on Wi-Fi or mobile data from your phone settings,
+            then come back to TazUp.
+          </p>
+        )}
         <div className="offline-brand">
           Taz<span>Up</span>
         </div>

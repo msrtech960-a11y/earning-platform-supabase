@@ -77,31 +77,57 @@
         transition: transform 120ms ease-out;
       }
       button:active { transform: scale(0.98); }
+      button.secondary {
+        padding: 13px; margin-top: 12px;
+        background: rgba(255,255,255,0.08); color: #fff;
+        border: 1px solid rgba(255,255,255,0.28);
+        font-size: 15px; font-weight: 700; box-shadow: none;
+      }
+      .note { margin-top: 14px; font-size: 13.5px; line-height: 1.5; color: rgba(255,255,255,0.75); display: none; }
       .brand { margin-top: 28px; font-size: 15px; font-weight: 900; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); }
       .brand span { color: #f5c542; }
-      .splash-logo { font-size: 34px; font-weight: 900; letter-spacing: .06em; }
+      .splash-logo { font-size: 38px; font-weight: 900; letter-spacing: .06em; margin-bottom: 8px; }
       .splash-logo span { color: #f5c542; }
-      .spinner {
-        margin: 18px auto 0; width: 42px; height: 42px;
-        border: 4px solid rgba(255,255,255,.18); border-top-color: #f5c542;
-        border-radius: 50%; animation: spin 0.8s linear infinite;
-      }
-      @keyframes spin { to { transform: rotate(360deg); } }
+      .splash-sub { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.7); margin-bottom: 22px; }
+      .loading-dots span { animation: loadDot 1.2s ease-in-out infinite; opacity: 0.25; }
+      .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+      .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
       @keyframes popupIn { from { transform: scale(.7) translateY(18px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
       @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
       @keyframes sheen { 0%, 55% { transform: translateX(-130%); } 85%, 100% { transform: translateX(130%); } }
       @keyframes ring { 0% { transform: scale(0.55); opacity: 0.9; } 100% { transform: scale(1.05); opacity: 0; } }
       @keyframes dotFloat { 0%, 100% { transform: translateY(0) scale(1); opacity: 0.55; } 50% { transform: translateY(-9px) scale(1.25); opacity: 1; } }
       @keyframes bar { 0%, 100% { background: rgba(255,255,255,0.22); } 50% { background: #f5c542; } }
+      @keyframes loadDot { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) {
-        .icon, .icon::after, .ring, .dot, .bars span { animation: none; }
+        .icon, .icon::after, .ring, .dot, .bars span, .loading-dots span { animation: none; }
       }
     </style>
   </head>
   <body>
-    <div id="splash">
+    <!-- Animated entry splash (William 2026-12-14): the same animation
+         language as the offline page, shown while the app opens. -->
+    <div class="card" id="splash">
+      <div class="icon-wrap">
+        <span class="ring"></span>
+        <span class="ring ring-2"></span>
+        <span class="ring ring-3"></span>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+            <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+            <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+            <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+          </svg>
+        </div>
+        <span class="dot dot-1"></span>
+        <span class="dot dot-2"></span>
+        <span class="dot dot-3"></span>
+      </div>
       <div class="splash-logo">Taz<span>Up</span></div>
-      <div class="spinner"></div>
+      <div class="splash-sub">Earn online, grow every day</div>
+      <div class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="splash-sub">Loading<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span></div>
     </div>
     <div class="card" id="offlineCard" style="display:none">
       <div class="icon-wrap">
@@ -126,26 +152,71 @@
       <h1>No Internet Connection</h1>
       <p>TazUp needs an internet connection to open. Please turn on mobile data or Wi-Fi, then try again.</p>
       <div class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <button id="retry" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button id="connect" type="button">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 13a10 10 0 0 1 14 0"/>
+          <path d="M8.5 16.5a5 5 0 0 1 7 0"/>
+          <path d="M2 8.82a15 15 0 0 1 20 0"/>
+          <path d="M12 20h.01"/>
+        </svg>
+        Connect Internet
+      </button>
+      <button id="retry" type="button" class="secondary">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
           <path d="M21 3v6h-6"/>
         </svg>
         Try Again
       </button>
+      <p class="note" id="settingsNote">Please turn on Wi-Fi or mobile data from your phone settings, then come back to TazUp.</p>
       <div class="brand">Taz<span>Up</span></div>
     </div>
     <script>
       var SITE = 'https://earning-platform-supabase.pages.dev/';
-      function go() { window.location.replace(SITE); }
-      document.getElementById('retry').addEventListener('click', go);
+      var startedAt = Date.now();
+      var went = false;
+      function go() {
+        if (went) return;
+        went = true;
+        // Let the entry animation be seen briefly (min ~1.4s) without
+        // slowing the app down when the connection is slow.
+        var wait = Math.max(0, 1400 - (Date.now() - startedAt));
+        setTimeout(function () { window.location.replace(SITE); }, wait);
+      }
+      document.getElementById('retry').addEventListener('click', function () {
+        went = false;
+        startedAt = 0;
+        probe();
+      });
+      // Connect Internet: open the phone's Wi-Fi / mobile-data settings
+      // through the native plugin (William 2026-12-14).
+      function openSettings() {
+        var note = document.getElementById('settingsNote');
+        try {
+          var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeSettings;
+          if (!plugin) { note.style.display = 'block'; return; }
+          plugin.openAndroid({ option: 'wireless' }).then(function (res) {
+            if (res && res.status) return;
+            return plugin.openAndroid({ option: 'wifi' }).then(function (res2) {
+              if (!res2 || !res2.status) note.style.display = 'block';
+            });
+          }).catch(function () { note.style.display = 'block'; });
+        } catch (e) {
+          note.style.display = 'block';
+        }
+      }
+      document.getElementById('connect').addEventListener('click', openSettings);
       window.addEventListener('online', go);
       // navigator.onLine lies at app startup: actually test the site.
       var fails = 0;
+      var probing = false;
       function probe() {
+        if (probing || went) return;
+        probing = true;
         fetch(SITE, { method: 'HEAD', cache: 'no-store' })
-          .then(function () { go(); })
+          .then(function () { probing = false; go(); })
           .catch(function () {
+            probing = false;
             fails++;
             // Only show the offline message after real failures,
             // never flash it while the first check is running.
