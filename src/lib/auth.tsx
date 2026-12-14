@@ -69,11 +69,15 @@ async function loadIsAdmin(userId: string, profile: Profile | null): Promise<boo
 async function ensureProfile(user: User, fallbackName: string): Promise<Profile | null> {
   const existing = await loadProfile(user.id)
   if (existing) return existing
-  const name =
+  // Display name is max 10 characters including spaces (William,
+  // 2026-12-14) — enforced here too so metadata/email fallbacks can
+  // never create a longer profile name.
+  const name = (
     fallbackName ||
     (user.user_metadata?.name as string | undefined) ||
     user.email?.split('@')[0] ||
     'User'
+  ).slice(0, 10)
   const { data, error } = await supabase
     .from('profiles')
     .insert({ id: user.id, email: user.email ?? '', name, role: 'user' })
@@ -224,7 +228,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const signUp = async (email: string, password: string, name: string) => {
+  const signUp = async (email: string, password: string, rawName: string) => {
+    const name = rawName.slice(0, 10)
     const { data, error } = await supabase.auth.signUp({
       email,
       password,

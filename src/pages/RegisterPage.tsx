@@ -87,7 +87,7 @@ export function RegisterPage() {
             {error ? <Notice tone="error">{error}</Notice> : null}
             {done ? <Notice tone="ok">{done}</Notice> : null}
             <form onSubmit={onSubmit}>
-              <span className="auth-field-label">Your name</span>
+              <span className="auth-field-label">Your name <span className="muted">({name.length}/10)</span></span>
               <div className="auth-field">
                 <span className="auth-field-ico" aria-hidden="true">
                   <User size={18} />
@@ -95,9 +95,10 @@ export function RegisterPage() {
                 <TextInput
                   type="text"
                   required
+                  maxLength={10}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Your full name"
+                  onChange={(e) => setName(e.target.value.slice(0, 10))}
+                  placeholder="Your name (max 10 characters)"
                   autoComplete="name"
                 />
               </div>
