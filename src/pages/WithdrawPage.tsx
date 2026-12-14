@@ -247,7 +247,7 @@ export function WithdrawPage() {
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
 
-      <div className="balance-card">
+      <div className="balance-card withdraw-available-card">
         <div className="balance-label">Available to withdraw</div>
         <div className="balance-value">{formatTaka(available)}</div>
         <div className="balance-sub">

@@ -3835,3 +3835,11 @@ body.is-native .dual-balance-sub{display:none}
   body:not(.is-native) .account-page .account-stats-grid{grid-template-columns:repeat(4,1fr)}
 }
 body.is-native .account-page .account-stats-grid{grid-template-columns:repeat(2,1fr)}
+
+/* Mobile Wallet: Available to withdraw box removed (William
+   2026-12-14). Mobile shape + native app only; desktop unchanged.
+   Payment logic untouched. */
+@media (max-width:1023px){
+  .wallet-embed .withdraw-available-card{display:none}
+}
+body.is-native .wallet-embed .withdraw-available-card{display:none}
