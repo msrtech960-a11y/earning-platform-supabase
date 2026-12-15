@@ -16,6 +16,7 @@ import {
   Clock,
   CreditCard,
   Eye,
+  Gamepad2,
   Gift,
   Layers,
   ListChecks,
@@ -323,6 +324,12 @@ export function HomePage() {
               <span className="level-progress"><span className="level-progress-fill" style={{ width: `${Math.round(workerLevel.progress * 100)}%` }} /></span>
             </span>
             <Trophy size={20} className="worker-level-trophy" />
+          </button>
+
+          <button type="button" className="game-home-btn mt" onClick={() => navigate('/game')}>
+            <Icon3D icon={Gamepad2} tone="rose" size="lg" />
+            <span className="game-home-main"><b>Spin &amp; Win Stars</b><small>Spin the wheel · collect stars · hit the JACKPOT</small></span>
+            <span className="game-home-play">PLAY</span>
           </button>
 
           <div className="worker-shortcuts mt">

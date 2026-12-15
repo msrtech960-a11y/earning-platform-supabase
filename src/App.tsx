@@ -33,6 +33,7 @@ import { TransactionsPage } from './pages/TransactionsPage'
 import { AccountPage } from './pages/AccountPage'
 import { SupportPage } from './pages/SupportPage'
 import { ShareEarnPage } from './pages/ShareEarnPage'
+import { GamePage } from './pages/GamePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { AdminOverview } from './admin/AdminOverview'
 import { AdminUsers } from './admin/AdminUsers'
@@ -309,6 +310,7 @@ export default function App() {
             <Route path="/account" element={<AccountPage />} />
             <Route path="/support" element={<SupportPage />} />
             <Route path="/share-earn" element={<ShareEarnPage />} />
+            <Route path="/game" element={<GamePage />} />
             <Route path="/policy" element={<PolicyPage />} />
             <Route path="/policy/:kind" element={<PolicyPage />} />
           </Route>
