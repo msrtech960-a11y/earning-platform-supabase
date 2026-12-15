@@ -4,6 +4,7 @@
 // Instagram live in Videos). Categories are link work only: Website
 // visit, Stay on website, App download/install, Link boost, Ad network
 // link, Sign up, Link click, Search & click, Fill form, Rate/review,
+// Google Map rating, Google review, Survey, Website comment, Vote,
 // Share link, Other link task — each with a professional icon tile,
 // shown the same to workers on the Tasks button. Category name is
 // stored in tasks.platform, slug in tasks.type, actions in
@@ -12,7 +13,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, ClipboardList, Download, Globe, ImagePlus, Link2, Megaphone, Minus, MousePointerClick, Plus, ReceiptText, Rocket, Search, Share2, ShieldCheck, Smartphone, Star, Target, Timer, TriangleAlert, UserRoundCheck, Wallet } from 'lucide-react'
+import { Bookmark, Check, ClipboardList, Download, Globe, ImagePlus, Link2, Gamepad2, ListChecks, MailPlus, MessagesSquare, MapPin, Megaphone, MessageSquareText, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Rocket, Search, Share2, ShieldCheck, ShoppingBag, Smartphone, SquarePlay, Star, Target, Timer, TriangleAlert, UserRoundCheck, UserRoundPlus, Vote, Zap, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -50,6 +51,19 @@ export const TASK_CATEGORIES: TaskCategory[] = [
   { name: 'Search & Click', slug: 'search_click', icon: Search, tone: 'navy', hint: 'Search, then click the result', linkLabel: 'Website / search link', actions: ['search', 'click', 'visit', 'stay'] },
   { name: 'Fill Form', slug: 'fill_form', icon: ClipboardList, tone: 'teal', hint: 'Fill & submit a form', linkLabel: 'Form link', actions: ['form', 'signup', 'visit'] },
   { name: 'Rate & Review', slug: 'app_rate_review', icon: Star, tone: 'amber', hint: 'Rate / review an app or site', linkLabel: 'App / website link', actions: ['rate', 'review', 'install'] },
+  { name: 'Google Map Rating', slug: 'google_map_rating', icon: MapPin, tone: 'red', hint: 'Rate a place on Google Maps', linkLabel: 'Google Maps link', actions: ['rate', 'review', 'visit'] },
+  { name: 'Google Review', slug: 'google_review', icon: PenLine, tone: 'amber', hint: 'Write a Google review', linkLabel: 'Google review link', actions: ['review', 'rate', 'visit'] },
+  { name: 'Survey & Poll', slug: 'survey_poll', icon: ListChecks, tone: 'teal', hint: 'Answer a survey / poll', linkLabel: 'Survey link', actions: ['form', 'click', 'visit'] },
+  { name: 'Website Comment', slug: 'website_comment', icon: MessageSquareText, tone: 'blue', hint: 'Comment on a website / blog', linkLabel: 'Website / blog link', actions: ['comment', 'visit', 'signup'] },
+  { name: 'Vote', slug: 'vote', icon: Vote, tone: 'violet', hint: 'Vote on a link / contest', linkLabel: 'Voting link', actions: ['click', 'visit', 'signup'] },
+  { name: 'Email Subscribe', slug: 'email_subscribe', icon: MailPlus, tone: 'rose', hint: 'Subscribe with email', linkLabel: 'Subscribe link', actions: ['signup', 'form', 'visit'] },
+  { name: 'Bookmark Website', slug: 'bookmark_website', icon: Bookmark, tone: 'navy', hint: 'Bookmark / save a website', linkLabel: 'Website link', actions: ['save', 'visit', 'click'] },
+  { name: 'Game Play', slug: 'game_play', icon: Gamepad2, tone: 'violet', hint: 'Play a game / reach a level', linkLabel: 'Game link', actions: ['install', 'visit', 'signup'] },
+  { name: 'Referral Join', slug: 'referral_join', icon: UserRoundPlus, tone: 'green', hint: 'Join through a referral link', linkLabel: 'Referral link', actions: ['join', 'signup', 'visit'] },
+  { name: 'Product Review', slug: 'product_review', icon: ShoppingBag, tone: 'rose', hint: 'Review a product', linkLabel: 'Product link', actions: ['review', 'rate', 'visit'] },
+  { name: 'Forum Post', slug: 'forum_post', icon: MessagesSquare, tone: 'teal', hint: 'Post / reply on a forum', linkLabel: 'Forum link', actions: ['comment', 'signup', 'visit'] },
+  { name: 'Short Link Click', slug: 'short_link_click', icon: Zap, tone: 'amber', hint: 'Open a short link', linkLabel: 'Short link', actions: ['click', 'visit', 'stay'] },
+  { name: 'Watch Ad', slug: 'watch_ad', icon: SquarePlay, tone: 'red', hint: 'Watch an ad on a link', linkLabel: 'Ad link', actions: ['ad', 'visit', 'stay'] },
   { name: 'Share Link', slug: 'share_link', icon: Share2, tone: 'amber', hint: 'Share a link', linkLabel: 'Link to share', actions: ['share', 'click'] },
   { name: 'Other Link Task', slug: 'other_link', icon: Link2, tone: 'navy', hint: 'Any other link work', linkLabel: 'Task link', actions: ['click', 'visit', 'signup', 'download', 'form', 'share'] },
 ]
@@ -231,7 +245,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
             <span className="vc-step-title">Task category</span>
             <span className="vc-step-hint">link work only — select one</span>
           </div>
-          <div className="vc-action-grid" role="radiogroup" aria-label="Task category">
+          <div className="vc-action-grid task-compact-grid" role="radiogroup" aria-label="Task category">
             {TASK_CATEGORIES.map((c) => (
               <button
                 key={c.slug}
@@ -254,7 +268,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
             <span className="vc-step-title">Actions</span>
             <span className="vc-step-hint">one or all — done together in one task</span>
           </div>
-          <div className="vc-action-grid">
+          <div className="vc-action-grid task-compact-grid">
             {availableActions.map((a) => (
               <button
                 key={a.type}
