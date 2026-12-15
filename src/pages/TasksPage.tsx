@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
-import { Check, ChevronDown, ClipboardList, Clock3, History, Inbox, ListChecks, Pencil, Rocket, Trash2, X } from 'lucide-react'
+import { Check, ChevronDown, ClipboardList, Clock3, Globe, History, Inbox, ListChecks, Pencil, Rocket, Trash2, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -53,6 +53,11 @@ const KNOWN_PLATFORMS = [
   'Snapchat',
   'LinkedIn',
   'Pinterest',
+  'Reddit',
+  'Threads',
+  'Discord',
+  'Twitch',
+  'Bluesky',
   'Website',
   'Other',
 ]
@@ -87,6 +92,7 @@ export function TasksPage() {
   const [reviewSubs, setReviewSubs] = useState<TaskSubmission[]>([])
   const [feedSubs, setFeedSubs] = useState<Record<string, { total: number; approved: number }>>({})
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [platformPickerOpen, setPlatformPickerOpen] = useState(false)
   const [history, setHistory] = useState<{ id: string; title: string; platform: string; reward: number; status: string; created_at: string }[]>([])
   const [category, setCategory] = useState('All')
   const [sort, setSort] = useState<'new' | 'reward-high' | 'reward-low'>('new')
@@ -137,50 +143,30 @@ export function TasksPage() {
     }
     const subs = (sRes.data ?? []) as TaskSubmission[]
     setMySubs(subs)
-    // My history (same system as Videos): general task + video task
-    // submissions with real titles — approved = paid, pending = waiting.
-    const { data: vSubData } = await supabase
-      .from('video_campaign_submissions')
-      .select('*')
-      .eq('worker_id', user.id)
-      .order('created_at', { ascending: false })
-    const vSubs = (vSubData ?? []) as { id: string; campaign_id: string; reward: number; status: string; created_at: string }[]
+    // My history (William 2026-12-15): ONLY general task history here —
+    // video task history stays on the Videos page.
     const taskIds = [...new Set(subs.map((x) => x.task_id))]
-    const campIds = [...new Set(vSubs.map((x) => x.campaign_id))]
-    const [taskTitleRes, campTitleRes] = await Promise.all([
-      taskIds.length
-        ? supabase.from('tasks').select('id, title, platform, reward').in('id', taskIds)
-        : Promise.resolve({ data: [] as { id: string; title: string; platform: string; reward: number }[] }),
-      campIds.length
-        ? supabase.from('video_campaigns').select('id, title, platform').in('id', campIds)
-        : Promise.resolve({ data: [] as { id: string; title: string; platform: string }[] }),
-    ])
+    const taskTitleRes = taskIds.length
+      ? await supabase.from('tasks').select('id, title, platform, reward').in('id', taskIds)
+      : { data: [] as { id: string; title: string; platform: string; reward: number }[] }
     const taskMap = new Map(((taskTitleRes.data ?? []) as { id: string; title: string; platform: string; reward: number }[]).map((t) => [t.id, t]))
-    const campMap = new Map(((campTitleRes.data ?? []) as { id: string; title: string; platform: string }[]).map((c) => [c.id, c]))
     const map: Record<string, string> = {}
     for (const t of taskMap.values()) map[t.id] = t.title
     setSubTaskTitles(map)
-    setHistory([
-      ...vSubs.map((x) => ({
-        id: `v-${x.id}`, title: campMap.get(x.campaign_id)?.title ?? 'Video task',
-        platform: campMap.get(x.campaign_id)?.platform ?? 'Video',
-        reward: Number(x.reward ?? 0), status: x.status, created_at: x.created_at,
-      })),
-      ...subs.map((x) => ({
-        id: `t-${x.id}`, title: taskMap.get(x.task_id)?.title ?? 'Task',
-        platform: taskMap.get(x.task_id)?.platform ?? 'Task',
-        reward: Number(taskMap.get(x.task_id)?.reward ?? 0), status: x.status, created_at: x.created_at,
-      })),
-    ].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)))
+    setHistory(subs.map((x) => ({
+      id: `t-${x.id}`, title: taskMap.get(x.task_id)?.title ?? 'Task',
+      platform: taskMap.get(x.task_id)?.platform ?? 'Task',
+      reward: Number(taskMap.get(x.task_id)?.reward ?? 0), status: x.status, created_at: x.created_at,
+    })).sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)))
     setLoading(false)
   }
 
   useEffect(() => {
-    if (!historyOpen) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setHistoryOpen(false) }
+    if (!historyOpen && !platformPickerOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setHistoryOpen(false); setPlatformPickerOpen(false) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [historyOpen])
+  }, [historyOpen, platformPickerOpen])
 
   const liveTick = useLiveTick()
   useEffect(() => {
@@ -406,9 +392,29 @@ export function TasksPage() {
         </>
       ) : (
         <>
-          {/* Mobile: no Tasks tab (William 2026-12-15) — My history tool
-              button like Videos, second half left free for other buttons. */}
+          {/* Mobile: All platforms popup like Videos (Website included,
+              William 2026-12-15) + My history beside it (general tasks
+              only). Desktop keeps tabs + category select unchanged. */}
           <div className="tasks-mobile-tools mt">
+            <button
+              type="button"
+              className="vc-platform-picker-btn tasks-platform-picker-btn"
+              onClick={() => setPlatformPickerOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={platformPickerOpen}
+              aria-label={`Platform: ${category === 'All' ? 'All platforms' : category}. Tap to choose a platform`}
+            >
+              <span className="vc-platform-picker-icon">
+                {category === 'All'
+                  ? <Globe size={20} strokeWidth={2.4} />
+                  : <PlatformIcon platform={category} size="md" />}
+              </span>
+              <span className="vc-platform-picker-text">
+                <b>{category === 'All' ? 'All platforms' : category}</b>
+                <small>{visibleTasks.length} {visibleTasks.length === 1 ? 'task' : 'tasks'}</small>
+              </span>
+              <ChevronDown size={20} strokeWidth={2.6} className="vc-platform-picker-chev" />
+            </button>
             <button type="button" className="vc-tool-btn" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog" aria-expanded={historyOpen}>
               <span className="vc-tool-icon vc-tool-icon-history"><History size={17} strokeWidth={2.5} /></span>
               <span className="vc-tool-text"><b>My history</b><small>{history.filter((h) => h.status === 'pending').length} pending · {history.filter((h) => h.status === 'approved').length} paid</small></span>
@@ -433,8 +439,8 @@ export function TasksPage() {
           </div>
 
           {tab === 'tasks' && tasks.length > 0 ? (
-            <div className="job-toolbar">
-              <label>
+            <div className="job-toolbar tasks-toolbar">
+              <label className="tasks-category-label">
                 Category
                 <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Select category">
                   {categories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
@@ -456,8 +462,10 @@ export function TasksPage() {
           ) : visibleTasks.length === 0 ? (
             <Card>
               <EmptyState
-                title="No tasks right now"
-                body="No active tasks at the moment. Check back soon — new tasks arrive often."
+                title={category === 'All' ? 'No tasks right now' : `No ${category} tasks`}
+                body={category === 'All'
+                  ? 'No active tasks at the moment. Check back soon — new tasks arrive often.'
+                  : 'No tasks on this platform right now — try All platforms.'}
               />
             </Card>
           ) : (
@@ -522,6 +530,36 @@ export function TasksPage() {
 
         </>
       )}
+
+      {platformPickerOpen ? (
+        <div className="sheet-overlay vc-platform-overlay" role="presentation" onClick={() => setPlatformPickerOpen(false)}>
+          <div className="sheet vc-platform-sheet" role="dialog" aria-modal="true" aria-label="Select platform" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head"><h3>Select platform</h3>
+              <button type="button" className="sheet-close" aria-label="Close" onClick={() => setPlatformPickerOpen(false)}><X size={17} strokeWidth={2.6} /></button>
+            </div>
+            <div className="vc-platform-grid">
+              <button type="button" className={`vc-platform-tile${category === 'All' ? ' selected' : ''}`} onClick={() => { setCategory('All'); setPlatformPickerOpen(false) }}>
+                <span className="vc-platform-tile-icon vc-platform-tile-all"><Globe size={24} strokeWidth={2.3} /></span>
+                <span className="vc-platform-tile-name">All platforms</span>
+                <span className="vc-platform-tile-count">{tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}</span>
+                {category === 'All' ? <span className="vc-platform-tile-check"><Check size={13} strokeWidth={3.2} /></span> : null}
+              </button>
+              {KNOWN_PLATFORMS.map((name) => {
+                const count = tasks.filter((t) => (matchPlatform(t.platform) ?? t.platform) === name).length
+                const selected = category === name
+                return (
+                  <button key={name} type="button" className={`vc-platform-tile${selected ? ' selected' : ''}`} onClick={() => { setCategory(name); setPlatformPickerOpen(false) }}>
+                    <span className="vc-platform-tile-icon"><PlatformIcon platform={name} size="lg" /></span>
+                    <span className="vc-platform-tile-name">{name}</span>
+                    <span className="vc-platform-tile-count">{count} {count === 1 ? 'task' : 'tasks'}</span>
+                    {selected ? <span className="vc-platform-tile-check"><Check size={13} strokeWidth={3.2} /></span> : null}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {historyOpen ? (
         <div className="sheet-overlay vc-platform-overlay" role="presentation" onClick={() => setHistoryOpen(false)}>
