@@ -34,7 +34,6 @@ import type { AccountMode, Wallet as WalletData } from '../lib/types'
 import { VerifyBadgeButton } from '../components/VerifyCard'
 import {
   getDisplayCurrency,
-  getUsdRate,
   setDisplayCurrency,
   type DisplayCurrency,
 } from '../lib/currency'
@@ -134,11 +133,9 @@ export function AccountPage() {
   const [selectedMode, setSelectedMode] = useState<AccountMode>('worker')
   const [modeBusy, setModeBusy] = useState(false)
   const [currency, setCurrency] = useState<DisplayCurrency>(getDisplayCurrency())
-  const [usdRate, setUsdRate] = useState(getUsdRate())
   useEffect(() => {
     const onCurrency = () => {
       setCurrency(getDisplayCurrency())
-      setUsdRate(getUsdRate())
     }
     window.addEventListener('tazup-currency', onCurrency)
     return () => window.removeEventListener('tazup-currency', onCurrency)
@@ -439,36 +436,35 @@ export function AccountPage() {
 
       {/* ---- Display currency (Tk / USD) ---- */}
       <Card className="mt currency-card">
-        <div className="currency-head">
-          <Icon3D icon={ArrowLeftRight} tone="teal" size="md" />
-          <span className="currency-head-text">
+        <div className="currency-row">
+          <span className="currency-label">
+            <Icon3D icon={ArrowLeftRight} tone="teal" size="sm" />
             <b>Currency</b>
-            <small>1 USD = {usdRate} Tk · display only, balance stays in Tk</small>
           </span>
-        </div>
-        <div className="currency-switch" role="radiogroup" aria-label="Display currency">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={currency === 'Tk'}
-            className={`currency-option${currency === 'Tk' ? ' selected' : ''}`}
-            onClick={() => setDisplayCurrency('Tk')}
-          >
-            <Icon3D icon={Banknote} tone="green" size="sm" />
-            <span><b>৳ Tk</b><small>Taka</small></span>
-            {currency === 'Tk' ? <Check size={16} strokeWidth={3} className="currency-tick" /> : null}
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={currency === 'USD'}
-            className={`currency-option${currency === 'USD' ? ' selected' : ''}`}
-            onClick={() => setDisplayCurrency('USD')}
-          >
-            <Icon3D icon={DollarSign} tone="gold" size="sm" />
-            <span><b>$ USD</b><small>Dollar</small></span>
-            {currency === 'USD' ? <Check size={16} strokeWidth={3} className="currency-tick" /> : null}
-          </button>
+          <div className="currency-switch" role="radiogroup" aria-label="Display currency">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={currency === 'Tk'}
+              className={`currency-option${currency === 'Tk' ? ' selected' : ''}`}
+              onClick={() => setDisplayCurrency('Tk')}
+            >
+              <Icon3D icon={Banknote} tone="green" size="sm" />
+              <b>৳ Tk</b>
+              {currency === 'Tk' ? <Check size={14} strokeWidth={3} className="currency-tick" /> : null}
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={currency === 'USD'}
+              className={`currency-option${currency === 'USD' ? ' selected' : ''}`}
+              onClick={() => setDisplayCurrency('USD')}
+            >
+              <Icon3D icon={DollarSign} tone="gold" size="sm" />
+              <b>$ USD</b>
+              {currency === 'USD' ? <Check size={14} strokeWidth={3} className="currency-tick" /> : null}
+            </button>
+          </div>
         </div>
       </Card>
 

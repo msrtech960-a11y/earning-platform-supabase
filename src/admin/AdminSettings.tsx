@@ -135,7 +135,7 @@ export function AdminSettings() {
           <TextInput type="number" min="0" step="0.01" value={binanceWithdrawRate} onChange={(e) => setBinanceWithdrawRate(e.target.value)} />
         </Field>
         <h3 className="mt">Display currency rate</h3>
-        <Field label="USD display rate — 1 USD = ? Tk (Account currency switch)">
+        <Field label="USD display rate — 1 USD = ? Tk (সব user-এর Account currency switch)">
           <TextInput type="number" min="0" step="0.01" value={usdDisplayRate} onChange={(e) => setUsdDisplayRate(e.target.value)} />
         </Field>
         <h3 className="mt">Android app download link</h3>
