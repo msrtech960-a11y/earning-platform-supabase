@@ -2,7 +2,7 @@
 // Packages are admin-created (days + price). Publisher selects a package,
 // gives banner name/link/image, pays from Deposit balance, admin accepts
 // -> banner live in Home slider, auto-expires after package days.
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { CalendarDays, ImagePlus, Megaphone, RefreshCw, Rocket, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -27,6 +27,7 @@ export function AdvertisementPage() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
+  const retries = useRef(0)
 
   async function load() {
     if (!user) return
@@ -35,8 +36,8 @@ export function AdvertisementPage() {
       supabase.from('ad_requests').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
       supabase.from('wallets').select('publisher_balance').eq('user_id', user.id).maybeSingle(),
     ])
-    if (p.error) setMissing(true)
-    else { setPkgs((p.data ?? []) as Pkg[]); if (!sel && p.data?.[0]) setSel(p.data[0].id) }
+    if (p.error) { setMissing(true); if (retries.current < 5) { retries.current += 1; setTimeout(() => { void load() }, 4000) } }
+    else { setMissing(false); setPkgs((p.data ?? []) as Pkg[]); if (!sel && p.data?.[0]) setSel(p.data[0].id) }
     setReqs((r.data ?? []) as Req[])
     setBalance(Number(w.data?.publisher_balance ?? 0))
     setLoading(false)
