@@ -23,6 +23,8 @@ export interface AppConfig {
   /** Which ad network the app uses: 'unity' or 'admob'. Old APKs
    *  without the Unity plugin fall back to AdMob automatically. */
   adNetwork: 'unity' | 'admob'
+  /** Minimum seconds between full-screen interstitial ads (Admin App Control). 0 = every eligible submit. */
+  interstitialIntervalSeconds: number
   unity: {
     enabled: boolean
     testMode: boolean
@@ -65,6 +67,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   updateMessage: '',
   maintenance: { enabled: false, message: '' },
   adNetwork: 'unity',
+  interstitialIntervalSeconds: 180,
   unity: {
     enabled: true,
     testMode: false,
@@ -113,6 +116,11 @@ function bool(v: unknown, fallback: boolean): boolean {
   return typeof v === 'boolean' ? v : fallback
 }
 
+function intervalSeconds(v: unknown, fallback: number): number {
+  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN
+  return Number.isFinite(n) ? Math.min(3600, Math.max(0, Math.round(n))) : fallback
+}
+
 /** Merge a (possibly partial / broken) fetched config over the defaults. */
 export function mergeAppConfig(raw: unknown): AppConfig {
   const d = DEFAULT_APP_CONFIG
@@ -138,6 +146,7 @@ export function mergeAppConfig(raw: unknown): AppConfig {
         typeof maintenance.message === 'string' ? maintenance.message : d.maintenance.message,
     },
     adNetwork: raw.adNetwork === 'admob' ? 'admob' : 'unity',
+    interstitialIntervalSeconds: intervalSeconds(raw.interstitialIntervalSeconds, d.interstitialIntervalSeconds),
     unity: {
       enabled: bool(unity.enabled, d.unity.enabled),
       testMode: bool(unity.testMode, d.unity.testMode),

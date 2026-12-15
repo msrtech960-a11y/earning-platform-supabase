@@ -8,6 +8,7 @@
     "message": ""
   },
   "adNetwork": "unity",
+  "interstitialIntervalSeconds": 180,
   "unity": {
     "enabled": true,
     "testMode": false,

@@ -370,7 +370,6 @@ export function updateAdsForRoute(path: string): Promise<void> {
 // so ads can NEVER break the app flow or block a submission.
 // ---------------------------------------------------------------------------
 
-const INTERSTITIAL_MIN_GAP_MS = 3 * 60 * 1000
 let lastInterstitialAt = 0
 let interstitialBusy = false
 
@@ -384,17 +383,18 @@ async function ensureInitialized(): Promise<boolean> {
 }
 
 /**
- * Show a full-screen interstitial, at most once per 3 minutes.
+ * Show a full-screen interstitial using the Admin App Control interval
+ * (default 180 seconds; 0 = every eligible submit).
  * Fire-and-forget: call AFTER a successful submission's UI feedback;
  * it never throws and never blocks the caller.
  */
 export function showInterstitialAd(): void {
   if (!isNativeApp() || interstitialBusy) return
-  if (Date.now() - lastInterstitialAt < INTERSTITIAL_MIN_GAP_MS) return
   interstitialBusy = true
   void (async () => {
     try {
       const cfg = await loadAppConfig()
+      if (Date.now() - lastInterstitialAt < cfg.interstitialIntervalSeconds * 1000) return
       const { admob } = cfg
       const network = activeNetwork(cfg)
       if (network === 'unity') {

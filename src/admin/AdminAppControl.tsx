@@ -67,6 +67,19 @@ export function AdminAppControl() {
             <option value="admob">AdMob</option>
           </SelectInput>
         </Field>
+        <Field
+          label="Full-screen ad interval (seconds)"
+          hint="Minimum gap between interstitial ads after task/video submission. 180 = 3 minutes, 60 = 1 minute, 0 = every eligible submit. Applies live to the app — no APK update needed."
+        >
+          <TextInput
+            type="number"
+            min={0}
+            max={3600}
+            step={1}
+            value={cfg.interstitialIntervalSeconds}
+            onChange={(e) => set({ interstitialIntervalSeconds: Math.min(3600, Math.max(0, Math.round(Number(e.target.value) || 0))) })}
+          />
+        </Field>
       </Card>
 
       <Card className="mt">
