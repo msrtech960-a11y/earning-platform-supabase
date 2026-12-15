@@ -7,6 +7,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Megaphone } from 'lucide-react'
 import { fetchHomeBanners, fetchLiveMessage, type HomeBanner } from '../lib/homeContent'
+import { supabase } from '../lib/supabase'
+import { useLiveTick } from '../lib/liveSync'
 
 function openBanner(b: HomeBanner) {
   const link = (b.link_url ?? '').trim()
@@ -24,6 +26,11 @@ export function HomeBannerSlider() {
   const [banners, setBanners] = useState<HomeBanner[]>([])
   const [index, setIndex] = useState(0)
   const touchX = useRef<number | null>(null)
+  // Live (William 2026-12-15): admin delete/approve must reflect in the
+  // app instantly, no re-enter. Global live-sync events + a dedicated
+  // home_banners channel (DELETE removes the slide immediately) + 5s
+  // poll fallback if Realtime is unavailable.
+  const liveTick = useLiveTick(5000)
 
   useEffect(() => {
     let cancelled = false
@@ -33,7 +40,31 @@ export function HomeBannerSlider() {
     return () => {
       cancelled = true
     }
+  }, [liveTick])
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`home-banners-${Math.random().toString(36).slice(2)}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'home_banners' },
+        (payload) => {
+          if (payload.eventType === 'DELETE') {
+            const oldId = (payload.old as { id?: string } | null)?.id
+            if (oldId) setBanners((rows) => rows.filter((b) => b.id !== oldId))
+          }
+          void fetchHomeBanners().then(setBanners)
+        },
+      )
+      .subscribe()
+    return () => {
+      void supabase.removeChannel(channel)
+    }
   }, [])
+
+  useEffect(() => {
+    if (index >= banners.length) setIndex(0)
+  }, [banners.length, index])
 
   useEffect(() => {
     if (banners.length < 2) return
@@ -99,6 +130,7 @@ export function HomeBannerSlider() {
 
 export function LiveMessageBar() {
   const [message, setMessage] = useState('')
+  const liveTick = useLiveTick(5000)
 
   useEffect(() => {
     let cancelled = false
@@ -108,7 +140,7 @@ export function LiveMessageBar() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [liveTick])
 
   if (!message) return null
   return (

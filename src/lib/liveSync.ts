@@ -35,17 +35,17 @@ export function useRealtimeTick(): number {
   return tick
 }
 
-export function useLiveTick(): number {
+export function useLiveTick(pollMs = 15000): number {
   const [tick, setTick] = useState(0)
   useEffect(() => {
     const bump = () => setTick((t) => t + 1)
     window.addEventListener(LIVE_SYNC_EVENT, bump)
-    const timer = window.setInterval(bump, 15000)
+    const timer = window.setInterval(bump, pollMs)
     return () => {
       window.removeEventListener(LIVE_SYNC_EVENT, bump)
       window.clearInterval(timer)
     }
-  }, [])
+  }, [pollMs])
   return tick
 }
 
