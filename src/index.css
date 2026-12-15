@@ -4471,3 +4471,9 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .auth-hero{border-radius:26px}
 .auth-card{margin-top:16px}
 @media(min-width:1024px){body:not(.is-native) .auth-perks{justify-content:flex-start}body:not(.is-native) .auth-perks li{font-size:13px;padding:8px 14px 8px 8px}body:not(.is-native) .auth-card{margin-top:0}}
+
+/* Auth perks: mobile below form, desktop in hero side panel */
+.auth-perks-hero{display:none}
+.auth-perks-mobile{margin:16px 0 4px}
+.auth-perks-mobile li{background:#fff;border:1px solid var(--line,#e6e9f2);color:var(--navy,#1d2b53);box-shadow:0 4px 14px rgba(29,43,83,.07)}
+@media(min-width:1024px){body:not(.is-native) .auth-perks-hero{display:flex}body:not(.is-native) .auth-perks-mobile{display:none}}

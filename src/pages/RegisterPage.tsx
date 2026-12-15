@@ -78,7 +78,7 @@ export function RegisterPage() {
               <img className="profile-avatar" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-avatar.png" alt="Your new profile avatar" />
             </div>
             <h1>Create your account</h1>
-            <ul className="auth-perks">
+            <ul className="auth-perks auth-perks-hero">
               <li className="auth-feature"><Icon3D icon={Gift} tone="rose" size="sm" /> Free to Join</li>
               <li className="auth-feature"><Icon3D icon={Clapperboard} tone="violet" size="sm" /> Videos &amp; Tasks</li>
               <li className="auth-feature"><Icon3D icon={Wallet} tone="green" size="sm" /> Taka Payout</li>
@@ -160,7 +160,11 @@ export function RegisterPage() {
             <Link to="/login" className="auth-switch-link"><LogIn size={17} /> Log in</Link>
             <p className="auth-terms muted"><Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy Policy</Link></p>
           </div>
-
+            <ul className="auth-perks auth-perks-mobile">
+              <li className="auth-feature"><Icon3D icon={Gift} tone="rose" size="sm" /> Free to Join</li>
+              <li className="auth-feature"><Icon3D icon={Clapperboard} tone="violet" size="sm" /> Videos &amp; Tasks</li>
+              <li className="auth-feature"><Icon3D icon={Wallet} tone="green" size="sm" /> Taka Payout</li>
+            </ul>
         </div>
       </main>
     </div>

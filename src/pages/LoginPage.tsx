@@ -138,7 +138,7 @@ export function LoginPage() {
               <img className="profile-avatar" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-shield-lock.png" alt="Shield with a gold padlock" />
             </div>
             <h1>Welcome back</h1>
-            <ul className="auth-perks">
+            <ul className="auth-perks auth-perks-hero">
               <li className="auth-feature"><Icon3D icon={Clapperboard} tone="violet" size="sm" /> Videos &amp; Tasks</li>
               <li className="auth-feature"><Icon3D icon={Megaphone} tone="amber" size="sm" /> Campaigns</li>
               <li className="auth-feature"><Icon3D icon={Wallet} tone="green" size="sm" /> Taka Payout</li>
@@ -217,7 +217,11 @@ export function LoginPage() {
             ) : null}
             <Link to="/register" className="auth-switch-link"><UserPlus size={17} /> Create a free account</Link>
           </div>
-
+            <ul className="auth-perks auth-perks-mobile">
+              <li className="auth-feature"><Icon3D icon={Clapperboard} tone="violet" size="sm" /> Videos &amp; Tasks</li>
+              <li className="auth-feature"><Icon3D icon={Megaphone} tone="amber" size="sm" /> Campaigns</li>
+              <li className="auth-feature"><Icon3D icon={Wallet} tone="green" size="sm" /> Taka Payout</li>
+            </ul>
         </div>
       </main>
     </div>
