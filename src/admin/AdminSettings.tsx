@@ -42,6 +42,8 @@ export function AdminSettings() {
   const [usdDisplayRate, setUsdDisplayRate] = useState('127')
   const [forgotEnabled, setForgotEnabled] = useState(true)
   const [spendFeePercent, setSpendFeePercent] = useState('0')
+  const [minDeposit, setMinDeposit] = useState('10')
+  const [minWithdrawal, setMinWithdrawal] = useState('100')
   const [forgotSaving, setForgotSaving] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -63,6 +65,8 @@ export function AdminSettings() {
     setBinanceWithdrawRate(String(settingNum(settings, 'binance_withdraw_rate', 125)))
     setUsdDisplayRate(String(settingNum(settings, 'usd_display_rate', 127)))
     setSpendFeePercent(String(settingNum(settings, 'publisher_spend_fee_percent', 0)))
+    setMinDeposit(String(settingNum(settings, 'min_deposit', 10)))
+    setMinWithdrawal(String(settingNum(settings, 'min_withdrawal', 100)))
     const ac = settings['app_control'] as Record<string, unknown> | undefined
     setForgotEnabled(typeof ac?.forgotPasswordEnabled === 'boolean' ? ac.forgotPasswordEnabled : settingBool(settings, 'forgot_password_enabled', true))
     setLoading(false)
@@ -102,6 +106,8 @@ export function AdminSettings() {
       ['binance_withdraw_rate', Math.max(0, Number(binanceWithdrawRate))],
       ['usd_display_rate', Math.max(0, Number(usdDisplayRate))],
       ['publisher_spend_fee_percent', Math.min(100, Math.max(0, Number(spendFeePercent)))],
+      ['min_deposit', Math.max(0, Number(minDeposit))],
+      ['min_withdrawal', Math.max(0, Number(minWithdrawal))],
     ]
     for (const [key, value] of entries) {
       if (typeof value === 'number' && !Number.isFinite(value)) {
@@ -154,8 +160,15 @@ export function AdminSettings() {
         <Field label="Binance deposit rate — 1 USD = ? Tk (user পাবে)">
           <TextInput type="number" min="0" step="0.01" value={binanceDepositRate} onChange={(e) => setBinanceDepositRate(e.target.value)} />
         </Field>
-        <Field label="Binance withdraw rate — ? Tk = 1 USD (user দেবে)">
+        <Field label="Binance withdraw dollar rate — ? Tk = 1 USD (Binance-এ $1 তুলতে user-এর balance থেকে এই Tk কাটবে; যেমন rate 125 হলে 100 Tk balance-এ $1 তোলা যাবে না)">
           <TextInput type="number" min="0" step="0.01" value={binanceWithdrawRate} onChange={(e) => setBinanceWithdrawRate(e.target.value)} />
+        </Field>
+        <h3 className="mt">Deposit / Withdraw limits</h3>
+        <Field label="Minimum deposit (Tk) — এর কম deposit credit হবে না">
+          <TextInput type="number" min="0" step="0.01" value={minDeposit} onChange={(e) => setMinDeposit(e.target.value)} />
+        </Field>
+        <Field label="Minimum withdraw (Tk) — এর কম withdraw করা যাবে না (bKash/Nagad/Binance সব)">
+          <TextInput type="number" min="0" step="0.01" value={minWithdrawal} onChange={(e) => setMinWithdrawal(e.target.value)} />
         </Field>
         <h3 className="mt">Display currency rate</h3>
         <Field label="USD display rate — 1 USD = ? Tk (সব user-এর Account currency switch)">

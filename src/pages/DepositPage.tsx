@@ -13,7 +13,8 @@ import type { FormEvent } from 'react'
 import { ArrowLeft, Check, CheckCircle2, ChevronRight, Copy, QrCode, Wallet, X } from 'lucide-react'
 import { depositVerifyErrorMessage, invokeDepositVerify, supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { fetchPaymentMethods } from '../lib/data'
+import { fetchPaymentMethods, fetchSettings, settingNum } from '../lib/data'
+import { useLiveTick } from '../lib/liveSync'
 import { bengaliGuide, BINANCE_ICON_URL, isBinance } from '../lib/paymentGuide'
 import type { Deposit, DepositVerifyResult, PaymentMethod } from '../lib/types'
 import {
@@ -46,6 +47,9 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
   const [verifyResult, setVerifyResult] = useState<DepositVerifyResult | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [minDeposit, setMinDeposit] = useState(0)
+  const liveTick = useLiveTick()
+  useEffect(() => { void fetchSettings().then((st) => setMinDeposit(settingNum(st, 'min_deposit', 0))) }, [liveTick])
   const pollTimer = useRef<number | null>(null)
 
   // Refresh "My deposits" from the server (the Edge Function credits the
@@ -430,7 +434,9 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
         {methods.length === 0 ? (
           <EmptyState title="No payment methods yet" body="The admin has not set up a payment method. Please check back later." />
         ) : (
-          methods.map((m) => (
+          <>
+          {minDeposit > 0 ? <Notice tone="info">Minimum deposit {formatTaka(minDeposit)} — এর কম পাঠালে credit হবে না।</Notice> : null}
+          {methods.map((m) => (
             <button
               key={m.id}
               type="button"
@@ -453,7 +459,8 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
               </span>
               <ChevronRight className="method-card-chev" size={20} />
             </button>
-          ))
+          ))}
+          </>
         )}
       </Card>
 

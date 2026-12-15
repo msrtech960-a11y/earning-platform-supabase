@@ -105,7 +105,7 @@ export function WithdrawPage() {
       return
     }
     if (amt > available) {
-      setError(`You can withdraw at most ${formatTaka(available)} (balance minus pending withdrawals).`)
+      setError(usdMode ? `$${usdAmount?.toFixed(2)} USD তুলতে ${formatTaka(amt)} লাগবে (rate ${binanceRate} Tk = 1 USD), কিন্তু আপনার available balance ${formatTaka(available)}.` : `You can withdraw at most ${formatTaka(available)} (balance minus pending withdrawals).`)
       return
     }
     if (!accountDetails.trim()) {
