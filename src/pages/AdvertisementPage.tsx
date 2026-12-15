@@ -2,6 +2,7 @@
 // Packages are admin-created (days + price). Publisher selects a package,
 // gives banner name/link/image, pays from Deposit balance, admin accepts
 // -> banner live in Home slider, auto-expires after package days.
+import { useLiveTick } from '../lib/liveSync'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { CalendarDays, ImagePlus, Megaphone, RefreshCw, Rocket, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -43,7 +44,8 @@ export function AdvertisementPage() {
     setBalance(Number(w.data?.publisher_balance ?? 0))
     setLoading(false)
   }
-  useEffect(() => { void load() }, [user]) // eslint-disable-line
+  const liveTick = useLiveTick()
+  useEffect(() => { void load() }, [user, liveTick]) // eslint-disable-line
 
   if (mode !== 'publisher') return <Card><EmptyState title="Publisher mode only" body="Switch to Publisher mode from Account to promote your banner." /></Card>
   if (loading) return <Spinner />

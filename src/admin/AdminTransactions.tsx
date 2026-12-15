@@ -1,3 +1,4 @@
+import { useRealtimeTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import {
@@ -31,9 +32,10 @@ export function AdminTransactions() {
   const [emails, setEmails] = useState<Record<string, string>>({})
   const [tab, setTab] = useState<'all' | TransactionType>('all')
 
+  const liveTick = useRealtimeTick()
   useEffect(() => {
     void load()
-  }, [])
+  }, [liveTick])
 
   async function load() {
     setLoading(true)

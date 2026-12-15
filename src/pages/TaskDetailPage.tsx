@@ -2,6 +2,7 @@
 // TaskDetailPage — /tasks/:id: details, Start + proof submission for
 // non-creators; creators see a notice and no form.
 // ---------------------------------------------------------------------------
+import { useLiveTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -39,6 +40,7 @@ export function TaskDetailPage() {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     if (!id || !user) return
     let cancelled = false
@@ -73,7 +75,7 @@ export function TaskDetailPage() {
     return () => {
       cancelled = true
     }
-  }, [id, user])
+  }, [id, user, liveTick])
 
   if (loading) return <Spinner />
   if (error || !task) {

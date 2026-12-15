@@ -2,6 +2,7 @@
 // WithdrawPage — request a withdrawal to bKash / Nagad / Rocket / Upay /
 // Bank. Balance minus pending withdrawals is what can be requested.
 // ---------------------------------------------------------------------------
+import { useLiveTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, ChevronRight, Wallet as WalletIcon } from 'lucide-react'
@@ -46,6 +47,7 @@ export function WithdrawPage() {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     if (!user) return
     let cancelled = false
@@ -77,7 +79,7 @@ export function WithdrawPage() {
     return () => {
       cancelled = true
     }
-  }, [user?.id])
+  }, [user?.id, liveTick])
 
   if (loading) return <Spinner />
 

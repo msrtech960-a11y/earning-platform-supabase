@@ -1,6 +1,7 @@
 // Admin Advertisement (William 2026-12-15): packages CRUD + requests
 // accept/reject. Accept -> Home banner live for package days (auto-expire).
 // Reject -> refund to publisher Deposit balance (RPC).
+import { useRealtimeTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { Badge, Button, Card, EmptyState, Field, Notice, PageHead, Spinner, TextInput, formatDate, formatTaka } from '../components/ui'
@@ -36,7 +37,8 @@ export function AdminAdvertisement() {
     }
     setLoading(false)
   }
-  useEffect(() => { void load() }, [])
+  const liveTick = useRealtimeTick()
+  useEffect(() => { void load() }, [liveTick])
 
   async function savePkg() {
     if (!name.trim() || !(Number(days) > 0) || Number(price) < 0) { setErr('Name, days and price thik kore dao.'); return }
@@ -61,6 +63,15 @@ export function AdminAdvertisement() {
     setDetail(null)
     setMsg(approve ? 'Accepted — banner Home-e live.' : 'Rejected — taka Deposit balance-e refund hoyeche.')
     void load()
+  }
+
+  async function deleteLive(r: Req) {
+    if (!window.confirm('Delete this LIVE advertisement now? Banner will be removed immediately. NO refund will be given.')) return
+    setBusy(r.id); setErr(''); setMsg('')
+    const { data, error } = await supabase.rpc('delete_live_ad', { p_id: r.id })
+    setBusy('')
+    if (error || !data?.ok) { setErr('Delete failed: ' + (data?.reason ?? error?.message ?? 'migration 0047 run kora baki')); return }
+    setDetail(null); setMsg('Advertisement deleted — banner removed, no refund.'); void load()
   }
 
   if (loading) return <Spinner />
@@ -108,6 +119,7 @@ export function AdminAdvertisement() {
                 </div>
               </div>
               <Button tone="ghost" onClick={(e) => { e.stopPropagation(); setDetail(r) }}>{r.status === 'pending' ? 'Check request' : 'View'}</Button>
+              {r.status === 'approved' ? <Button tone="ghost" disabled={busy === r.id} onClick={(e) => { e.stopPropagation(); void deleteLive(r) }}>Delete live ad</Button> : null}
             </div>
           ))}
         </div>
@@ -139,6 +151,10 @@ export function AdminAdvertisement() {
               <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
                 <Button disabled={busy === detail.id} onClick={() => void review(detail, true)}>{busy === detail.id ? 'Working…' : 'Accept & live'}</Button>
                 <Button tone="ghost" disabled={busy === detail.id} onClick={() => void review(detail, false)}>Reject & refund</Button>
+              </div>
+            ) : detail.status === 'approved' ? (
+              <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
+                <Button disabled={busy === detail.id} onClick={() => void deleteLive(detail)}>{busy === detail.id ? 'Working…' : 'Delete live ad (no refund)'}</Button>
               </div>
             ) : null}
           </div>

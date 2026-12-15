@@ -7,6 +7,7 @@
 // Stats come from real Supabase counts; when a count is not publicly
 // readable yet we show an honest dash instead of inventing numbers.
 // ---------------------------------------------------------------------------
+import { useLiveTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import {
@@ -77,6 +78,7 @@ export function LandingPage() {
   const [levels, setLevels] = useState<LevelRow[]>([])
   const apkUrl = useApkUrl()
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     let cancelled = false
     ;(async () => {
@@ -100,7 +102,7 @@ export function LandingPage() {
     // shows here automatically; defaults only if the table is empty.
     fetchLevels().then((rows) => { if (!cancelled) setLevels(rows) })
     return () => { cancelled = true }
-  }, [])
+  }, [liveTick])
 
   if (loading) return null
   if (user) return <Navigate to={isAdmin ? '/admin' : '/home'} replace />

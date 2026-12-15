@@ -2,6 +2,7 @@
 // PolicyPage — in-app policies (William 2026-12-14: policies live inside
 // the app, opened from Account). Privacy / Terms / Refund & Withdrawal.
 // ---------------------------------------------------------------------------
+import { useLiveTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchSettings } from '../lib/data'
@@ -23,6 +24,7 @@ export function PolicyPage() {
   const k: Kind = kind === 'terms' || kind === 'refund' ? kind : 'privacy'
   const meta = META[k]
   const [text, setText] = useState(DEFAULT_POLICIES[k])
+  const liveTick = useLiveTick()
   useEffect(() => {
     setText(DEFAULT_POLICIES[k])
     let alive = true
@@ -31,7 +33,7 @@ export function PolicyPage() {
       if (alive && typeof v === 'string' && v.trim()) setText(v)
     })
     return () => { alive = false }
-  }, [k])
+  }, [k, liveTick])
   return (
     <div className="page">
       <div className="tabs">

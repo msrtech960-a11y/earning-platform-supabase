@@ -2,6 +2,7 @@
 // SupportPage — my tickets + new ticket form; clicking a ticket shows its
 // message thread with a reply form. Admin replies appear in the thread.
 // ---------------------------------------------------------------------------
+import { useLiveTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
@@ -38,6 +39,7 @@ export function SupportPage() {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     if (!user) return
     let cancelled = false
@@ -54,7 +56,7 @@ export function SupportPage() {
     return () => {
       cancelled = true
     }
-  }, [user?.id])
+  }, [user?.id, liveTick])
 
   useEffect(() => {
     if (!selectedId) {

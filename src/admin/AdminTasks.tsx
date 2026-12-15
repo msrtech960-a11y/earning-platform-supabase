@@ -1,3 +1,4 @@
+import { useRealtimeTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -54,9 +55,10 @@ export function AdminTasks() {
   const [country, setCountry] = useState('')
   const [proxy, setProxy] = useState(false)
 
+  const liveTick = useRealtimeTick()
   useEffect(() => {
     void load()
-  }, [])
+  }, [liveTick])
 
   async function load() {
     setLoading(true)

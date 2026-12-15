@@ -4,6 +4,7 @@
 // commission %, referred members, how it works, social share buttons.
 // Real data only (referrals table / my_referrals RPC, platform_settings).
 // ---------------------------------------------------------------------------
+import { useLiveTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Check, Copy, Gift, Link2, Share2, Sparkles, UserPlus, Users, Wallet } from 'lucide-react'
@@ -53,6 +54,7 @@ export function ShareEarnPage() {
   const link = code ? referralLink(code) : ''
   const shareText = `Join TazUp and earn Taka from tasks & videos. Use my referral link: ${link}`
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     if (!profile) return
     let alive = true
@@ -71,7 +73,7 @@ export function ShareEarnPage() {
       setLoading(false)
     })()
     return () => { alive = false }
-  }, [profile])
+  }, [profile, liveTick])
 
   async function copy(text: string, key: string) {
     if (!text) return

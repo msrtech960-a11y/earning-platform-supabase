@@ -1,3 +1,4 @@
+import { useRealtimeTick } from '../lib/liveSync'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -106,10 +107,11 @@ export function AdminOverview() {
   const [emails, setEmails] = useState<Record<string, string>>({})
   const [queues, setQueues] = useState<{ label: string; count: number; to: string }[]>([])
 
-  useEffect(() => { void load() }, [])
+  const liveTick = useRealtimeTick()
+  useEffect(() => { void load() }, [liveTick])
 
   async function load() {
-    setLoading(true); setError('')
+    setError('')
     try {
       const since = new Date(Date.now() - 13 * 864e5).toISOString()
       const [totalUsers, activeUsers, publishedTasks, pendingSub, pendingWd, pendingDep, pendingTickets, dep14, wd14, prof14, depData, wdData, walletRows] = await Promise.all([

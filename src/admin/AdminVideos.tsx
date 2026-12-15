@@ -1,3 +1,4 @@
+import { useRealtimeTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import { ImagePlus, Rocket } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -54,9 +55,10 @@ export function AdminVideos() {
   const [reward, setReward] = useState('')
   const [status, setStatus] = useState<AdminVideoStatus>('active')
 
+  const liveTick = useRealtimeTick()
   useEffect(() => {
     void load()
-  }, [])
+  }, [liveTick])
 
   async function load() {
     setLoading(true)

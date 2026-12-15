@@ -2,6 +2,7 @@
 // TransactionsPage — full wallet transaction list (latest 100) with a
 // type filter.
 // ---------------------------------------------------------------------------
+import { useLiveTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -29,6 +30,7 @@ export function TransactionsPage() {
   const [filter, setFilter] = useState<'all' | TransactionType>('all')
   const [loading, setLoading] = useState(true)
 
+  const liveTick = useLiveTick()
   useEffect(() => {
     if (!user) return
     let cancelled = false
@@ -46,7 +48,7 @@ export function TransactionsPage() {
     return () => {
       cancelled = true
     }
-  }, [user?.id])
+  }, [user?.id, liveTick])
 
   if (loading) return <Spinner />
 

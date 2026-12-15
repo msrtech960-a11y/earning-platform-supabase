@@ -24,6 +24,17 @@ export function emitLiveSync() {
 
 /** Tick that increments on any live-sync event + every 15s (poll fallback).
  *  Add it to a data-loading effect's deps to keep the page live. */
+/** Realtime-event-only tick (no poll) — for admin/form pages. */
+export function useRealtimeTick(): number {
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    const bump = () => setTick((t) => t + 1)
+    window.addEventListener(LIVE_SYNC_EVENT, bump)
+    return () => window.removeEventListener(LIVE_SYNC_EVENT, bump)
+  }, [])
+  return tick
+}
+
 export function useLiveTick(): number {
   const [tick, setTick] = useState(0)
   useEffect(() => {
@@ -76,6 +87,23 @@ export function subscribeLiveSync(
       },
       () => emitLiveSync(),
     )
+    // Full live sync (William 2026-12-15): admin changes + publisher posts
+    // appear to everyone without refresh. RLS limits what each user sees.
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'video_campaigns' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'home_banners' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ad_packages' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ad_requests' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'levels' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_methods' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawal_methods' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'deposits' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawals' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'wallet_transactions' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'boosts' }, () => emitLiveSync())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, () => emitLiveSync())
     .subscribe()
   return () => {
     void supabase.removeChannel(channel)

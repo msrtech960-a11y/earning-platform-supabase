@@ -1,3 +1,4 @@
+import { useRealtimeTick } from '../lib/liveSync'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -42,9 +43,10 @@ export function AdminWithdrawals() {
   const [tab, setTab] = useState<'all' | WithdrawalStatus>('all')
   const [busyId, setBusyId] = useState<string | null>(null)
 
+  const liveTick = useRealtimeTick()
   useEffect(() => {
     void load()
-  }, [])
+  }, [liveTick])
 
   async function load() {
     setLoading(true)
