@@ -93,6 +93,35 @@ export function AdminVideos() {
     setLoading(false)
   }
 
+
+  async function toggleCampaign(c: VideoCampaign, active: boolean) {
+    setBusyId(c.id); setError(''); setNotice('')
+    const { data, error: err } = await supabase.rpc('admin_set_campaign_active', { p_campaign_id: c.id, p_active: active })
+    setBusyId(null)
+    const r = data as { ok?: boolean; reason?: string } | null
+    if (err || !r?.ok) { setError(err?.message ?? `Could not ${active ? 'activate' : 'deactivate'} — run migration 0052 first. (${r?.reason ?? 'unknown'})`); return }
+    setNotice(`Campaign "${c.title}" ${active ? 'activated — workers can see it again.' : 'deactivated — workers cannot see it.'}`)
+    await audit(user?.id, profile?.role ?? 'admin', active ? 'campaign_activate' : 'campaign_deactivate', 'video_campaign', c.id, c.title)
+    await load()
+  }
+
+  async function deleteCampaign(c: VideoCampaign) {
+    if (!window.confirm(`Delete campaign "${c.title}"? Remaining budget refunds to the publisher Deposit balance.`)) return
+    setBusyId(c.id); setError(''); setNotice('')
+    const { data, error: err } = await supabase.rpc('delete_video_campaign', { p_campaign_id: c.id })
+    setBusyId(null)
+    const r = data as { ok?: boolean; reason?: string; refund?: number; pending_count?: number } | null
+    if (err || !r?.ok) {
+      setError(r?.reason === 'pending_submissions'
+        ? `Cannot delete yet — ${r.pending_count ?? ''} pending submission(s) must be reviewed first.`
+        : err?.message ?? `Delete failed (${r?.reason ?? 'unknown'})`)
+      return
+    }
+    setNotice(`Campaign "${c.title}" deleted. Refunded ${formatTaka(Number(r.refund ?? 0))} to publisher Deposit balance.`)
+    await audit(user?.id, profile?.role ?? 'admin', 'campaign_delete_refund', 'video_campaign', c.id, `${c.title} refund ${r.refund ?? 0}`)
+    await load()
+  }
+
   async function createAdminVideo() {
     setError('')
     setNotice('')
@@ -204,7 +233,7 @@ export function AdminVideos() {
       </Card>
 
       <Card>
-        <h2 className="h-ico"><Icon3D icon={Rocket} tone="violet" size="sm" /> Video campaigns ({campaigns.length})</h2>
+        <h2 className="h-ico"><Icon3D icon={Rocket} tone="violet" size="sm" /> Running video campaigns ({campaigns.filter((c) => c.status === 'active' || c.status === 'paused').length} running · {campaigns.length} total)</h2>
         {campaigns.length === 0 ? (
           <EmptyState title="No video campaigns yet" />
         ) : (
@@ -220,6 +249,7 @@ export function AdminVideos() {
                   <th>Total cost</th>
                   <th>Status</th>
                   <th>Created</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -240,6 +270,18 @@ export function AdminVideos() {
                     <td>{formatTaka(c.total_cost)}</td>
                     <td>{statusBadge(c.status)}</td>
                     <td className="small">{formatDate(c.created_at)}</td>
+                    <td>
+                      <div className="row-actions">
+                        {c.status === 'active' ? (
+                          <Button tone="ghost" className="btn-sm" disabled={busyId === c.id} onClick={() => void toggleCampaign(c, false)}>Deactivate</Button>
+                        ) : c.status === 'paused' ? (
+                          <Button tone="green" className="btn-sm" disabled={busyId === c.id} onClick={() => void toggleCampaign(c, true)}>Activate</Button>
+                        ) : null}
+                        {c.status === 'active' || c.status === 'paused' ? (
+                          <Button tone="danger" className="btn-sm" disabled={busyId === c.id} onClick={() => void deleteCampaign(c)}>Delete</Button>
+                        ) : null}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

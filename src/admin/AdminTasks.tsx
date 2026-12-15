@@ -98,16 +98,32 @@ export function AdminTasks() {
     setBusyId(null)
   }
 
-  async function deleteTask(t: Task) {
-    if (!window.confirm(`Delete task "${t.title}"? This cannot be undone.`)) return
-    setBusyId(t.id)
-    const { error: err } = await supabase.from('tasks').delete().eq('id', t.id)
-    if (err) setError(err.message)
-    else {
-      await audit(user?.id, profile?.role ?? 'admin', 'task_delete', 'task', t.id, t.title)
-      await load()
-    }
+  async function toggleTask(t: Task, active: boolean) {
+    setBusyId(t.id); setError(''); setNotice('')
+    const { data, error: err } = await supabase.rpc('admin_set_task_active', { p_task_id: t.id, p_active: active })
     setBusyId(null)
+    const r = data as { ok?: boolean; reason?: string } | null
+    if (err || !r?.ok) { setError(err?.message ?? `Could not ${active ? 'activate' : 'deactivate'} — run migration 0052 first. (${r?.reason ?? 'unknown'})`); return }
+    setNotice(`Task "${t.title}" ${active ? 'activated — workers can see it again.' : 'deactivated — workers cannot see it.'}`)
+    await audit(user?.id, profile?.role ?? 'admin', active ? 'task_activate' : 'task_deactivate', 'task', t.id, t.title)
+    await load()
+  }
+
+  async function deleteTask(t: Task) {
+    if (!window.confirm(`Delete task "${t.title}"? Workers will stop seeing it. (General tasks pay on approve, so no refund moves.)`)) return
+    setBusyId(t.id); setError(''); setNotice('')
+    const { data, error: err } = await supabase.rpc('delete_task', { p_task_id: t.id })
+    setBusyId(null)
+    const r = data as { ok?: boolean; reason?: string; pending_count?: number } | null
+    if (err || !r?.ok) {
+      setError(r?.reason === 'pending_submissions'
+        ? `Cannot delete yet — ${r.pending_count ?? ''} pending submission(s) must be reviewed first.`
+        : err?.message ?? `Delete failed (${r?.reason ?? 'unknown'})`)
+      return
+    }
+    setNotice(`Task "${t.title}" deleted.`)
+    await audit(user?.id, profile?.role ?? 'admin', 'task_delete', 'task', t.id, t.title)
+    await load()
   }
 
   async function createTask() {
@@ -219,6 +235,7 @@ export function AdminTasks() {
       ) : null}
 
       <Card>
+        <h2>Running tasks ({tasks.filter((t) => t.status === 'active' || t.status === 'paused').length} running · {tasks.length} total)</h2>
         {filtered.length === 0 ? (
           <EmptyState title="No tasks in this filter" />
         ) : (
@@ -229,6 +246,7 @@ export function AdminTasks() {
                   <th>Title</th>
                   <th>Creator</th>
                   <th>Reward</th>
+                  <th>Progress</th>
                   <th>Type</th>
                   <th>Status</th>
                   <th>Created</th>
@@ -241,6 +259,7 @@ export function AdminTasks() {
                     <td>{t.title}</td>
                     <td className="mono small">{creators[t.created_by] ?? t.created_by}</td>
                     <td>{formatTaka(Number(t.reward))}</td>
+                    <td className="small">{t.completed_count ?? 0}/{t.quantity ?? '—'}</td>
                     <td className="small">{t.type ?? '—'}</td>
                     <td>{statusBadge(t.status)}</td>
                     <td className="small">{formatDate(t.created_at)}</td>
@@ -257,14 +276,14 @@ export function AdminTasks() {
                           <option value="paused">paused</option>
                           <option value="completed">completed</option>
                         </SelectInput>
-                        <Button
-                          tone="danger"
-                          className="btn-sm"
-                          disabled={busyId === t.id}
-                          onClick={() => void deleteTask(t)}
-                        >
-                          Delete
-                        </Button>
+                        {t.status === 'active' ? (
+                          <Button tone="ghost" className="btn-sm" disabled={busyId === t.id} onClick={() => void toggleTask(t, false)}>Deactivate</Button>
+                        ) : t.status === 'paused' ? (
+                          <Button tone="green" className="btn-sm" disabled={busyId === t.id} onClick={() => void toggleTask(t, true)}>Activate</Button>
+                        ) : null}
+                        {t.status !== 'deleted' ? (
+                          <Button tone="danger" className="btn-sm" disabled={busyId === t.id} onClick={() => void deleteTask(t)}>Delete</Button>
+                        ) : null}
                       </div>
                     </td>
                   </tr>

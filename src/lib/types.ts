@@ -415,7 +415,7 @@ export type VideoCampaignActionType =
   | 'test' | 'feedback' | 'wishlist' | 'cart' | 'claim' | 'quiz'
   | 'read' | 'trial' | 'attend' | 'verify' | 'compare'
 
-export type VideoCampaignStatus = 'active' | 'completed' | 'cancelled'
+export type VideoCampaignStatus = 'active' | 'paused' | 'completed' | 'cancelled'
 
 export interface VideoCampaign {
   id: string
