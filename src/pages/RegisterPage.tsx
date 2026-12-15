@@ -9,7 +9,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { Eye, EyeOff, Gift, Lock, Mail, ShieldCheck, User, UserPlus, Wallet, Zap, Clapperboard } from 'lucide-react'
+import { Eye, EyeOff, Gift, Lock, LogIn, Mail, User, UserPlus, Wallet, Clapperboard } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { isNativeApp } from '../services/admob.service'
 import { supabase } from '../lib/supabase'
@@ -78,11 +78,10 @@ export function RegisterPage() {
               <img className="profile-avatar" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-avatar.png" alt="Your new profile avatar" />
             </div>
             <h1>Create your account</h1>
-            <p>Start earning Taka in under a minute.</p>
             <ul className="auth-perks">
-              <li className="auth-feature"><Icon3D icon={Gift} tone="rose" size="sm" /> Free to join — start earning today</li>
-              <li className="auth-feature"><Icon3D icon={Clapperboard} tone="violet" size="sm" /> Videos, tasks &amp; publisher campaigns</li>
-              <li className="auth-feature"><Icon3D icon={Wallet} tone="green" size="sm" /> Real Taka payout to bKash / Nagad</li>
+              <li className="auth-feature"><Icon3D icon={Gift} tone="rose" size="sm" /> Free to Join</li>
+              <li className="auth-feature"><Icon3D icon={Clapperboard} tone="violet" size="sm" /> Videos &amp; Tasks</li>
+              <li className="auth-feature"><Icon3D icon={Wallet} tone="green" size="sm" /> Taka Payout</li>
             </ul>
           </div>
 
@@ -158,35 +157,10 @@ export function RegisterPage() {
                 <UserPlus size={18} /> {busy ? 'Creating…' : 'Create account'}
               </Button>
             </form>
-            <p className="auth-switch">
-              Already have an account? <Link to="/login">Log in</Link>
-            </p>
-            <p className="auth-terms muted">
-              By registering you agree to the <Link to="/terms">Terms</Link> and{' '}
-              <Link to="/privacy">Privacy Policy</Link>.
-            </p>
-            <Link to="/" className="auth-back">
-              ← Back to the website
-            </Link>
+            <Link to="/login" className="auth-switch-link"><LogIn size={17} /> Log in</Link>
+            <p className="auth-terms muted"><Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy Policy</Link></p>
           </div>
 
-          <div className="auth-trust">
-            <div className="auth-trust-item">
-              <Icon3D icon={ShieldCheck} tone="gold" size="sm" />
-              <strong>100% Secure</strong>
-              <span>Your account and balance stay protected with encrypted sign-in.</span>
-            </div>
-            <div className="auth-trust-item">
-              <Icon3D icon={Zap} tone="blue" size="sm" />
-              <strong>Instant verify</strong>
-              <span>Deposits verify automatically in seconds — no waiting, no manual steps.</span>
-            </div>
-            <div className="auth-trust-item">
-              <Icon3D icon={Wallet} tone="green" size="sm" />
-              <strong>Real Taka payout</strong>
-              <span>Earn from tasks &amp; videos and withdraw real Taka to bKash or Nagad.</span>
-            </div>
-          </div>
         </div>
       </main>
     </div>

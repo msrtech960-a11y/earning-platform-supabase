@@ -4462,3 +4462,12 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 @media (min-width:1024px){
   body:not(.is-native) .dual-balance.single-balance{grid-template-columns:1fr}
 }
+
+/* Auth clean design 2026-12-15: no helper text, icon-tile perks, switch button */
+.auth-perks{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;list-style:none;margin:16px 0 2px;padding:0;position:relative;z-index:1}
+.auth-perks li{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:12px;font-weight:750;padding:6px 11px 6px 6px;border-radius:999px;backdrop-filter:blur(6px)}
+.auth-switch-link{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;padding:13px;border-radius:14px;border:1.5px solid var(--gold,#f5c542);background:linear-gradient(180deg,#fff8e1,#fff);color:var(--navy,#1d2b53);font-weight:800;font-size:14.5px;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.auth-switch-link:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(245,197,66,.35)}
+.auth-hero{border-radius:26px}
+.auth-card{margin-top:16px}
+@media(min-width:1024px){body:not(.is-native) .auth-perks{justify-content:flex-start}body:not(.is-native) .auth-perks li{font-size:13px;padding:8px 14px 8px 8px}body:not(.is-native) .auth-card{margin-top:0}}

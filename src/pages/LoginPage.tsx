@@ -9,7 +9,7 @@ import { isNativeApp } from '../services/admob.service'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Eye, EyeOff, KeyRound, Lock, LogIn, Mail, ShieldCheck, Wallet, Zap, Clapperboard, Megaphone } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, Lock, LogIn, Mail, UserPlus, Wallet, Clapperboard, Megaphone } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { Button, Icon3D, Notice, TextInput } from '../components/ui'
 
@@ -77,7 +77,6 @@ export function LoginPage() {
                 <img className="profile-avatar" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-shield-lock.png" alt="Shield with a gold padlock" />
               </div>
               <h1>Set a new password</h1>
-              <p>Choose a new password for your account.</p>
             </div>
             <div className="auth-card">
               {error ? <Notice tone="error">{error}</Notice> : null}
@@ -139,11 +138,10 @@ export function LoginPage() {
               <img className="profile-avatar" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-shield-lock.png" alt="Shield with a gold padlock" />
             </div>
             <h1>Welcome back</h1>
-            <p>Log in to continue earning Taka.</p>
             <ul className="auth-perks">
-              <li className="auth-feature"><Icon3D icon={Clapperboard} tone="violet" size="sm" /> Watch videos &amp; complete tasks to earn</li>
-              <li className="auth-feature"><Icon3D icon={Megaphone} tone="amber" size="sm" /> Publish campaigns and grow your links</li>
-              <li className="auth-feature"><Icon3D icon={Wallet} tone="green" size="sm" /> Fast Taka withdrawal, anytime</li>
+              <li className="auth-feature"><Icon3D icon={Clapperboard} tone="violet" size="sm" /> Videos &amp; Tasks</li>
+              <li className="auth-feature"><Icon3D icon={Megaphone} tone="amber" size="sm" /> Campaigns</li>
+              <li className="auth-feature"><Icon3D icon={Wallet} tone="green" size="sm" /> Taka Payout</li>
             </ul>
           </div>
 
@@ -217,34 +215,9 @@ export function LoginPage() {
                 </form>
               </div>
             ) : null}
-            <div className="auth-divider">New here?</div>
-            <p className="auth-switch">
-              No account yet? <Link to="/register">Create a free account</Link>
-            </p>
-            {!nativeApp ? (
-              <Link to="/" className="auth-back">
-                ← Back to the website
-              </Link>
-            ) : null}
+            <Link to="/register" className="auth-switch-link"><UserPlus size={17} /> Create a free account</Link>
           </div>
 
-          <div className="auth-trust">
-            <div className="auth-trust-item">
-              <Icon3D icon={ShieldCheck} tone="gold" size="sm" />
-              <strong>100% Secure</strong>
-              <span>Your account and balance stay protected with encrypted sign-in.</span>
-            </div>
-            <div className="auth-trust-item">
-              <Icon3D icon={Zap} tone="blue" size="sm" />
-              <strong>Instant verify</strong>
-              <span>Deposits verify automatically in seconds — no waiting, no manual steps.</span>
-            </div>
-            <div className="auth-trust-item">
-              <Icon3D icon={Wallet} tone="green" size="sm" />
-              <strong>Real Taka payout</strong>
-              <span>Earn from tasks &amp; videos and withdraw real Taka to bKash or Nagad.</span>
-            </div>
-          </div>
         </div>
       </main>
     </div>
