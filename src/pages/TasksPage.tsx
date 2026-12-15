@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
-import { Check, ChevronDown, ClipboardList, Clock3, Globe, History, Inbox, ListChecks, Pencil, Rocket, Trash2, X } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, Check, ChevronDown, ClipboardList, Clock3, Globe, History, Inbox, ListChecks, Pencil, Rocket, Trash2, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -92,9 +92,11 @@ export function TasksPage() {
   const [reviewSubs, setReviewSubs] = useState<TaskSubmission[]>([])
   const [feedSubs, setFeedSubs] = useState<Record<string, { total: number; approved: number }>>({})
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [sortOpen, setSortOpen] = useState(false)
   const [platformPickerOpen, setPlatformPickerOpen] = useState(false)
   const [history, setHistory] = useState<{ id: string; title: string; platform: string; reward: number; status: string; created_at: string }[]>([])
   const [category, setCategory] = useState('All')
+  const [sort, setSort] = useState<'old' | 'new' | 'reward-high' | 'reward-low'>('old')
 
   const load = async () => {
     if (!user) return
@@ -161,11 +163,11 @@ export function TasksPage() {
   }
 
   useEffect(() => {
-    if (!historyOpen && !platformPickerOpen) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setHistoryOpen(false); setPlatformPickerOpen(false) } }
+    if (!historyOpen && !platformPickerOpen && !sortOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setHistoryOpen(false); setPlatformPickerOpen(false); setSortOpen(false) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [historyOpen, platformPickerOpen])
+  }, [historyOpen, platformPickerOpen, sortOpen])
 
   const liveTick = useLiveTick()
   useEffect(() => {
@@ -248,12 +250,16 @@ export function TasksPage() {
   }
 
   const categories = ['All', ...new Set(tasks.map((t) => matchPlatform(t.platform) ?? t.platform).filter(Boolean) as string[])]
-  // No sort control on Tasks (William 2026-12-15): earliest
-  // published task always stays on top.
   const visibleTasks = tasks
     .filter((t) => category === 'All' || (matchPlatform(t.platform) ?? t.platform) === category)
     .slice()
-    .sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
+    .sort((a, b) => {
+      const olderFirst = +new Date(a.created_at) - +new Date(b.created_at)
+      if (sort === 'reward-high') return (Number(b.reward) - Number(a.reward)) || olderFirst
+      if (sort === 'reward-low') return (Number(a.reward) - Number(b.reward)) || olderFirst
+      if (sort === 'old') return olderFirst
+      return +new Date(b.created_at) - +new Date(a.created_at)
+    })
 
   const submissionsCard = (
     <Card className="mt tasks-submissions-card">
@@ -411,6 +417,11 @@ export function TasksPage() {
               <ChevronDown size={20} strokeWidth={2.6} className="vc-platform-picker-chev" />
             </button>
             <div className="tasks-sort-history-tools">
+              <button type="button" className="vc-tool-btn" onClick={() => setSortOpen(true)} aria-haspopup="dialog" aria-expanded={sortOpen}>
+                <span className="vc-tool-icon vc-tool-icon-sort">{sort === 'reward-low' ? <ArrowUpNarrowWide size={17} strokeWidth={2.5} /> : sort === 'new' ? <Clock3 size={17} strokeWidth={2.5} /> : <ArrowDownNarrowWide size={17} strokeWidth={2.5} />}</span>
+                <span className="vc-tool-text"><b>{sort === 'reward-high' ? 'High to low' : sort === 'reward-low' ? 'Low to high' : sort === 'new' ? 'Newest first' : 'Sort'}</b><small>{sort === 'old' ? 'Reward' : 'Sort'}</small></span>
+                <ChevronDown size={16} strokeWidth={2.6} className="vc-tool-chev" />
+              </button>
               <button type="button" className="vc-tool-btn" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog" aria-expanded={historyOpen}>
                 <span className="vc-tool-icon vc-tool-icon-history"><History size={17} strokeWidth={2.5} /></span>
                 <span className="vc-tool-text"><b>My history</b><small>{history.filter((h) => h.status === 'pending').length} pending · {history.filter((h) => h.status === 'approved').length} paid</small></span>
@@ -441,6 +452,15 @@ export function TasksPage() {
                 Category
                 <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Select category">
                   {categories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
+                </select>
+              </label>
+              <label>
+                Sort
+                <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort jobs">
+                  <option value="old" hidden>Sort</option>
+                  <option value="new">Newest first</option>
+                  <option value="reward-high">Reward: high to low</option>
+                  <option value="reward-low">Reward: low to high</option>
                 </select>
               </label>
             </div>
@@ -544,6 +564,31 @@ export function TasksPage() {
                   </button>
                 )
               })}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {sortOpen ? (
+        <div className="sheet-overlay vc-platform-overlay" role="presentation" onClick={() => setSortOpen(false)}>
+          <div className="sheet vc-platform-sheet vc-sort-sheet" role="dialog" aria-modal="true" aria-label="Sort tasks" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head"><h3>Sort tasks</h3>
+              <button type="button" className="sheet-close" aria-label="Close" onClick={() => setSortOpen(false)}><X size={17} strokeWidth={2.6} /></button>
+            </div>
+            <div className="vc-sort-list">
+              {([
+                { value: 'reward-high', label: 'Reward: high to low', hint: 'Biggest reward first', icon: ArrowDownNarrowWide, tone: 'green' },
+                { value: 'reward-low', label: 'Reward: low to high', hint: 'Smallest reward first', icon: ArrowUpNarrowWide, tone: 'amber' },
+                { value: 'new', label: 'Newest first', hint: 'Latest tasks on top', icon: Clock3, tone: 'blue' },
+              ] as const).map((o) => (
+                <button key={o.value} type="button" aria-pressed={sort === o.value}
+                  className={`vc-sort-option${sort === o.value ? ' selected' : ''}`}
+                  onClick={() => { setSort(o.value); setSortOpen(false) }}>
+                  <Icon3D icon={o.icon} tone={o.tone} size="md" />
+                  <span className="vc-sort-option-text"><b>{o.label}</b><small>{o.hint}</small></span>
+                  {sort === o.value ? <span className="vc-platform-tile-check vc-sort-check"><Check size={13} strokeWidth={3.2} /></span> : null}
+                </button>
+              ))}
             </div>
           </div>
         </div>

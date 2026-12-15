@@ -4101,13 +4101,14 @@ body.is-native .tasks-page .vc-tool-text b{font-size:12.5px;white-space:nowrap;o
 body.is-native .tasks-page .vc-tool-text small{font-size:10px;white-space:nowrap;overflow:visible;text-overflow:clip}
 body.is-native .tasks-page .vc-tool-chev{display:none}
 
-/* Tasks tools (William 2026-12-15): All platforms full width,
-   My history full width underneath (sort removed from Tasks
-   only; Videos keeps its sort). */
+/* Tasks Sort same as Videos (William
+   2026-12-15): All platforms full width, Sort + My history row
+   underneath with the same professional icon tiles; tool labels
+   fit fully on mobile. Desktop unchanged. */
 .tasks-sort-history-tools{display:none}
 @media (max-width:1023px){
   .tasks-page .tasks-mobile-tools{grid-template-columns:1fr;gap:0}
-  .tasks-page .tasks-sort-history-tools{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+  .tasks-page .tasks-sort-history-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
   .tasks-page .tasks-platform-picker-btn{min-height:52px}
   .videos-page .vc-tool-btn{gap:6px;padding:6px 8px 6px 6px}
   .videos-page .vc-tool-icon{width:30px;height:30px;border-radius:10px}
@@ -4116,7 +4117,7 @@ body.is-native .tasks-page .vc-tool-chev{display:none}
   .videos-page .vc-tool-chev{display:none}
 }
 body.is-native .tasks-page .tasks-mobile-tools{grid-template-columns:1fr;gap:0}
-body.is-native .tasks-page .tasks-sort-history-tools{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+body.is-native .tasks-page .tasks-sort-history-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 body.is-native .tasks-page .tasks-platform-picker-btn{min-height:52px}
 body.is-native .videos-page .vc-tool-btn{gap:6px;padding:6px 8px 6px 6px}
 body.is-native .videos-page .vc-tool-icon{width:30px;height:30px;border-radius:10px}
