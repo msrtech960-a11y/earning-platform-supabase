@@ -104,7 +104,7 @@ export function AdminOverview() {
   const [series, setSeries] = useState<DayPoint[]>([])
   const [deposits, setDeposits] = useState<Deposit[]>([])
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([])
-  const [emails, setEmails] = useState<Record<string, string>>({})
+  const [names, setNames] = useState<Record<string, string>>({})
   const [queues, setQueues] = useState<{ label: string; count: number; to: string }[]>([])
 
   const liveTick = useRealtimeTick()
@@ -162,12 +162,12 @@ export function AdminOverview() {
       const depList = (depData.data ?? []) as Deposit[]
       const wdList = (wdData.data ?? []) as Withdrawal[]
       setDeposits(depList); setWithdrawals(wdList)
-      const ids = [...new Set(wdList.map((w) => w.user_id))]
+      const ids = [...new Set([...depList.map((d) => d.user_id), ...wdList.map((w) => w.user_id)])]
       if (ids.length) {
-        const { data } = await supabase.from('profiles').select('id,email').in('id', ids)
+        const { data } = await supabase.from('profiles').select('id,email,name,display_name').in('id', ids)
         const map: Record<string, string> = {}
-        for (const p of (data ?? []) as Profile[]) map[p.id] = p.email
-        setEmails(map)
+        for (const p of (data ?? []) as Profile[]) map[p.id] = p.display_name || p.name || p.email
+        setNames(map)
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'Failed to load overview.') }
     finally { setLoading(false) }
@@ -212,8 +212,8 @@ export function AdminOverview() {
           <div className="ov-card-head"><h2>Recent deposits</h2><Link className="ov-more" to="/admin/deposits">View all</Link></div>
           {deposits.length === 0 ? <EmptyState title="No deposits yet" /> : deposits.map((d) => (
             <div className="list-row" key={d.id}>
-              <div className="list-row-main"><div className="list-row-title">{d.user_email ?? d.user_id}</div>
-                <div className="list-row-sub">{d.trx_id} · {d.method_name} · {formatDate(d.created_at)}</div></div>
+              <div className="list-row-main"><div className="list-row-title">{names[d.user_id] ?? d.user_email ?? 'User'}</div>
+                <div className="list-row-sub">{d.method_name} · {formatDate(d.created_at)}</div></div>
               <div className="list-row-amount">{formatTaka(Number(d.amount))}</div>{statusBadge(d.status)}
             </div>))}
         </Card>
@@ -221,7 +221,7 @@ export function AdminOverview() {
           <div className="ov-card-head"><h2>Recent withdrawals</h2><Link className="ov-more" to="/admin/withdrawals">View all</Link></div>
           {withdrawals.length === 0 ? <EmptyState title="No withdrawals yet" /> : withdrawals.map((w) => (
             <div className="list-row" key={w.id}>
-              <div className="list-row-main"><div className="list-row-title">{emails[w.user_id] ?? w.user_id}</div>
+              <div className="list-row-main"><div className="list-row-title">{names[w.user_id] ?? 'User'}</div>
                 <div className="list-row-sub">{w.method} · {formatDate(w.created_at)}</div></div>
               <div className="list-row-amount">{formatTaka(Number(w.amount))}</div>{statusBadge(w.status)}
             </div>))}

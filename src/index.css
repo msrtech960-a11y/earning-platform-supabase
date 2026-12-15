@@ -4604,3 +4604,11 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .admin-main .admin-users-compact .small{font-size:11.5px}
 .admin-main .admin-users-compact .empty-state{padding:18px 14px}
 @media(max-width:760px){.admin-main .admin-users-compact .card-3d{padding:10px}.admin-main .admin-users-compact table.data td,.admin-main .admin-users-compact table.data th{padding:6px 8px}}
+/* Admin Transactions: readable columns, no squeezed vertical text (2026-12-15) */
+.admin-main table.admin-tx-table{min-width:780px}
+.admin-main table.admin-tx-table td{vertical-align:middle;word-break:normal;overflow-wrap:normal}
+.admin-main .admin-tx-nowrap{white-space:nowrap}
+.admin-main .admin-tx-user{min-width:170px}
+.admin-main .admin-tx-subject{min-width:190px}
+.admin-main .admin-tx-name{font-weight:650;color:var(--ink);line-height:1.35}
+.admin-main .admin-tx-email{word-break:break-all}
