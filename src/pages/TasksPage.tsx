@@ -418,8 +418,8 @@ export function TasksPage() {
             </button>
             <div className="tasks-sort-history-tools">
               <button type="button" className="vc-tool-btn" onClick={() => setSortOpen(true)} aria-haspopup="dialog" aria-expanded={sortOpen}>
-                <span className="vc-tool-icon vc-tool-icon-sort">{sort === 'reward-low' ? <ArrowUpNarrowWide size={17} strokeWidth={2.5} /> : sort === 'old' ? <History size={17} strokeWidth={2.5} /> : sort === 'new' ? <Clock3 size={17} strokeWidth={2.5} /> : <ArrowDownNarrowWide size={17} strokeWidth={2.5} />}</span>
-                <span className="vc-tool-text"><b>{sort === 'reward-high' ? 'High to low' : sort === 'reward-low' ? 'Low to high' : sort === 'old' ? 'Oldest first' : 'Newest first'}</b><small>Sort reward</small></span>
+                <span className="vc-tool-icon vc-tool-icon-sort">{sort === 'reward-low' ? <ArrowUpNarrowWide size={17} strokeWidth={2.5} /> : sort === 'new' ? <Clock3 size={17} strokeWidth={2.5} /> : <ArrowDownNarrowWide size={17} strokeWidth={2.5} />}</span>
+                <span className="vc-tool-text"><b>{sort === 'reward-high' ? 'High to low' : sort === 'reward-low' ? 'Low to high' : sort === 'new' ? 'Newest first' : 'Sort'}</b><small>{sort === 'old' ? 'Reward' : 'Sort'}</small></span>
                 <ChevronDown size={16} strokeWidth={2.6} className="vc-tool-chev" />
               </button>
               <button type="button" className="vc-tool-btn" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog" aria-expanded={historyOpen}>
@@ -457,7 +457,7 @@ export function TasksPage() {
               <label>
                 Sort
                 <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort jobs">
-                  <option value="old">Oldest first</option>
+                  <option value="old" hidden>Sort</option>
                   <option value="new">Newest first</option>
                   <option value="reward-high">Reward: high to low</option>
                   <option value="reward-low">Reward: low to high</option>
@@ -577,7 +577,6 @@ export function TasksPage() {
             </div>
             <div className="vc-sort-list">
               {([
-                { value: 'old', label: 'Oldest first', hint: 'Earliest tasks on top', icon: History, tone: 'violet' },
                 { value: 'reward-high', label: 'Reward: high to low', hint: 'Biggest reward first', icon: ArrowDownNarrowWide, tone: 'green' },
                 { value: 'reward-low', label: 'Reward: low to high', hint: 'Smallest reward first', icon: ArrowUpNarrowWide, tone: 'amber' },
                 { value: 'new', label: 'Newest first', hint: 'Latest tasks on top', icon: Clock3, tone: 'blue' },
