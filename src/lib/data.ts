@@ -197,3 +197,13 @@ export async function fetchMyReferrals(profile: Profile): Promise<MyReferral[]> 
 export function referralLink(code: string): string {
   return `${window.location.origin}/#/register?ref=${encodeURIComponent(code)}`
 }
+
+/** Publisher spend total incl. admin percent — UI shows final total only. */
+export function applySpendFee(amount: number, percent: number): number {
+  const pct = Math.min(Math.max(Number(percent) || 0, 0), 100)
+  return Math.round(amount * (1 + pct / 100) * 1000) / 1000
+}
+export async function fetchSpendFeePercent(): Promise<number> {
+  const settings = await fetchSettings()
+  return Math.min(Math.max(settingNum(settings, 'publisher_spend_fee_percent', 0), 0), 100)
+}

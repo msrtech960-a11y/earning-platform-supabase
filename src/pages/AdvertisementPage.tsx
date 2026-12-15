@@ -8,6 +8,7 @@ import { CalendarDays, ImagePlus, Megaphone, RefreshCw, Rocket, Trash2 } from 'l
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { prepareBannerImage } from '../lib/compressImage'
+import { applySpendFee, fetchSpendFeePercent } from '../lib/data'
 import { Badge, Button, Card, EmptyState, Field, Notice, Spinner, TextArea, TextInput, formatDate, formatTaka, Icon3D } from '../components/ui'
 
 interface Pkg { id: string; name: string; days: number; price: number }
@@ -20,6 +21,7 @@ export function AdvertisementPage() {
   const [pkgs, setPkgs] = useState<Pkg[]>([])
   const [reqs, setReqs] = useState<Req[]>([])
   const [balance, setBalance] = useState(0)
+  const [spendFee, setSpendFee] = useState(0)
   const [sel, setSel] = useState('')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -42,6 +44,7 @@ export function AdvertisementPage() {
     else { setMissing(false); setPkgs((p.data ?? []) as Pkg[]); if (!sel && p.data?.[0]) setSel(p.data[0].id) }
     setReqs((r.data ?? []) as Req[])
     setBalance(Number(w.data?.publisher_balance ?? 0))
+    void fetchSpendFeePercent().then(setSpendFee)
     setLoading(false)
   }
   const liveTick = useLiveTick()
@@ -69,7 +72,8 @@ export function AdvertisementPage() {
     if (!title.trim()) { setErr('Give your banner a name.'); return }
     if (!description.trim()) { setErr('Write a short description for admin check.'); return }
     if (!imageUrl) { setErr('Upload your banner image first.'); return }
-    if (balance < Number(pkg.price)) { setErr(`Not enough Deposit balance. Need ${formatTaka(pkg.price)}, you have ${formatTaka(balance)}.`); return }
+    const charge = applySpendFee(Number(pkg.price), spendFee)
+    if (balance < charge) { setErr(`Not enough Deposit balance. Need ${formatTaka(charge)}, you have ${formatTaka(balance)}.`); return }
     setBusy(true); setErr(''); setMsg('')
     let { data, error } = await supabase.rpc('submit_ad_request', { p_package: pkg.id, p_title: title.trim(), p_description: description.trim(), p_link: link.trim(), p_image: imageUrl })
     if (error) { // migration 0046 not run yet — old signature, description saves after setup
@@ -108,7 +112,7 @@ export function AdvertisementPage() {
               <Icon3D icon={CalendarDays} tone={sel === p.id ? 'gold' : 'navy'} size="sm" />
               <div style={{ fontWeight: 800, marginTop: 8 }}>{p.name}</div>
               <div style={{ color: '#64748b', fontSize: 13 }}>{p.days} days live</div>
-              <div style={{ fontWeight: 800, color: '#16a34a', fontSize: 18 }}>{formatTaka(p.price)}</div>
+              <div style={{ fontWeight: 800, color: '#16a34a', fontSize: 18 }}>{formatTaka(applySpendFee(Number(p.price), spendFee))}</div>
               {sel === p.id ? <Badge tone="gold">Selected</Badge> : null}
             </button>
           ))}

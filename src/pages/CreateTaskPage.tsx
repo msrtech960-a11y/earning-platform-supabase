@@ -21,7 +21,7 @@ import { BadgeCheck, BookOpen, Bookmark, Bug, Check, ClipboardCheck, ClipboardLi
 import type { LucideIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { fetchWallet } from '../lib/data'
+import { applySpendFee, fetchSpendFeePercent, fetchWallet } from '../lib/data'
 import type { VideoCampaignActionType } from '../lib/types'
 import { Button, Card, Field, Icon3D, Notice, TextInput, formatTaka } from '../components/ui'
 import { CampaignImagePicker } from '../components/CampaignImagePicker'
@@ -140,6 +140,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
   const [deviceTarget, setDeviceTarget] = useState<DeviceTarget>('both')
   const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
   const [balance, setBalance] = useState(0)
+  const [spendFee, setSpendFee] = useState(0)
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -152,12 +153,13 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
     [availableActions, selected],
   )
   const totalCost = rewardNum > 0 && quantityNum >= 1
-    ? Math.round(rewardNum * quantityNum * 1000) / 1000
+    ? applySpendFee(rewardNum * quantityNum, spendFee)
     : null
   const insufficient = totalCost !== null && totalCost > balance
 
   useEffect(() => {
     if (!user) return
+    void fetchSpendFeePercent().then(setSpendFee)
     void fetchWallet(user.id).then((w) => {
       setBalance(Number(w?.publisher_balance ?? 0))
     })

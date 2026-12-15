@@ -42,6 +42,7 @@ export function AdminSettings() {
   const [binanceWithdrawRate, setBinanceWithdrawRate] = useState('125')
   const [usdDisplayRate, setUsdDisplayRate] = useState('127')
   const [forgotEnabled, setForgotEnabled] = useState(true)
+  const [spendFeePercent, setSpendFeePercent] = useState('0')
   const [forgotSaving, setForgotSaving] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -64,6 +65,7 @@ export function AdminSettings() {
     setBinanceDepositRate(String(settingNum(settings, 'binance_deposit_rate', 120)))
     setBinanceWithdrawRate(String(settingNum(settings, 'binance_withdraw_rate', 125)))
     setUsdDisplayRate(String(settingNum(settings, 'usd_display_rate', 127)))
+    setSpendFeePercent(String(settingNum(settings, 'publisher_spend_fee_percent', 0)))
     const ac = settings['app_control'] as Record<string, unknown> | undefined
     setForgotEnabled(typeof ac?.forgotPasswordEnabled === 'boolean' ? ac.forgotPasswordEnabled : settingBool(settings, 'forgot_password_enabled', true))
     setLoading(false)
@@ -103,6 +105,7 @@ export function AdminSettings() {
       ['binance_deposit_rate', Math.max(0, Number(binanceDepositRate))],
       ['binance_withdraw_rate', Math.max(0, Number(binanceWithdrawRate))],
       ['usd_display_rate', Math.max(0, Number(usdDisplayRate))],
+      ['publisher_spend_fee_percent', Math.min(100, Math.max(0, Number(spendFeePercent)))],
     ]
     for (const [key, value] of entries) {
       if (typeof value === 'number' && !Number.isFinite(value)) {
@@ -161,6 +164,10 @@ export function AdminSettings() {
         <h3 className="mt">Display currency rate</h3>
         <Field label="USD display rate — 1 USD = ? Tk (সব user-এর Account currency switch)">
           <TextInput type="number" min="0" step="0.01" value={usdDisplayRate} onChange={(e) => setUsdDisplayRate(e.target.value)} />
+        </Field>
+        <h3 className="mt">Publisher spend fee</h3>
+        <Field label="Publisher spend fee (%) — Publisher যত spend করবে তার সাথে এই percent extra কাটবে (user শুধু total দেখবে)">
+          <TextInput type="number" min="0" max="100" step="0.01" value={spendFeePercent} onChange={(e) => setSpendFeePercent(e.target.value)} />
         </Field>
         <h3 className="mt">Forgot password</h3>
         <button type="button" className={`vc-vpn-toggle${forgotEnabled ? ' vc-vpn-on' : ''}`} disabled={forgotSaving} onClick={() => void toggleForgot()}>
