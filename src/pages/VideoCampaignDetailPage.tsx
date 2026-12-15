@@ -9,6 +9,7 @@ import { useAuth } from '../lib/auth'
 import { useLiveTick } from '../lib/liveSync'
 import { showInterstitialAd } from '../services/admob.service'
 import { ActionBadges, PlatformIcon, VpnBadge, campaignOpenLabel, compressProof } from '../components/VideoCampaigns'
+import { DeviceBadge, DeviceNote } from '../components/DeviceTarget'
 import type { VideoCampaign, VideoCampaignSubmission } from '../lib/types'
 import { Button, Card, EmptyState, Icon3D, Notice, Spinner, formatDate, formatTaka, statusBadge } from '../components/ui'
 import { PublisherProfileCard } from '../components/PublisherProfile'
@@ -121,6 +122,7 @@ export function VideoCampaignDetailPage() {
         </div>
         <div className="vc-job-chips">
           <VpnBadge required={campaign.vpn_required} note={campaign.vpn_note} />
+          <DeviceBadge row={campaign} />
           <ActionBadges actions={actions} />
         </div>
         <div className="vc-job-progress">
@@ -151,6 +153,8 @@ export function VideoCampaignDetailPage() {
           ? <>VPN <strong>required</strong>{campaign.vpn_note ? <> — {campaign.vpn_note}</> : null}</>
           : <>VPN <strong>not required</strong></>}</span>
       </div>
+
+      <DeviceNote row={campaign} />
 
       <PublisherProfileCard publisherId={campaign.publisher_id} fallback={publisher} />
 

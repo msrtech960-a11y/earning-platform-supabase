@@ -91,6 +91,8 @@ export interface Task {
   completed_count?: number | null
   vpn_required?: boolean | null
   vpn_note?: string | null
+  /** Device target (migration 0044; null/absent = mobile + computer). */
+  device_target?: string | null
   status: TaskStatus
   created_by: string
   created_at: string
@@ -438,6 +440,8 @@ export interface VideoCampaign {
   vpn_required?: boolean | null
   /** VPN country / note from publisher (migration 0024). */
   vpn_note?: string | null
+  /** Device target (migration 0044; null/absent = mobile + computer). */
+  device_target?: string | null
   /** Admin record only — never display to users. */
   proof_price: number
   /** Admin record only — never display to users. */

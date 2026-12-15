@@ -16,6 +16,8 @@ import { useAppConfig } from '../lib/appConfig'
 import type { Task, TaskSubmission } from '../lib/types'
 import { ActionBadges } from '../components/VideoCampaigns'
 import { ConnectionBadge, ConnectionModePicker, connectionColumns, taskConnectionMode } from '../components/ConnectionMode'
+import { DeviceBadge, DeviceTargetPicker, rowDeviceTarget } from '../components/DeviceTarget'
+import type { DeviceTarget } from '../components/DeviceTarget'
 import type { ConnectionMode } from '../components/ConnectionMode'
 import { ProofThumbs } from '../components/ProofImageViewer'
 import {
@@ -308,6 +310,7 @@ export function TasksPage() {
                     </div>
                     <div className="vc-job-chips">
                       <ConnectionBadge task={t} />
+                      <DeviceBadge row={t} />
                       <ActionBadges actions={t.required_actions} />
                     </div>
                     <div className="vc-job-progress">
@@ -486,6 +489,7 @@ export function TasksPage() {
                       </div>
                       <div className="vc-job-chips">
                         <ConnectionBadge task={t} />
+                        <DeviceBadge row={t} />
                         <ActionBadges actions={t.required_actions} />
                       </div>
                     </div>
@@ -653,6 +657,7 @@ function TaskEditPanel({ task, onDone, onError }: {
   const [quantity, setQuantity] = useState(task.quantity ? String(task.quantity) : '')
   const [connMode, setConnMode] = useState<ConnectionMode>(taskConnectionMode(task))
   const [connNote, setConnNote] = useState(task.vpn_note ?? '')
+  const [deviceTarget, setDeviceTarget] = useState<DeviceTarget>(rowDeviceTarget(task))
   const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
   const [busy, setBusy] = useState(false)
   const { user } = useAuth()
@@ -689,11 +694,14 @@ function TaskEditPanel({ task, onDone, onError }: {
       p_quantity: Math.floor(Number(quantity) || 0) >= 1 ? Math.floor(Number(quantity)) : null,
       p_vpn_required: connMode === 'vpn',
       p_vpn_note: connMode === 'none' ? '' : connNote.trim(),
+      p_device_target: deviceTarget,
     })
     setBusy(false)
     if (error) {
       if (newImageUrl) await deleteCampaignImage(newImageUrl)
-      return onError(/p_image_url/i.test(error.message)
+      return onError(/p_device_target/i.test(error.message)
+        ? 'Device option is not active yet — migration 0044 must be run first.'
+        : /p_image_url/i.test(error.message)
         ? 'Task image is not active yet — migration 0028 must be run first.'
         : /update_own_task|schema cache|function/i.test(error.message)
           ? 'Edit is not active yet — migration 0027 must be run first.' : error.message)
@@ -710,7 +718,7 @@ function TaskEditPanel({ task, onDone, onError }: {
       title: title.trim(), description: description.trim(), type,
       platform: platformForTaskType(type), url: link.trim() || null,
       reward: rewardNum, country: null,
-      ...connectionColumns(connMode, connNote), status: 'active',
+      ...connectionColumns(connMode, connNote), device_target: deviceTarget, status: 'active',
       proof_images: Math.min(5, Math.max(1, proofImages || 1)),
       quantity: Math.floor(Number(quantity) || 0) >= 1 ? Math.floor(Number(quantity)) : task.quantity ?? null,
       image_url: newImageUrl ?? (imageState.removed ? null : task.image_url ?? null),
@@ -738,6 +746,11 @@ function TaskEditPanel({ task, onDone, onError }: {
         <span className="vc-step-hint">select one — worker sees it on the task</span>
       </div>
       <ConnectionModePicker mode={connMode} note={connNote} onMode={setConnMode} onNote={setConnNote} />
+      <div className="vc-step conn-edit-step">
+        <span className="vc-step-title">Device</span>
+        <span className="vc-step-hint">optional — mobile, computer or both</span>
+      </div>
+      <DeviceTargetPicker target={deviceTarget} onTarget={setDeviceTarget} />
       <Button tone="gold" block disabled={busy} onClick={() => void save()}>
         <Rocket size={16} className="inline-ico" /> {busy ? 'Saving…' : 'Save & republish'}
       </Button>

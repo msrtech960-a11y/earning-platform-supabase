@@ -27,6 +27,8 @@ import { ArrowDownNarrowWide, ArrowUpNarrowWide, BadgeCheck, BellPlus, BookOpen,
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { CampaignImagePicker } from './CampaignImagePicker'
+import { DeviceBadge, DeviceTargetPicker, rowDeviceTarget } from './DeviceTarget'
+import type { DeviceTarget } from './DeviceTarget'
 import type { CampaignImageState } from './CampaignImagePicker'
 import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
 import { compressImageTo100KB } from '../lib/compressImage'
@@ -310,6 +312,7 @@ function PublisherCampaigns() {
   const [proofImages, setProofImages] = useState(1)
   const [vpnRequired, setVpnRequired] = useState(false)
   const [vpnNote, setVpnNote] = useState('')
+  const [deviceTarget, setDeviceTarget] = useState<DeviceTarget>('both')
   const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
 
   // Live total from the server (total only — proof fee stays hidden).
@@ -447,7 +450,26 @@ function PublisherCampaigns() {
       p_vpn_note: vpnRequired ? vpnNote.trim() : '',
       p_description: description.trim(),
       p_image_url: imageUrl,
+      p_device_target: deviceTarget,
     })
+    // Before migration 0044 the device param does not exist yet:
+    // retry without it only when 'both' was picked (nothing is lost);
+    // a mobile/computer pick must never silently become both.
+    if (rpcErr && /p_device_target/i.test(rpcErr.message)) {
+      if (deviceTarget !== 'both') {
+        if (imageUrl) await deleteCampaignImage(imageUrl)
+        setBusy(false)
+        return setError('Device option is not active yet — migration 0044 must be run first.')
+      }
+      const retry = await supabase.rpc('create_video_campaign', {
+        ...baseParams,
+        p_vpn_required: vpnRequired,
+        p_vpn_note: vpnRequired ? vpnNote.trim() : '',
+        p_description: description.trim(),
+        p_image_url: imageUrl,
+      })
+      data = retry.data; rpcErr = retry.error
+    }
     // Before migration 0026 the description param does not exist yet:
     // retry the old signature only when a link is given and no
     // description would be lost (never silently drop either).
@@ -496,6 +518,7 @@ function PublisherCampaigns() {
     setQuantity('')
     setVpnRequired(false)
     setVpnNote('')
+    setDeviceTarget('both')
     setImageState({ file: null, removed: false })
     await load()
   }
@@ -797,6 +820,12 @@ function PublisherCampaigns() {
               </Field>
             ) : null}
           </div>
+          <div className="vc-step">
+            <span className="vc-step-num">7</span>
+            <span className="vc-step-title">Device</span>
+            <span className="vc-step-hint">optional — mobile, computer or both</span>
+          </div>
+          <DeviceTargetPicker target={deviceTarget} onTarget={setDeviceTarget} />
           <div className="vc-summary">
             <div className="vc-summary-row">
               <span className="vc-sum-label"><Icon3D icon={Target} tone="violet" size="sm" /> Reward per task</span>
@@ -879,6 +908,7 @@ function PublisherCampaigns() {
                   </span>
                   <ActionBadges actions={c.required_actions} />
                   <VpnBadge required={c.vpn_required} note={c.vpn_note} />
+                  <DeviceBadge row={c} />
                 </div>
                 <div className="row-actions">
                   <Button tone="ghost" className="btn-sm" onClick={() => setEditingId(editingId === c.id ? '' : c.id)}>
@@ -976,6 +1006,7 @@ function CampaignEditPanel({ campaign, onDone, onError }: {
   const [description, setDescription] = useState(campaign.description ?? '')
   const [vpnRequired, setVpnRequired] = useState(!!campaign.vpn_required)
   const [vpnNote, setVpnNote] = useState(campaign.vpn_note ?? '')
+  const [deviceTarget, setDeviceTarget] = useState<DeviceTarget>(rowDeviceTarget(campaign))
   const [acts, setActs] = useState<string[]>(campaign.required_actions ?? ['view'])
   const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
   const [busy, setBusy] = useState(false)
@@ -1006,11 +1037,14 @@ function CampaignEditPanel({ campaign, onDone, onError }: {
       p_vpn_required: vpnRequired,
       p_vpn_note: vpnRequired ? vpnNote.trim() : '',
       p_image_url: newImageUrl ?? (imageState.removed ? '' : null),
+      p_device_target: deviceTarget,
     })
     setBusy(false)
     if (error) {
       if (newImageUrl) await deleteCampaignImage(newImageUrl)
-      return onError(/p_image_url/i.test(error.message)
+      return onError(/p_device_target/i.test(error.message)
+        ? 'Device option is not active yet — migration 0044 must be run first.'
+        : /p_image_url/i.test(error.message)
         ? 'Campaign image is not active yet — migration 0028 must be run first.'
         : /update_video_campaign|schema cache|function/i.test(error.message)
           ? 'Edit is not active yet — migration 0027 must be run first.' : error.message)
@@ -1077,6 +1111,11 @@ function CampaignEditPanel({ campaign, onDone, onError }: {
           </Field>
         ) : null}
       </div>
+      <div className="vc-step conn-edit-step">
+        <span className="vc-step-title">Device</span>
+        <span className="vc-step-hint">optional — mobile, computer or both</span>
+      </div>
+      <DeviceTargetPicker target={deviceTarget} onTarget={setDeviceTarget} />
       <Button tone="gold" block disabled={busy} onClick={() => void save()}>
         <Rocket size={16} className="inline-ico" /> {busy ? 'Saving…' : 'Save & republish'}
       </Button>
@@ -1344,6 +1383,7 @@ function WorkerCampaigns() {
                 </span>
                 <span className="vc-job-chips">
                   <VpnBadge required={c.vpn_required} note={c.vpn_note} />
+                  <DeviceBadge row={c} />
                   <ActionBadges actions={c.required_actions} />
                 </span>
                 <span className="vc-job-progress">

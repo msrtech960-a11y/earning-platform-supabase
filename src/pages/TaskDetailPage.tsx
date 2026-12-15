@@ -10,6 +10,7 @@ import { showInterstitialAd } from '../services/admob.service'
 import { ProofThumbs } from '../components/ProofImageViewer'
 import { ActionBadges, compressProof } from '../components/VideoCampaigns'
 import { ConnectionBadge, ConnectionNote } from '../components/ConnectionMode'
+import { DeviceBadge, DeviceNote } from '../components/DeviceTarget'
 import { taskCategory } from './CreateTaskPage'
 import { Check, ImagePlus } from 'lucide-react'
 import { PublisherProfileCard } from '../components/PublisherProfile'
@@ -179,6 +180,7 @@ export function TaskDetailPage() {
         </div>
         <div className="vc-job-chips">
           <ConnectionBadge task={task} />
+          <DeviceBadge row={task} />
           <ActionBadges actions={task.required_actions} />
         </div>
         {task.image_url ? (
@@ -186,6 +188,7 @@ export function TaskDetailPage() {
         ) : null}
         {task.description ? <div className="vc-desc-box"><p className="vc-description-text">{task.description}</p></div> : null}
         <ConnectionNote task={task} />
+        <DeviceNote row={task} />
         {task.url ? (
           <Button tone="navy" block onClick={() => window.open(task.url as string, '_blank', 'noopener,noreferrer')}>
             Open link

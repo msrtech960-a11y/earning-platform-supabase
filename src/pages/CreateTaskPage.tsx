@@ -30,6 +30,8 @@ import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
 import { CAMPAIGN_ACTIONS } from '../components/VideoCampaigns'
 import { ConnectionModePicker, connectionColumns } from '../components/ConnectionMode'
 import type { ConnectionMode } from '../components/ConnectionMode'
+import { DeviceTargetPicker } from '../components/DeviceTarget'
+import type { DeviceTarget } from '../components/DeviceTarget'
 
 export interface TaskCategory {
   /** Stored in tasks.platform — shown to workers. */
@@ -135,6 +137,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
   const [proofImages, setProofImages] = useState(1)
   const [connMode, setConnMode] = useState<ConnectionMode>('none')
   const [connNote, setConnNote] = useState('')
+  const [deviceTarget, setDeviceTarget] = useState<DeviceTarget>('both')
   const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
   const [balance, setBalance] = useState(0)
   const [error, setError] = useState('')
@@ -217,6 +220,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
         required_actions: selectedActions,
         proof_images: proofImages,
         quantity: quantityNum,
+        device_target: deviceTarget,
         ...connectionColumns(connMode, connNote),
       })
       .select('id')
@@ -224,6 +228,21 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
     // Before migration 0042 the professional columns do not exist yet:
     // retry without them so creating still works (full system activates
     // the moment 0042 is run).
+    // Before migration 0044 the device_target column does not exist
+    // yet: retry the same insert without it (badge reads as Both).
+    if (ins.error && /device_target/i.test(ins.error.message)) {
+      ins = await supabase
+        .from('tasks')
+        .insert({
+          ...base,
+          required_actions: selectedActions,
+          proof_images: proofImages,
+          quantity: quantityNum,
+          ...connectionColumns(connMode, connNote),
+        })
+        .select('id')
+        .single()
+    }
     if (ins.error && /required_actions|proof_images|quantity|vpn_|schema cache|column/i.test(ins.error.message)) {
       ins = await supabase.from('tasks').insert(base).select('id').single()
     }
@@ -246,6 +265,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
     setQuantity('')
     setConnMode('none')
     setConnNote('')
+    setDeviceTarget('both')
     setImageState({ file: null, removed: false })
     if (onCreated) onCreated()
     else navigate('/tasks')
@@ -435,6 +455,13 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
             <span className="vc-step-hint">select one — worker sees it on the task</span>
           </div>
           <ConnectionModePicker mode={connMode} note={connNote} onMode={setConnMode} onNote={setConnNote} />
+
+          <div className="vc-step">
+            <span className="vc-step-num">7</span>
+            <span className="vc-step-title">Device</span>
+            <span className="vc-step-hint">optional — mobile, computer or both</span>
+          </div>
+          <DeviceTargetPicker target={deviceTarget} onTarget={setDeviceTarget} />
 
           <div className="vc-summary">
             <div className="vc-summary-row">

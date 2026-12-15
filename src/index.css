@@ -4275,6 +4275,22 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .conn-note-none{background:#fef2f2;border-color:#fecaca;color:#7f1d1d}
 .conn-note-hint{display:block;font-size:12px;opacity:.82;margin-top:1px}
 
+/* Device target: Mobile / Computer / Both (William 2026-12-15).
+   Publisher optionally picks one in create + edit (default Both);
+   worker symbol badge: blue = Mobile, violet = Computer, teal = Both. */
+.dev-tile-mobile.conn-tile-active{border-color:#2563eb;background:linear-gradient(160deg,#eff6ff,#dbeafe);box-shadow:0 10px 22px -12px rgba(37,99,235,.65)}
+.dev-tile-mobile .conn-tile-check{background:#2563eb}
+.dev-tile-computer.conn-tile-active{border-color:#7c3aed;background:linear-gradient(160deg,#f5f3ff,#ede9fe);box-shadow:0 10px 22px -12px rgba(124,58,237,.65)}
+.dev-tile-computer .conn-tile-check{background:#7c3aed}
+.dev-tile-both.conn-tile-active{border-color:#0d9488;background:linear-gradient(160deg,#f0fdfa,#ccfbf1);box-shadow:0 10px 22px -12px rgba(13,148,136,.65)}
+.dev-tile-both .conn-tile-check{background:#0d9488}
+.dev-chip-mobile{background:linear-gradient(145deg,#3b82f6,#1d4ed8);color:#fff;border:1px solid #1d4ed8;box-shadow:0 6px 14px rgba(29,78,216,.32),inset 0 1px 0 rgba(255,255,255,.45)}
+.dev-chip-computer{background:linear-gradient(145deg,#8b5cf6,#6d28d9);color:#fff;border:1px solid #6d28d9;box-shadow:0 6px 14px rgba(109,40,217,.32),inset 0 1px 0 rgba(255,255,255,.45)}
+.dev-chip-both{background:linear-gradient(145deg,#14b8a6,#0f766e);color:#fff;border:1px solid #0f766e;box-shadow:0 6px 14px rgba(15,118,110,.32),inset 0 1px 0 rgba(255,255,255,.45)}
+.dev-note-mobile{background:#eaf2fe;border-color:#bfdbfe;color:#1e3a8a}
+.dev-note-computer{background:#f3efff;border-color:#ddd0ff;color:#4c1d95}
+.dev-note-both{background:#e6f7f4;border-color:#99e5da;color:#134e4a}
+
 /* Publisher Home = full analytics only (William 2026-12-15): no banner,
    no live message, no Deposit/Create buttons. Worker Home unchanged. */
 .publisher-hero{display:grid;grid-template-columns:1.25fr .85fr;gap:12px;padding:18px;border-radius:22px;color:#fff;background:radial-gradient(420px 180px at 0% -20%,rgba(245,197,66,.42),transparent 60%),linear-gradient(150deg,#24356e,#16204a 68%);box-shadow:0 18px 36px -18px rgba(22,32,74,.72),inset 0 1px 0 rgba(255,255,255,.18)}
