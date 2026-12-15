@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowDownNarrowWide, ArrowUpNarrowWide, Check, ChevronDown, Clock3, Search, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -24,7 +24,7 @@ type Job =
   | { kind: 'task'; created: string; reward: number; task: Task }
 
 export function FindJobsPage() {
-  const { user } = useAuth()
+  const { user, mode } = useAuth()
   const navigate = useNavigate()
   const liveTick = useLiveTick()
   const [loading, setLoading] = useState(true)
@@ -33,7 +33,7 @@ export function FindJobsPage() {
   const [sort, setSort] = useState<'old' | 'new' | 'reward-high' | 'reward-low'>('old')
 
   useEffect(() => {
-    if (!user) return
+    if (!user || mode === 'publisher') return
     let cancelled = false
     void (async () => {
       const [campRes, taskRes] = await Promise.all([
@@ -54,8 +54,10 @@ export function FindJobsPage() {
       setLoading(false)
     })()
     return () => { cancelled = true }
-  }, [user?.id, liveTick])
+  }, [user?.id, mode, liveTick])
 
+  // Publisher mode has NO Find Jobs (William 2026-12-15).
+  if (mode === 'publisher') return <Navigate to="/my-jobs" replace />
   if (loading) return <Spinner />
 
   const visible = [...jobs].sort((a, b) => {

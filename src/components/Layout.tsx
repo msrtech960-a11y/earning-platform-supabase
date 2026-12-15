@@ -5,7 +5,7 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, Briefcase, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Megaphone,
-  Trophy, Play, PlusCircle, Radio, Receipt, Rocket, ScrollText, Search, Settings, SlidersHorizontal, Smartphone, Ticket, UserRound, Users, Wallet } from 'lucide-react'
+  Trophy, Play, Radio, Receipt, Rocket, ScrollText, Search, Settings, SlidersHorizontal, Smartphone, Ticket, UserRound, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -73,18 +73,13 @@ function useKeyboardGuard() {
   }, [])
 }
 
-// Desktop dashboard menu (William, 2026-12-13 — screenshot type, original):
-// Find Jobs / Post New Job / My Work / My Jobs / Notifications /
-// Deposit / Share & Earn / Transactions / Advertisement / Ticket,
-// mapped to real TazUp pages; unbuilt items show "Soon", never fake pages.
-const DESK_NAV: { to?: string; label: string; icon: LucideIcon; soon?: boolean }[] = [
-  { to: '/home', label: 'Dashboard', icon: Home },
-  { to: '/find-jobs', label: 'Find Jobs', icon: Search },
-  { to: '/videos', label: 'Video Jobs', icon: Play },
-  { to: '/task-jobs', label: 'Task Jobs', icon: ListChecks },
-  { to: '/create-task', label: 'Post New Job', icon: PlusCircle },
-  { to: '/tasks', label: 'My Work', icon: Briefcase },
-  { to: '/videos', label: 'My Jobs', icon: Megaphone },
+// Desktop dashboard menu — mode rules (William, 2026-12-15):
+// NO "Post New Job" in either mode. Worker: Find Jobs + Video Jobs +
+// Task Jobs + My Work (never My Jobs). Publisher: NO Find Jobs —
+// Video Job Create + Task Job Create + My Jobs (never My Work).
+// Mobile bottom nav unchanged.
+type DeskNavItem = { to?: string; label: string; icon: LucideIcon; soon?: boolean }
+const DESK_COMMON_TAIL: DeskNavItem[] = [
   { to: '/deposit', label: 'Deposit', icon: ArrowDownToLine },
   { to: '/withdraw', label: 'Withdraw', icon: ArrowUpFromLine },
   { to: '/share-earn', label: 'Share & Earn', icon: Gift },
@@ -92,6 +87,21 @@ const DESK_NAV: { to?: string; label: string; icon: LucideIcon; soon?: boolean }
   { to: '/videos', label: 'Advertisement', icon: Rocket },
   { to: '/support', label: 'Ticket', icon: Ticket },
   { to: '/account', label: 'Account', icon: UserRound },
+]
+const DESK_NAV_WORKER: DeskNavItem[] = [
+  { to: '/home', label: 'Dashboard', icon: Home },
+  { to: '/find-jobs', label: 'Find Jobs', icon: Search },
+  { to: '/videos', label: 'Video Jobs', icon: Play },
+  { to: '/task-jobs', label: 'Task Jobs', icon: ListChecks },
+  { to: '/my-work', label: 'My Work', icon: Briefcase },
+  ...DESK_COMMON_TAIL,
+]
+const DESK_NAV_PUBLISHER: DeskNavItem[] = [
+  { to: '/home', label: 'Dashboard', icon: Home },
+  { to: '/videos', label: 'Video Job Create', icon: Play },
+  { to: '/task-jobs', label: 'Task Job Create', icon: ListChecks },
+  { to: '/my-jobs', label: 'My Jobs', icon: Megaphone },
+  ...DESK_COMMON_TAIL,
 ]
 
 export function UserLayout() {
@@ -110,7 +120,7 @@ export function UserLayout() {
           <img src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png" alt="TazUp logo" />
           <span>TazUp</span>
         </div>
-        {DESK_NAV.filter((n) => n.to !== '/support' || mode === 'publisher').map((n) =>
+        {(mode === 'publisher' ? DESK_NAV_PUBLISHER : DESK_NAV_WORKER).filter((n) => n.to !== '/support' || mode === 'publisher').map((n) =>
           n.soon || !n.to ? (
             <span key={n.label} className="desk-nav-soon" aria-disabled="true">
               <n.icon size={18} />
