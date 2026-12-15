@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ListChecks, Play, Search } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, Check, ChevronDown, Clock3, Search, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useLiveTick } from '../lib/liveSync'
@@ -29,7 +29,7 @@ export function FindJobsPage() {
   const liveTick = useLiveTick()
   const [loading, setLoading] = useState(true)
   const [jobs, setJobs] = useState<Job[]>([])
-  const [filter, setFilter] = useState<'all' | 'video' | 'task'>('all')
+  const [sortOpen, setSortOpen] = useState(false)
   const [sort, setSort] = useState<'old' | 'new' | 'reward-high' | 'reward-low'>('old')
 
   useEffect(() => {
@@ -58,9 +58,7 @@ export function FindJobsPage() {
 
   if (loading) return <Spinner />
 
-  const visible = jobs
-    .filter((j) => filter === 'all' || j.kind === filter)
-    .sort((a, b) => {
+  const visible = [...jobs].sort((a, b) => {
       if (sort === 'reward-high') return b.reward - a.reward || +new Date(a.created) - +new Date(b.created)
       if (sort === 'reward-low') return a.reward - b.reward || +new Date(a.created) - +new Date(b.created)
       if (sort === 'new') return +new Date(b.created) - +new Date(a.created)
@@ -71,26 +69,19 @@ export function FindJobsPage() {
 
   return (
     <div className="page">
-      <div className="job-toolbar vc-toolbar-desktop">
+      {/* Find Jobs: ALL jobs together only — no All/Video/Task
+          filter chips (William 2026-12-15). Designed Sort button +
+          icon popup like Videos/Tasks; no My history here (video
+          history lives in Video Jobs, task history in Task Jobs). */}
+      <div className="job-toolbar find-jobs-toolbar">
         <span className="job-toolbar-hint">
           <Search size={15} className="inline-ico" /> All jobs · {videoCount} video · {taskCount} task
         </span>
-        <span className="find-jobs-filters">
-          {([['all', 'All jobs'], ['video', 'Video jobs'], ['task', 'Task jobs']] as const).map(([k, label]) => (
-            <button key={k} type="button" className={`find-jobs-chip${filter === k ? ' selected' : ''}`} onClick={() => setFilter(k)}>
-              {k === 'video' ? <Play size={14} /> : k === 'task' ? <ListChecks size={14} /> : <Search size={14} />} {label}
-            </button>
-          ))}
-        </span>
-        <label>
-          Sort
-          <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort jobs">
-            <option value="old" hidden>Sort</option>
-            <option value="new">Newest first</option>
-            <option value="reward-high">Reward: high to low</option>
-            <option value="reward-low">Reward: low to high</option>
-          </select>
-        </label>
+        <button type="button" className="vc-tool-btn find-jobs-sort-btn" onClick={() => setSortOpen(true)} aria-haspopup="dialog" aria-expanded={sortOpen}>
+          <span className="vc-tool-icon vc-tool-icon-sort">{sort === 'reward-low' ? <ArrowUpNarrowWide size={17} strokeWidth={2.5} /> : sort === 'new' ? <Clock3 size={17} strokeWidth={2.5} /> : <ArrowDownNarrowWide size={17} strokeWidth={2.5} />}</span>
+          <span className="vc-tool-text"><b>{sort === 'reward-high' ? 'High to low' : sort === 'reward-low' ? 'Low to high' : sort === 'new' ? 'Newest first' : 'Sort'}</b><small>{sort === 'old' ? 'Reward' : 'Sort'}</small></span>
+          <ChevronDown size={16} strokeWidth={2.6} className="vc-tool-chev" />
+        </button>
       </div>
 
       {visible.length === 0 ? (
@@ -169,6 +160,30 @@ export function FindJobsPage() {
           )
         })
       )}
+      {sortOpen ? (
+        <div className="sheet-overlay vc-platform-overlay" role="presentation" onClick={() => setSortOpen(false)}>
+          <div className="sheet vc-platform-sheet vc-sort-sheet" role="dialog" aria-modal="true" aria-label="Sort jobs" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head"><h3>Sort jobs</h3>
+              <button type="button" className="sheet-close" aria-label="Close" onClick={() => setSortOpen(false)}><X size={17} strokeWidth={2.6} /></button>
+            </div>
+            <div className="vc-sort-list">
+              {([
+                { value: 'reward-high', label: 'Reward: high to low', hint: 'Biggest reward first', icon: ArrowDownNarrowWide, tone: 'green' },
+                { value: 'reward-low', label: 'Reward: low to high', hint: 'Smallest reward first', icon: ArrowUpNarrowWide, tone: 'amber' },
+                { value: 'new', label: 'Newest first', hint: 'Latest jobs on top', icon: Clock3, tone: 'blue' },
+              ] as const).map((o) => (
+                <button key={o.value} type="button" aria-pressed={sort === o.value}
+                  className={`vc-sort-option${sort === o.value ? ' selected' : ''}`}
+                  onClick={() => { setSort(o.value); setSortOpen(false) }}>
+                  <Icon3D icon={o.icon} tone={o.tone} size="md" />
+                  <span className="vc-sort-option-text"><b>{o.label}</b><small>{o.hint}</small></span>
+                  {sort === o.value ? <span className="vc-platform-tile-check vc-sort-check"><Check size={13} strokeWidth={3.2} /></span> : null}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

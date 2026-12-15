@@ -4418,3 +4418,40 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .find-jobs-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1.5px solid #dbe2f2;background:#fff;font:inherit;font-weight:800;font-size:13px;color:#33417a;cursor:pointer;transition:all .15s}
 .find-jobs-chip:hover{border-color:#f5c542}
 .find-jobs-chip.selected{background:linear-gradient(180deg,#ffd95e,#f5c542);border-color:#f5c542;color:#1d2b53;box-shadow:0 6px 14px -6px rgba(245,197,66,.8)}
+
+/* Desktop jobs polish (William 2026-12-15): Video Jobs + Task Jobs
+   use the same designed tools as mobile — All platforms/categories
+   icon popup button, designed Sort + My history icon-tile buttons.
+   Plain desktop chip row / tabs / select toolbar removed on desktop.
+   Find Jobs: all together, designed Sort only, no history.
+   Popups become centered dialogs on desktop. */
+.find-jobs-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.find-jobs-sort-btn{min-width:170px}
+@media (min-width:1024px){
+  body:not(.is-native) .vc-platform-overlay{display:flex;align-items:center}
+  body:not(.is-native) .vc-platform-sheet{max-width:560px;border-radius:24px;padding-bottom:22px;max-height:88dvh}
+  body:not(.is-native) .vc-platform-grid{grid-template-columns:repeat(4,1fr)}
+  /* Video Jobs desktop */
+  body:not(.is-native) .videos-page .vc-filter-desktop{display:none}
+  body:not(.is-native) .videos-page .vc-toolbar-desktop{display:none}
+  body:not(.is-native) .videos-page .vc-platform-picker-btn{display:flex;align-items:center;gap:11px;width:100%;min-height:56px;padding:9px 16px 9px 10px;border:1px solid rgba(245,197,66,.55);border-radius:17px;background:linear-gradient(145deg,#31427c,#1d2b53);color:#fff;box-shadow:0 14px 26px -14px rgba(19,28,58,.75),inset 0 1px 0 rgba(255,255,255,.22);cursor:pointer;font:inherit;text-align:left;transition:transform .15s}
+  body:not(.is-native) .videos-page .vc-platform-picker-btn:hover{transform:translateY(-1px)}
+  body:not(.is-native) .vc-platform-picker-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 auto;border-radius:12px;background:linear-gradient(145deg,#ffd95e,#f5b921);color:#1d2b53;box-shadow:inset 0 1px 0 rgba(255,255,255,.65)}
+  body:not(.is-native) .vc-platform-picker-icon .platform-icon-md{width:32px;height:32px;border-radius:9px}
+  body:not(.is-native) .vc-platform-picker-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+  body:not(.is-native) .vc-platform-picker-text b{font-size:15px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:not(.is-native) .vc-platform-picker-text small{font-size:11.5px;font-weight:700;color:rgba(255,255,255,.75)}
+  body:not(.is-native) .vc-platform-picker-chev{flex:0 0 auto;color:#f5c542}
+  body:not(.is-native) .videos-page .vc-mobile-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  body:not(.is-native) .videos-page .vc-tool-btn,body:not(.is-native) .tasks-page .vc-tool-btn{padding:9px 14px 9px 9px;border-radius:16px;transition:transform .15s,border-color .15s}
+  body:not(.is-native) .videos-page .vc-tool-btn:hover,body:not(.is-native) .tasks-page .vc-tool-btn:hover{transform:translateY(-1px);border-color:rgba(245,197,66,.7)}
+  body:not(.is-native) .videos-page .vc-tool-text b,body:not(.is-native) .tasks-page .vc-tool-text b{font-size:13.5px}
+  body:not(.is-native) .videos-page .vc-tool-text small,body:not(.is-native) .tasks-page .vc-tool-text small{font-size:11px}
+  /* Task Jobs desktop */
+  body:not(.is-native) .tasks-page .tasks-tabs-desktop{display:none}
+  body:not(.is-native) .tasks-page .tasks-toolbar{display:none}
+  body:not(.is-native) .tasks-page .tasks-mobile-tools{display:grid;grid-template-columns:1fr;gap:0}
+  body:not(.is-native) .tasks-page .tasks-sort-history-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  body:not(.is-native) .tasks-page .tasks-platform-picker-btn{display:flex;align-items:center;gap:11px;width:100%;min-width:0;min-height:56px;padding:9px 16px 9px 10px;border:1px solid rgba(245,197,66,.55);border-radius:17px;background:linear-gradient(145deg,#31427c,#1d2b53);color:#fff;box-shadow:0 14px 26px -14px rgba(19,28,58,.75),inset 0 1px 0 rgba(255,255,255,.22);cursor:pointer;font:inherit;text-align:left;transition:transform .15s}
+  body:not(.is-native) .tasks-page .tasks-platform-picker-btn:hover{transform:translateY(-1px)}
+}
