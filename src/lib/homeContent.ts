@@ -15,17 +15,27 @@ export interface HomeBanner {
   sort_order: number
   is_active: boolean
   created_at: string
+  expires_at?: string | null
 }
 
 export async function fetchHomeBanners(): Promise<HomeBanner[]> {
+  // Advertisement banners auto-expire (0045): cleanup + hide expired.
+  void supabase.rpc('cleanup_expired_ads').then(() => undefined, () => undefined)
   const { data, error } = await supabase
     .from('home_banners')
-    .select('id, title, image_url, link_url, sort_order, is_active, created_at')
+    .select('id, title, image_url, link_url, sort_order, is_active, created_at, expires_at')
     .eq('is_active', true)
     .order('sort_order', { ascending: true })
     .order('created_at', { ascending: true })
-  if (error || !data) return []
-  return (data as HomeBanner[]).filter((b) => !!b.image_url)
+  if (error || !data) {
+    const retry = await supabase.from('home_banners')
+      .select('id, title, image_url, link_url, sort_order, is_active, created_at')
+      .eq('is_active', true).order('sort_order', { ascending: true })
+    if (retry.error || !retry.data) return []
+    return (retry.data as HomeBanner[]).filter((b) => !!b.image_url)
+  }
+  const now = Date.now()
+  return (data as HomeBanner[]).filter((b) => !!b.image_url && (!b.expires_at || new Date(b.expires_at).getTime() > now))
 }
 
 export async function fetchLiveMessage(): Promise<string> {

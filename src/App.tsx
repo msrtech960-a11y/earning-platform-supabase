@@ -36,6 +36,7 @@ import { AccountPage } from './pages/AccountPage'
 import { SupportPage } from './pages/SupportPage'
 import { ShareEarnPage } from './pages/ShareEarnPage'
 import { GamePage } from './pages/GamePage'
+import { AdvertisementPage } from './pages/AdvertisementPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { AdminOverview } from './admin/AdminOverview'
 import { AdminUsers } from './admin/AdminUsers'
@@ -53,6 +54,7 @@ import { AdminReferrals } from './admin/AdminReferrals'
 import { AdminTickets } from './admin/AdminTickets'
 import { AdminSettings } from './admin/AdminSettings'
 import { AdminBanners } from './admin/AdminBanners'
+import { AdminAdvertisement } from './admin/AdminAdvertisement'
 import { AdminLevels } from './admin/AdminLevels'
 import { AdminPolicies } from './admin/AdminPolicies'
 import { AdminAppControl } from './admin/AdminAppControl'
@@ -317,6 +319,7 @@ export default function App() {
             <Route path="/support" element={<SupportPage />} />
             <Route path="/share-earn" element={<ShareEarnPage />} />
             <Route path="/game" element={<GamePage />} />
+            <Route path="/advertisement" element={<AdvertisementPage />} />
             <Route path="/policy" element={<PolicyPage />} />
             <Route path="/policy/:kind" element={<PolicyPage />} />
           </Route>
@@ -346,6 +349,7 @@ export default function App() {
             <Route path="tickets" element={<AdminTickets />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="banners" element={<AdminBanners />} />
+            <Route path="advertisement" element={<AdminAdvertisement />} />
             <Route path="levels" element={<AdminLevels />} />
             <Route path="policies" element={<AdminPolicies />} />
             <Route path="app-control" element={<AdminAppControl />} />

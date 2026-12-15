@@ -84,7 +84,6 @@ const DESK_COMMON_TAIL: DeskNavItem[] = [
   { to: '/withdraw', label: 'Withdraw', icon: ArrowUpFromLine },
   { to: '/share-earn', label: 'Share & Earn', icon: Gift },
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
-  { to: '/videos', label: 'Advertisement', icon: Rocket },
   { to: '/support', label: 'Ticket', icon: Ticket },
   { to: '/account', label: 'Account', icon: UserRound },
 ]
@@ -101,6 +100,7 @@ const DESK_NAV_PUBLISHER: DeskNavItem[] = [
   { to: '/videos', label: 'Video Job Create', icon: Play },
   { to: '/task-jobs', label: 'Task Job Create', icon: ListChecks },
   { to: '/my-jobs', label: 'My Jobs', icon: Megaphone },
+  { to: '/advertisement', label: 'Advertisement', icon: Rocket },
   ...DESK_COMMON_TAIL,
 ]
 
@@ -187,6 +187,7 @@ const ADMIN_NAV: { to: string; label: string; end?: boolean; icon: LucideIcon }[
   { to: '/admin/payment-gateway', label: 'Payment Gateway', icon: CreditCard },
   { to: '/admin/tickets', label: 'Support Tickets', icon: LifeBuoy },
   { to: '/admin/banners', label: 'Banners & Live Message', icon: Megaphone },
+  { to: '/admin/advertisement', label: 'Advertisement', icon: Rocket },
   { to: '/admin/levels', label: 'Levels', icon: Trophy },
   { to: '/admin/policies', label: 'Policies', icon: ScrollText },
   { to: '/admin/app-control', label: 'App Control', icon: SlidersHorizontal },
