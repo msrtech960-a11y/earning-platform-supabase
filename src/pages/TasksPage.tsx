@@ -6,6 +6,7 @@
 // 2026-12-12 — boost data still exists for Home analytics.)
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
 import { ArrowDownNarrowWide, ArrowUpNarrowWide, Check, ChevronDown, ClipboardList, Clock3, Globe, History, Inbox, Pencil, Rocket, Trash2, X } from 'lucide-react'
@@ -465,14 +466,14 @@ export function TasksPage() {
               />
             </Card>
           ) : (
-            visibleTasks.map((t) => {
+            visibleTasks.map((t, idx) => {
               const cat = taskCategory(t.platform ?? t.type)
               const mine = mySubs.find((s) => s.task_id === t.id)
               return (
-                <Card key={t.id} className="mt task-tile-card job-row">
+                <Card key={t.id} className="mt task-tile-card job-row worker-task-card animated-job-card" style={{ '--job-i': Math.min(idx, 8) } as CSSProperties}>
                   <div className="campaign-card-head">
-                    <span className="vc-tile-platform">
-                      <Icon3D icon={cat.icon} tone={cat.tone} size="lg" />
+                    <span className="vc-tile-platform worker-task-logo animated-job-logo">
+                      <Icon3D icon={cat.icon} tone={cat.tone} size="md" />
                     </span>
                     <div className="list-row-main">
                       <div className="list-row-title">
@@ -498,7 +499,7 @@ export function TasksPage() {
                       />
                     </div>
                   </div>
-                  <div className="row-actions mt">
+                  <div className="row-actions mt worker-task-actions">
                     {mine ? (
                       <span className="small vc-my-status">
                         Your submission: {statusBadge(mine.status)}

@@ -20,7 +20,7 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
-import type { FormEvent } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { ArrowDownNarrowWide, ArrowUpNarrowWide, BadgeCheck, BellPlus, BookOpen, Bug, CalendarCheck2, CircleHelp, Gift, Heart, MessageSquareHeart, Scale, ShoppingCart, Sparkles, ChevronDown, Clock3, Download, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Search, Smartphone, Star, Target, Timer, ClipboardList, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundCheck, UserRoundPlus, Wallet, X } from 'lucide-react'
@@ -1318,18 +1318,19 @@ function WorkerCampaigns() {
             body="No video tasks on this platform right now — try All platforms."
           />
         ) : (
-          visibleCampaigns.map((c) => {
+          visibleCampaigns.map((c, idx) => {
             const qty = c.quantity ?? 0
             const done = c.completed_count ?? 0
             const remaining = Math.max(0, qty - done)
             const mine = subFor(c.id)
             const pct = qty > 0 ? Math.min(100, Math.round((done / qty) * 100)) : 0
             return (
-              <button key={c.id} type="button" className="vc-job-card"
+              <button key={c.id} type="button" className="vc-job-card animated-job-card"
+                style={{ '--job-i': Math.min(idx, 8) } as CSSProperties}
                 onClick={() => navigate(`/videos/${c.id}`)}
                 aria-label={`Open ${c.title}`}>
                 <span className="vc-job-top">
-                  <span className="vc-job-logo"><PlatformIcon platform={c.platform} size="lg" /></span>
+                  <span className="vc-job-logo animated-job-logo"><PlatformIcon platform={c.platform} size="lg" /></span>
                   <span className="vc-job-main">
                     <span className="vc-job-title">{c.title}
                     </span>

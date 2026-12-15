@@ -3,7 +3,7 @@
 // live Firebase app). Keep class names stable: pages use them directly.
 // ---------------------------------------------------------------------------
 import { useState } from 'react'
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { BadgeCheck, CircleAlert, Inbox, Info, Trash2, TriangleAlert, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Profile } from '../lib/types'
@@ -84,8 +84,8 @@ export function Button({ tone = 'gold', block, className = '', ...rest }: Button
   )
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`card-3d ${className}`.trim()}>{children}</div>
+export function Card({ children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  return <div className={`card-3d ${className}`.trim()} style={style}>{children}</div>
 }
 
 export function PageHead({ title, sub }: { title: string; sub?: string }) {
