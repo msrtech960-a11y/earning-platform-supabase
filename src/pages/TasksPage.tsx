@@ -13,9 +13,9 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import type { Task, TaskSubmission } from '../lib/types'
-import { PlatformIcon } from '../components/VideoCampaigns'
+import { ActionBadges, PlatformIcon, VpnBadge } from '../components/VideoCampaigns'
+import { ProofThumbs } from '../components/ProofImageViewer'
 import {
-  Badge,
   Button,
   Card,
   ConfirmSheet,
@@ -31,7 +31,7 @@ import {
   Spinner,
   statusBadge,
 } from '../components/ui'
-import { COUNTRIES, TASK_TYPES } from './CreateTaskPage'
+import { COUNTRIES, CreateTaskForm, TASK_TYPES } from './CreateTaskPage'
 import { CampaignImagePicker } from '../components/CampaignImagePicker'
 import type { CampaignImageState } from '../components/CampaignImagePicker'
 import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
@@ -206,6 +206,16 @@ export function TasksPage() {
 
   const reviewSubmission = async (sub: TaskSubmission, approve: boolean) => {
     setError(''); setMsg(''); setBusyId(sub.id)
+    if (approve) {
+      const paths = [...(sub.proof_urls ?? []), ...(sub.proof_url ? [sub.proof_url] : [])]
+        .map((u) => {
+          const marker = '/proof-images/'
+          const i = u.indexOf(marker)
+          return i < 0 ? null : decodeURIComponent(u.slice(i + marker.length).split('?')[0])
+        })
+        .filter((x): x is string => Boolean(x))
+      if (paths.length > 0) await supabase.storage.from('proof-images').remove(paths)
+    }
     const { data, error: e } = await supabase.rpc(
       approve ? 'approve_task_submission' : 'reject_task_submission',
       { p_submission_id: sub.id },
@@ -216,6 +226,8 @@ export function TasksPage() {
       setError(
         res?.reason === 'insufficient_deposit_balance'
           ? 'Not enough Deposit balance to approve. Deposit first, then approve.'
+          : res?.reason === 'task_full'
+            ? 'This task is already full — this submission cannot be approved.'
           : e?.message?.includes('approve_task_submission') || e?.message?.includes('reject_task_submission')
             ? 'Task approval is not active yet — migration 0034 must be run first.'
             : e?.message ?? 'Could not review this submission.',
@@ -289,16 +301,12 @@ export function TasksPage() {
 
       {publisher ? (
         <>
-          <Link to="/create-task">
-            <Button tone="gold" block>
-              + Create a task
-            </Button>
-          </Link>
+          <CreateTaskForm onCreated={() => void load()} />
 
           <Card className="mt">
             <h3 className="h-ico"><Icon3D icon={ClipboardList} tone="violet" size="sm" /> My tasks ({myTasks.length})</h3>
             {myTasks.length === 0 ? (
-              <EmptyState title="You have not created any tasks" body="Create one from the button above." />
+              <EmptyState title="You have not created any tasks" body="Create your first task above." />
             ) : (
               myTasks.map((t) => {
                 const platform = matchPlatform(t.platform)
@@ -321,8 +329,12 @@ export function TasksPage() {
                           completion · {formatDate(t.created_at)}
                         </div>
                         <div className="list-row-sub">
-                           {taskSubs[t.id]?.approved ?? 0} completed ·  {taskSubs[t.id]?.total ?? 0}{' '}
-                          submissions
+                           {taskSubs[t.id]?.approved ?? 0}{t.quantity ? ` OF ${t.quantity}` : ''} completed ·  {taskSubs[t.id]?.total ?? 0}{' '}
+                          submissions{t.proof_images ? ` · ${t.proof_images} proof image${t.proof_images === 1 ? '' : 's'}` : ''}
+                        </div>
+                        <div className="vc-job-chips">
+                          <VpnBadge required={t.vpn_required} note={t.vpn_note} />
+                          <ActionBadges actions={t.required_actions} />
                         </div>
                       </div>
                       {statusBadge(t.status)}
@@ -377,8 +389,9 @@ export function TasksPage() {
                     <div className="list-row-title">{myTasks.find((t) => t.id === sub.task_id)?.title ?? 'Task'}</div>
                     <div className="list-row-sub">
                       {formatDate(sub.created_at)}
-                      {sub.proof_url ? <> · <a href={sub.proof_url} target="_blank" rel="noreferrer">View proof</a></> : null}
+                      {sub.proof_url && !(sub.proof_urls?.length) ? <> · <a href={sub.proof_url} target="_blank" rel="noreferrer">View proof</a></> : null}
                     </div>
+                    {sub.proof_urls?.length ? <ProofThumbs urls={sub.proof_urls} /> : null}
                   </div>
                   {sub.status === 'pending' ? (
                     <div className="row-actions">
@@ -502,16 +515,15 @@ export function TasksPage() {
                         {platform ? ` · ${platform}` : t.platform ? ` · ${t.platform}` : ''}
                         {t.country ? ` · ${t.country}` : ''}
                       </div>
-                      {t.proxy ? (
-                        <div className="list-row-sub">
-                          <Badge tone="gold">Proxy allowed</Badge>
-                        </div>
-                      ) : null}
+                      <div className="vc-job-chips">
+                        <VpnBadge required={t.vpn_required ?? t.proxy} note={t.vpn_note} />
+                        <ActionBadges actions={t.required_actions} />
+                      </div>
                     </div>
                     <span className="list-row-amount task-reward">{formatTaka(t.reward)}</span>
                   </div>
                   <div className="job-progress">
-                    <span>{feedSubs[t.id]?.approved ?? 0} completed</span>
+                    <span>{feedSubs[t.id]?.approved ?? 0}{t.quantity ? ` OF ${t.quantity}` : ''} completed{t.quantity ? ` · ${Math.max(0, t.quantity - (feedSubs[t.id]?.approved ?? 0))} slots left` : ''}</span>
                     <div className="job-progress-bar">
                       <div
                         className="job-progress-fill"
@@ -675,6 +687,10 @@ function TaskEditPanel({ task, onDone, onError }: {
   const [reward, setReward] = useState(String(task.reward ?? ''))
   const [country, setCountry] = useState(task.country ?? 'Any country')
   const [proxy, setProxy] = useState(!!task.proxy)
+  const [proofImages, setProofImages] = useState(task.proof_images ?? 1)
+  const [quantity, setQuantity] = useState(task.quantity ? String(task.quantity) : '')
+  const [vpnRequired, setVpnRequired] = useState(!!task.vpn_required)
+  const [vpnNote, setVpnNote] = useState(task.vpn_note ?? '')
   const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
   const [busy, setBusy] = useState(false)
   const { user } = useAuth()
@@ -706,6 +722,11 @@ function TaskEditPanel({ task, onDone, onError }: {
       p_proxy: proxy,
       p_publish: true,
       p_image_url: newImageUrl ?? (imageState.removed ? '' : null),
+      p_actions: task.required_actions ?? [],
+      p_proof_images: Math.min(5, Math.max(1, proofImages || 1)),
+      p_quantity: Math.floor(Number(quantity) || 0) >= 1 ? Math.floor(Number(quantity)) : null,
+      p_vpn_required: vpnRequired,
+      p_vpn_note: vpnRequired ? vpnNote.trim() : '',
     })
     setBusy(false)
     if (error) {
@@ -728,6 +749,9 @@ function TaskEditPanel({ task, onDone, onError }: {
       platform: platformForTaskType(type), url: link.trim() || null,
       reward: rewardNum, country: country === 'Any country' ? null : country,
       proxy, status: 'active',
+      proof_images: Math.min(5, Math.max(1, proofImages || 1)),
+      quantity: Math.floor(Number(quantity) || 0) >= 1 ? Math.floor(Number(quantity)) : task.quantity ?? null,
+      vpn_required: vpnRequired, vpn_note: vpnRequired ? vpnNote.trim() : '',
       image_url: newImageUrl ?? (imageState.removed ? null : task.image_url ?? null),
     })
   }
@@ -749,6 +773,16 @@ function TaskEditPanel({ task, onDone, onError }: {
           {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </SelectInput>
       </Field>
+      <div className="campaign-action-inputs">
+        <Field label="Proof images (1-5)"><TextInput type="number" inputMode="numeric" min="1" max="5" step="1" value={proofImages} onChange={(e) => setProofImages(Math.min(5, Math.max(0, Math.floor(Number(e.target.value) || 0))))} /></Field>
+        <Field label="How many tasks?"><TextInput type="number" inputMode="numeric" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="100" /></Field>
+      </div>
+      <label className="check-row">
+        <input type="checkbox" checked={vpnRequired} onChange={(e) => setVpnRequired(e.target.checked)} /> VPN required
+      </label>
+      {vpnRequired ? (
+        <Field label="VPN country / note"><TextInput value={vpnNote} onChange={(e) => setVpnNote(e.target.value)} placeholder="e.g. USA VPN" maxLength={200} /></Field>
+      ) : null}
       <label className="check-row">
         <input type="checkbox" checked={proxy} onChange={(e) => setProxy(e.target.checked)} /> Proxy / VPN allowed
       </label>

@@ -23,7 +23,7 @@ import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, BellPlus, ChevronDown, Clock3, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, BellPlus, ChevronDown, Clock3, Download, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Smartphone, Star, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundCheck, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { CampaignImagePicker } from './CampaignImagePicker'
@@ -71,6 +71,12 @@ export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; i
   { type: 'join', label: 'Join', icon: UserRoundPlus, tone: 'teal', hint: 'Join the group / channel' },
   { type: 'save', label: 'Save', icon: Bookmark, tone: 'navy', hint: 'Save the pin / post' },
   { type: 'click', label: 'Click', icon: MousePointerClick, tone: 'blue', hint: 'Open / click the link' },
+  { type: 'visit', label: 'Visit website', icon: Globe, tone: 'teal', hint: 'Open the website' },
+  { type: 'signup', label: 'Sign up', icon: UserRoundCheck, tone: 'green', hint: 'Create an account' },
+  { type: 'download', label: 'Download app', icon: Download, tone: 'blue', hint: 'Download the app' },
+  { type: 'install', label: 'Install app', icon: Smartphone, tone: 'violet', hint: 'Install & open the app' },
+  { type: 'rate', label: 'Rate app', icon: Star, tone: 'amber', hint: 'Give a star rating' },
+  { type: 'review', label: 'Write review', icon: PenLine, tone: 'rose', hint: 'Write a review' },
 ]
 
 /** Actions each platform really has — publisher only sees these. */
@@ -90,7 +96,7 @@ export const PLATFORM_ACTIONS: Record<VideoCampaignPlatform, VideoCampaignAction
   Discord: ['view', 'join', 'share'],
   Twitch: ['view', 'comment', 'share', 'follow'],
   Bluesky: ['view', 'like', 'comment', 'repost', 'follow'],
-  Website: ['view', 'click', 'share'],
+  Website: ['visit', 'signup', 'download', 'install', 'rate', 'review', 'click', 'comment', 'share'],
   Other: ['view', 'like', 'comment', 'share', 'follow'],
 }
 
@@ -274,6 +280,7 @@ function PublisherCampaigns() {
   const [selected, setSelected] = useState<Record<VideoCampaignActionType, boolean>>({
     view: true, like: false, comment: false, share: false, subscribe: false,
     follow: false, repost: false, join: false, save: false, click: false,
+    visit: false, signup: false, download: false, install: false, rate: false, review: false,
   })
   const [title, setTitle] = useState('')
   const [link, setLink] = useState('')

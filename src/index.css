@@ -3347,6 +3347,18 @@ a{transition:color .16s}
 .vc-action-badge-join{background:#ccfbf1;color:#115e59}
 .vc-action-badge-save{background:#e0e7ff;color:#3730a3}
 .vc-action-badge-click{background:#e0f2fe;color:#075985}
+.vc-action-visit{--vc-a:#14b8a6;--vc-b:#0f766e;--vc-glow:rgba(20,184,166,.36)}
+.vc-action-signup{--vc-a:#22c55e;--vc-b:#15803d;--vc-glow:rgba(34,197,94,.36)}
+.vc-action-download{--vc-a:#3b82f6;--vc-b:#1d4ed8;--vc-glow:rgba(59,130,246,.36)}
+.vc-action-install{--vc-a:#8b5cf6;--vc-b:#6d28d9;--vc-glow:rgba(139,92,246,.36)}
+.vc-action-rate{--vc-a:#f59e0b;--vc-b:#d97706;--vc-glow:rgba(245,158,11,.36)}
+.vc-action-review{--vc-a:#f43f5e;--vc-b:#be123c;--vc-glow:rgba(244,63,94,.36)}
+.vc-action-badge-visit{background:#ccfbf1;color:#115e59}
+.vc-action-badge-signup{background:#dcfce7;color:#166534}
+.vc-action-badge-download{background:#dbeafe;color:#1e40af}
+.vc-action-badge-install{background:#ede9fe;color:#5b21b6}
+.vc-action-badge-rate{background:#fef3c7;color:#92400e}
+.vc-action-badge-review{background:#ffe4e6;color:#9f1239}
 /* VPN status is a first-class, always-visible pill — never hidden in a
    horizontal scroll row. Action chips wrap inside the card instead. */
 .vc-job-chips{flex-wrap:wrap;overflow:visible}

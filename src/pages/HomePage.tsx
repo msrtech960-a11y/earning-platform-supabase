@@ -125,7 +125,7 @@ export function HomePage() {
             </Link>
             <Link to="/create-task">
               <Button tone="navy" block>
-                + Create task / boost
+                + Create task
               </Button>
             </Link>
           </div>
@@ -146,7 +146,7 @@ export function HomePage() {
             {pubPublished === 0 ? (
               <EmptyState
                 title="Nothing published yet"
-                body="Create a task, boost a link, or post a video — its results will show here."
+                body="Create a task or post a video — its results will show here."
               />
             ) : (
               <>

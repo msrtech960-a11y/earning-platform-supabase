@@ -84,6 +84,13 @@ export interface Task {
   type: string | null
   country: string | null
   proxy: boolean
+  /** Professional task system (migration 0042; may be absent). */
+  required_actions?: string[] | null
+  proof_images?: number | null
+  quantity?: number | null
+  completed_count?: number | null
+  vpn_required?: boolean | null
+  vpn_note?: string | null
   status: TaskStatus
   created_by: string
   created_at: string
@@ -96,6 +103,8 @@ export interface TaskSubmission {
   user_id: string
   status: SubmissionStatus
   proof_url: string | null
+  /** Proof screenshots (migration 0042; cleared on approval). */
+  proof_urls?: string[] | null
   reviewed_by: string | null
   reviewed_at: string | null
   created_at: string
@@ -399,6 +408,7 @@ export type VideoCampaignPlatform =
 export type VideoCampaignActionType =
   | 'view' | 'like' | 'comment' | 'share' | 'subscribe' | 'follow'
   | 'repost' | 'join' | 'save' | 'click'
+  | 'visit' | 'signup' | 'download' | 'install' | 'rate' | 'review'
 
 export type VideoCampaignStatus = 'active' | 'completed' | 'cancelled'
 
