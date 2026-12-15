@@ -282,6 +282,33 @@ if (!main.includes('UnityAdsPlugin')) {
   console.log('Registered UnityAdsPlugin in MainActivity')
 }
 
+// Disable Android/Google password-save autofill in the native app
+// (William 2026-12-15): the save prompt reveals the hosted domain.
+// Website autofill is untouched; this only marks the app WebView and
+// all descendants as not important for autofill.
+{
+  let activity = fs.readFileSync(mainActivityPath, 'utf8')
+  if (!activity.includes('IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS')) {
+    if (!activity.includes('import android.view.View;')) {
+      activity = activity.replace(/package [^;]+;/, (m) => `${m}\n\nimport android.view.View;`)
+    }
+    if (!activity.includes('super.onCreate(savedInstanceState);')) {
+      console.error('MainActivity onCreate not found — cannot disable autofill')
+      process.exit(1)
+    }
+    activity = activity.replace(
+      'super.onCreate(savedInstanceState);',
+      `super.onCreate(savedInstanceState);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setImportantForAutofill(
+                View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        }`,
+    )
+    fs.writeFileSync(mainActivityPath, activity)
+    console.log('Disabled Android autofill/password-save prompt in MainActivity')
+  }
+}
+
 // Unity Ads SDK dependency.
 let gradle = fs.readFileSync(gradlePath, 'utf8')
 if (!gradle.includes('com.unity3d.ads:unity-ads')) {

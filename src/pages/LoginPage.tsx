@@ -14,6 +14,8 @@ import { useAuth } from '../lib/auth'
 import { Button, Icon3D, Notice, TextInput } from '../components/ui'
 
 export function LoginPage() {
+  const nativeApp = isNativeApp()
+  const credentialAutoComplete = nativeApp ? 'off' : undefined
   const { user, isAdmin, loading, signIn, resetPassword, recoveryMode, setNewPassword } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -79,7 +81,7 @@ export function LoginPage() {
             </div>
             <div className="auth-card">
               {error ? <Notice tone="error">{error}</Notice> : null}
-              <form onSubmit={onSetNewPassword}>
+              <form onSubmit={onSetNewPassword} autoComplete={nativeApp ? 'off' : undefined}>
                 <span className="auth-field-label">New password</span>
                 <div className="auth-field has-eye">
                   <span className="auth-field-ico" aria-hidden="true">
@@ -91,7 +93,7 @@ export function LoginPage() {
                     value={newPassword}
                     onChange={(e) => setNewPasswordValue(e.target.value)}
                     placeholder="At least 6 characters"
-                    autoComplete="new-password"
+                    autoComplete={credentialAutoComplete ?? 'new-password'}
                   />
                   <button
                     type="button"
@@ -113,7 +115,7 @@ export function LoginPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Type it again"
-                    autoComplete="new-password"
+                    autoComplete={credentialAutoComplete ?? 'new-password'}
                   />
                 </div>
                 <Button tone="gold" block disabled={busy} type="submit" className="auth-btn">
@@ -148,7 +150,7 @@ export function LoginPage() {
           <div className="auth-card">
             {error ? <Notice tone="error">{error}</Notice> : null}
             {resetMsg ? <Notice tone="ok">{resetMsg}</Notice> : null}
-            <form onSubmit={onSubmit}>
+            <form onSubmit={onSubmit} autoComplete={nativeApp ? 'off' : undefined}>
               <span className="auth-field-label">Email</span>
               <div className="auth-field">
                 <span className="auth-field-ico" aria-hidden="true">
@@ -160,7 +162,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  autoComplete="email"
+                  autoComplete={credentialAutoComplete ?? 'email'}
                 />
               </div>
               <span className="auth-field-label">Password</span>
@@ -174,7 +176,7 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Your password"
-                  autoComplete="current-password"
+                  autoComplete={credentialAutoComplete ?? 'current-password'}
                 />
                 <button
                   type="button"
@@ -194,7 +196,7 @@ export function LoginPage() {
             </button>
             {showReset ? (
               <div className="auth-reset">
-                <form onSubmit={onReset}>
+                <form onSubmit={onReset} autoComplete={nativeApp ? 'off' : undefined}>
                   <span className="auth-field-label">Reset link goes to this email</span>
                   <div className="auth-field">
                     <span className="auth-field-ico" aria-hidden="true">
@@ -206,6 +208,7 @@ export function LoginPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
+                      autoComplete={credentialAutoComplete}
                     />
                   </div>
                   <Button tone="navy" block type="submit">
@@ -218,7 +221,7 @@ export function LoginPage() {
             <p className="auth-switch">
               No account yet? <Link to="/register">Create a free account</Link>
             </p>
-            {!isNativeApp() ? (
+            {!nativeApp ? (
               <Link to="/" className="auth-back">
                 ← Back to the website
               </Link>

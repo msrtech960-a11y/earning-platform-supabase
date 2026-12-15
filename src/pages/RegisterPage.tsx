@@ -11,10 +11,13 @@ import type { FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, Gift, Lock, Mail, ShieldCheck, User, UserPlus, Wallet, Zap, Clapperboard } from 'lucide-react'
 import { useAuth } from '../lib/auth'
+import { isNativeApp } from '../services/admob.service'
 import { supabase } from '../lib/supabase'
 import { Button, Icon3D, Notice, TextInput } from '../components/ui'
 
 export function RegisterPage() {
+  const nativeApp = isNativeApp()
+  const credentialAutoComplete = nativeApp ? 'off' : undefined
   const { user, isAdmin, loading, signUp } = useAuth()
   const [searchParams] = useSearchParams()
   const refCode = (searchParams.get('ref') ?? '').trim().toUpperCase()
@@ -86,7 +89,7 @@ export function RegisterPage() {
           <div className="auth-card">
             {error ? <Notice tone="error">{error}</Notice> : null}
             {done ? <Notice tone="ok">{done}</Notice> : null}
-            <form onSubmit={onSubmit}>
+            <form onSubmit={onSubmit} autoComplete={nativeApp ? 'off' : undefined}>
               <span className="auth-field-label">Your name <span className="muted">({name.length}/10)</span></span>
               <div className="auth-field">
                 <span className="auth-field-ico" aria-hidden="true">
@@ -99,7 +102,7 @@ export function RegisterPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value.slice(0, 10))}
                   placeholder="Your name (max 10 characters)"
-                  autoComplete="name"
+                  autoComplete={credentialAutoComplete ?? 'name'}
                 />
               </div>
               <span className="auth-field-label">Email</span>
@@ -113,7 +116,7 @@ export function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  autoComplete="email"
+                  autoComplete={credentialAutoComplete ?? 'email'}
                 />
               </div>
               <span className="auth-field-label">Password</span>
@@ -127,7 +130,7 @@ export function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Choose a password"
-                  autoComplete="new-password"
+                  autoComplete={credentialAutoComplete ?? 'new-password'}
                 />
                 <button
                   type="button"

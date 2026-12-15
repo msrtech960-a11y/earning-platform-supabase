@@ -22,6 +22,7 @@ const config: CapacitorConfig = {
   server: {
     cleartext: false,
     allowNavigation: [
+      'tazup.pages.dev',
       'earning-platform-supabase.pages.dev',
       'earning-platform.pages.dev',
     ],

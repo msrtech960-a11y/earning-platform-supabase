@@ -25,6 +25,7 @@ import {
   ArrowLeftRight, CalendarDays, Camera, ChevronRight, Crown, FileText, Gift, HardHat, Hourglass, ImagePlus, KeyRound, LifeBuoy, Megaphone, Receipt, RotateCcw, Save, ShieldCheck, Star, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
+import { isNativeApp } from '../services/admob.service'
 import { useAppConfig } from '../lib/appConfig'
 import { useLiveTick } from '../lib/liveSync'
 import { fetchPendingBalance, fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
@@ -85,6 +86,8 @@ const MODE_META: Record<
 }
 
 export function AccountPage() {
+  const nativeApp = isNativeApp()
+  const credentialAutoComplete = nativeApp ? 'off' : undefined
   const { user, profile, isAdmin, signOut, mode, setMode } = useAuth()
   const appConfig = useAppConfig()
   const navigate = useNavigate()
@@ -527,7 +530,7 @@ export function AccountPage() {
             <KeyRound size={18} /> Change password
           </Button>
         ) : (
-          <form onSubmit={changePassword}>
+          <form onSubmit={changePassword} autoComplete={nativeApp ? 'off' : undefined}>
             <span className="auth-field-label">Old password</span>
             <div className="auth-field has-eye">
               <span className="auth-field-ico" aria-hidden="true">
@@ -539,7 +542,7 @@ export function AccountPage() {
                 value={oldPassword}
                 onChange={(e) => setOldPassword(e.target.value)}
                 placeholder="Your current password"
-                autoComplete="current-password"
+                autoComplete={credentialAutoComplete ?? 'current-password'}
               />
               <button
                 type="button"
@@ -561,7 +564,7 @@ export function AccountPage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New password"
-                autoComplete="new-password"
+                autoComplete={credentialAutoComplete ?? 'new-password'}
               />
               <button
                 type="button"
@@ -583,7 +586,7 @@ export function AccountPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repeat new password"
-                autoComplete="new-password"
+                autoComplete={credentialAutoComplete ?? 'new-password'}
               />
               <button
                 type="button"
