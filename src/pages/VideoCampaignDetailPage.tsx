@@ -3,12 +3,12 @@
 // proof upload. Card click on Videos page lands here.
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Camera, Check, ImagePlus, Link2, ListChecks, Play, Search, ShieldCheck, Users, Wallet } from 'lucide-react'
+import { ArrowLeft, Camera, Check, ImagePlus, Link2, Play, Search, ShieldCheck, Users, Wallet } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useLiveTick } from '../lib/liveSync'
 import { showInterstitialAd } from '../services/admob.service'
-import { ActionBadges, CAMPAIGN_ACTIONS, PlatformIcon, VpnBadge, campaignOpenLabel, compressProof } from '../components/VideoCampaigns'
+import { ActionBadges, PlatformIcon, VpnBadge, campaignOpenLabel, compressProof } from '../components/VideoCampaigns'
 import type { VideoCampaign, VideoCampaignSubmission } from '../lib/types'
 import { Button, Card, EmptyState, Icon3D, Notice, Spinner, formatDate, formatTaka, statusBadge } from '../components/ui'
 import { PublisherProfileCard } from '../components/PublisherProfile'
@@ -66,7 +66,6 @@ export function VideoCampaignDetailPage() {
   const pct = qty > 0 ? Math.min(100, Math.round((done / qty) * 100)) : 0
   const actions = campaign.required_actions ?? []
   const isOwn = user?.id === campaign.publisher_id
-  const actionLabels = actions.map((t) => CAMPAIGN_ACTIONS.find((a) => a.type === t)?.label ?? t)
 
   const submitProof = async () => {
     if (!user) return
@@ -137,39 +136,21 @@ export function VideoCampaignDetailPage() {
       </Card>
 
       {campaign.description || campaign.image_url ? (
-        <Card className="mt">
+        <Card className="mt vc-desc-card">
           <h3 className="h-ico"><Icon3D icon={Link2} tone="blue" size="sm" /> Publisher description</h3>
           {campaign.image_url ? (
             <img className="vc-detail-image" src={campaign.image_url} alt={campaign.title} loading="lazy" />
           ) : null}
-          {campaign.description ? <p className="vc-description-text">{campaign.description}</p> : null}
+          {campaign.description ? <div className="vc-desc-box"><p className="vc-description-text">{campaign.description}</p></div> : null}
         </Card>
       ) : null}
 
-      <Card className="mt">
-        <h3 className="h-ico"><Icon3D icon={ListChecks} tone="teal" size="sm" /> How to work</h3>
-        <ol className="vc-steps">
-          {campaign.vpn_required ? (
-            <li><strong>Turn on VPN{campaign.vpn_note ? ` — ${campaign.vpn_note}` : ''}.</strong> Do the full task with the VPN on.</li>
-          ) : (
-            <li><strong>No VPN needed.</strong> Work normally from your own connection.</li>
-          )}
-          {campaign.link ? (
-            <li>Tap <strong>{campaignOpenLabel(campaign.platform, actions)}</strong> below — it will open in {campaign.platform}.</li>
-          ) : (
-            <li><strong>Search it yourself:</strong> open {campaign.platform} and search for <strong>“{campaign.title}”</strong>{campaign.description ? <> — follow the publisher description above</> : null}.</li>
-          )}
-          <li>Do all actions together: <strong>{actionLabels.join(' + ') || 'View'}</strong>.</li>
-          <li>Take <strong>{campaign.proof_images} screenshot{campaign.proof_images === 1 ? '' : 's'}</strong> clearly showing the completed actions.</li>
-          <li>Upload the proof here and submit. The publisher reviews it — <strong>{formatTaka(campaign.reward_per_task ?? 0)}</strong> is paid to your Earning balance on approval.</li>
-        </ol>
-        <div className={campaign.vpn_required ? 'vc-guideline vc-guideline-vpn' : 'vc-guideline'}>
-          <ShieldCheck size={18} strokeWidth={2.4} />
-          <span>{campaign.vpn_required
-            ? <>VPN is <strong>required</strong> for this task{campaign.vpn_note ? <> — {campaign.vpn_note}</> : null}. Without VPN your proof may be rejected.</>
-            : <>VPN is <strong>not required</strong> for this task.</>}</span>
-        </div>
-      </Card>
+      <div className={campaign.vpn_required ? 'vc-vpn-note vc-vpn-note-on' : 'vc-vpn-note'}>
+        <ShieldCheck size={16} strokeWidth={2.4} />
+        <span>{campaign.vpn_required
+          ? <>VPN <strong>required</strong>{campaign.vpn_note ? <> — {campaign.vpn_note}</> : null}</>
+          : <>VPN <strong>not required</strong></>}</span>
+      </div>
 
       <PublisherProfileCard publisherId={campaign.publisher_id} fallback={publisher} />
 
