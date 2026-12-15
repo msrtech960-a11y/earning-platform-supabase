@@ -8,6 +8,7 @@
 // ---------------------------------------------------------------------------
 import { HomeBannerSlider, LiveMessageBar } from '../components/HomeBanner'
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   BarChart3,
   CheckCircle2,
@@ -21,8 +22,11 @@ import {
   Megaphone,
   Percent,
   Rocket,
+  Share2,
+  Sparkles,
   Target,
   TrendingUp,
+  Trophy,
   Wallet,
   XCircle,
 } from 'lucide-react'
@@ -30,7 +34,9 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import { useLiveTick } from '../lib/liveSync'
-import { fetchWallet } from '../lib/data'
+import { fetchPendingBalance, fetchWallet } from '../lib/data'
+import { fetchClaimedLevelIds, fetchLevels, type LevelRow } from '../lib/levels'
+import { LevelIcon } from '../components/LevelIcon'
 import { isNativeApp, showRewardedAd } from '../services/admob.service'
 import type {
   Boost,
@@ -49,6 +55,7 @@ import {
   StatCard,
   statusBadge,
   Icon3D,
+  memberLevel,
 } from '../components/ui'
 
 interface PublisherData {
@@ -63,12 +70,14 @@ interface PublisherData {
 }
 
 export function HomePage() {
-  const { user, mode } = useAuth()
+  const { user, profile, mode } = useAuth()
+  const navigate = useNavigate()
   const appConfig = useAppConfig()
   const [adBusy, setAdBusy] = useState(false)
   const [adThanks, setAdThanks] = useState(false)
   const publisher = mode === 'publisher'
   const [pub, setPub] = useState<PublisherData | null>(null)
+  const [worker, setWorker] = useState<{ balance: number; totalEarned: number; pending: number; today: number; levels: LevelRow[]; claimed: string[] } | null>(null)
 
   const liveTick = useLiveTick()
 
@@ -114,6 +123,29 @@ export function HomePage() {
       cancelled = true
     }
   }, [user?.id, publisher, liveTick])
+
+  useEffect(() => {
+    if (!user || publisher) return
+    let cancelled = false
+    ;(async () => {
+      const day = new Date(); day.setHours(0, 0, 0, 0)
+      const [wallet, pending, levels, claimed, txRes] = await Promise.all([
+        fetchWallet(user.id),
+        fetchPendingBalance(user.id),
+        fetchLevels(),
+        fetchClaimedLevelIds(user.id),
+        supabase.from('wallet_transactions').select('type, amount, created_at').eq('user_id', user.id).gte('created_at', day.toISOString()),
+      ])
+      if (cancelled) return
+      const today = ((txRes.data ?? []) as { type: string; amount: number }[])
+        .filter((t) => ['earn', 'referral_commission', 'boost_claim'].includes(t.type) && Number(t.amount) > 0)
+        .reduce((n, t) => n + Number(t.amount), 0)
+      setWorker({ balance: Number(wallet?.balance ?? 0), totalEarned: Number(wallet?.total_earned ?? 0), pending, today, levels, claimed })
+    })()
+    return () => { cancelled = true }
+  }, [user?.id, publisher, liveTick])
+
+  const workerLevel = memberLevel(worker?.totalEarned ?? 0, worker?.levels ?? [], worker?.claimed ?? [])
 
   // ---- Publisher analytics (real data only) -------------------------------
   const tasks = pub?.tasks ?? []
@@ -254,6 +286,58 @@ export function HomePage() {
         <>
           <HomeBannerSlider />
           <LiveMessageBar />
+        </>
+      ) : null}
+
+      {!publisher ? (
+        <>
+          <div className="worker-hero mt">
+            <div className="worker-hero-top">
+              <div>
+                <span className="worker-hero-hello">Hello, {profile?.name ?? 'Friend'}</span>
+                <span className="worker-hero-label">Main Balance</span>
+                <span className="worker-hero-value">{formatTaka(worker?.balance ?? 0)}</span>
+              </div>
+              <span className="worker-hero-badge"><Sparkles size={15} /> Worker</span>
+            </div>
+            <div className="worker-hero-stats">
+              <div><span>Today's earning</span><strong>{formatTaka(worker?.today ?? 0)}</strong></div>
+              <div><span>Pending balance</span><strong>{formatTaka(worker?.pending ?? 0)}</strong></div>
+              <div><span>Total earned</span><strong>{formatTaka(worker?.totalEarned ?? 0)}</strong></div>
+            </div>
+          </div>
+
+          <button type="button" className="worker-level mt" onClick={() => navigate('/account')}>
+            <span className="level-icon-tile"><LevelIcon value={workerLevel.target?.emoji ?? workerLevel.emoji} size={46} /></span>
+            <span className="worker-level-main">
+              <span className="worker-level-title">
+                {workerLevel.allDone ? `${workerLevel.name} member` : `Level ${workerLevel.targetIndex + 1} · ${workerLevel.target?.name ?? workerLevel.name}`}
+              </span>
+              <span className="worker-level-sub">
+                {workerLevel.allDone
+                  ? 'You reached the highest level!'
+                  : workerLevel.remaining > 0
+                    ? `Earn ${formatTaka(workerLevel.remaining)} more${workerLevel.nextReward > 0 ? ` · Reward ${formatTaka(workerLevel.nextReward)}` : ''}`
+                    : 'Level complete — reward on the way!'}
+              </span>
+              <span className="level-progress"><span className="level-progress-fill" style={{ width: `${Math.round(workerLevel.progress * 100)}%` }} /></span>
+            </span>
+            <Trophy size={20} className="worker-level-trophy" />
+          </button>
+
+          <div className="worker-shortcuts mt">
+            {[
+              { label: 'Videos', sub: 'Watch & earn', icon: Clapperboard, tone: 'rose' as const, to: '/videos' },
+              { label: 'Tasks', sub: 'Link tasks', icon: ListChecks, tone: 'teal' as const, to: '/tasks' },
+              { label: 'Wallet', sub: 'Withdraw', icon: Wallet, tone: 'gold' as const, to: '/wallet' },
+              { label: 'Share & Earn', sub: 'Refer friends', icon: Share2, tone: 'violet' as const, to: '/share-earn' },
+            ].map((item) => (
+              <button key={item.to} type="button" className="worker-shortcut" onClick={() => navigate(item.to)}>
+                <Icon3D icon={item.icon} tone={item.tone} size="md" />
+                <span><b>{item.label}</b><small>{item.sub}</small></span>
+              </button>
+            ))}
+          </div>
         </>
       ) : null}
 
