@@ -133,6 +133,7 @@ export function AccountPage() {
   const [selectedMode, setSelectedMode] = useState<AccountMode>('worker')
   const [modeBusy, setModeBusy] = useState(false)
   const [currency, setCurrency] = useState<DisplayCurrency>(getDisplayCurrency())
+  const [currencyPopupOpen, setCurrencyPopupOpen] = useState(false)
   useEffect(() => {
     const onCurrency = () => {
       setCurrency(getDisplayCurrency())
@@ -168,14 +169,17 @@ export function AccountPage() {
   }
 
   useEffect(() => {
-    if (!modePopupOpen) return
+    if (!modePopupOpen && !currencyPopupOpen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeModePopup()
+      if (e.key === 'Escape') {
+        closeModePopup()
+        setCurrencyPopupOpen(false)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modePopupOpen])
+  }, [modePopupOpen, currencyPopupOpen])
 
   const liveTick = useLiveTick()
   useEffect(() => {
@@ -436,36 +440,24 @@ export function AccountPage() {
 
       {/* ---- Display currency (Tk / USD) ---- */}
       <Card className="mt currency-card">
-        <div className="currency-row">
+        <button
+          type="button"
+          className="currency-row currency-row-btn"
+          onClick={() => setCurrencyPopupOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={currencyPopupOpen}
+          aria-label={`Currency: ${currency === 'Tk' ? 'Taka' : 'US Dollar'}. Tap to change.`}
+        >
           <span className="currency-label">
             <Icon3D icon={ArrowLeftRight} tone="teal" size="sm" />
             <b>Currency</b>
           </span>
-          <div className="currency-switch" role="radiogroup" aria-label="Display currency">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={currency === 'Tk'}
-              className={`currency-option${currency === 'Tk' ? ' selected' : ''}`}
-              onClick={() => setDisplayCurrency('Tk')}
-            >
-              <Icon3D icon={Banknote} tone="green" size="sm" />
-              <b>৳ Tk</b>
-              {currency === 'Tk' ? <Check size={14} strokeWidth={3} className="currency-tick" /> : null}
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={currency === 'USD'}
-              className={`currency-option${currency === 'USD' ? ' selected' : ''}`}
-              onClick={() => setDisplayCurrency('USD')}
-            >
-              <Icon3D icon={DollarSign} tone="gold" size="sm" />
-              <b>$ USD</b>
-              {currency === 'USD' ? <Check size={14} strokeWidth={3} className="currency-tick" /> : null}
-            </button>
-          </div>
-        </div>
+          <span className="currency-current">
+            <Icon3D icon={currency === 'Tk' ? Banknote : DollarSign} tone={currency === 'Tk' ? 'green' : 'gold'} size="sm" />
+            <b>{currency === 'Tk' ? '৳ Tk' : '$ USD'}</b>
+            <ChevronRight size={17} />
+          </span>
+        </button>
       </Card>
 
       {/* ---- Earnings stats ---- */}
@@ -748,6 +740,50 @@ export function AccountPage() {
               <Button tone="ghost" block onClick={() => setPickerOpen(false)} disabled={savingAvatar}>
                 Cancel
               </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ---- Currency select popup ---- */}
+      {currencyPopupOpen ? (
+        <div
+          className="mode-popup-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Select currency"
+          onClick={() => setCurrencyPopupOpen(false)}
+        >
+          <div className="mode-popup currency-popup" onClick={(e) => e.stopPropagation()}>
+            <div className="mode-popup-head">
+              <h3 className="h-ico"><Icon3D icon={ArrowLeftRight} tone="teal" size="sm" /> Select currency</h3>
+              <button type="button" className="sheet-close" onClick={() => setCurrencyPopupOpen(false)} aria-label="Close">
+                <X size={17} strokeWidth={2.6} />
+              </button>
+            </div>
+            <div className="currency-popup-options" role="radiogroup" aria-label="Display currency">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={currency === 'Tk'}
+                className={`currency-popup-option${currency === 'Tk' ? ' selected' : ''}`}
+                onClick={() => { setDisplayCurrency('Tk'); setCurrencyPopupOpen(false) }}
+              >
+                <Icon3D icon={Banknote} tone="green" size="md" />
+                <span className="currency-popup-main"><b>৳ Tk</b><small>Taka</small></span>
+                {currency === 'Tk' ? <Check size={18} strokeWidth={3} className="currency-tick" /> : null}
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={currency === 'USD'}
+                className={`currency-popup-option${currency === 'USD' ? ' selected' : ''}`}
+                onClick={() => { setDisplayCurrency('USD'); setCurrencyPopupOpen(false) }}
+              >
+                <Icon3D icon={DollarSign} tone="gold" size="md" />
+                <span className="currency-popup-main"><b>$ USD</b><small>Dollar</small></span>
+                {currency === 'USD' ? <Check size={18} strokeWidth={3} className="currency-tick" /> : null}
+              </button>
             </div>
           </div>
         </div>

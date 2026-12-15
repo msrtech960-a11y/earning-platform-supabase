@@ -4338,3 +4338,15 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .currency-option b{font-size:13.5px;white-space:nowrap}
 .currency-option.selected{border-color:#f5c542;box-shadow:0 0 0 2px rgba(245,197,66,.35)}
 .currency-tick{color:#16a34a;flex:none}
+.currency-row-btn{width:100%;justify-content:space-between;border:0;background:none;padding:0;cursor:pointer;font:inherit;text-align:left}
+.currency-row-btn:active{transform:scale(.99)}
+.currency-current{display:flex;align-items:center;gap:7px;color:#1d2b53}
+.currency-current b{font-size:14px;white-space:nowrap}
+.currency-popup{max-width:420px}
+.currency-popup-options{display:grid;gap:10px;margin-top:14px}
+.currency-popup-option{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:1.5px solid var(--border,#e2e8f0);border-radius:16px;background:var(--surface,#fff);cursor:pointer;font:inherit;text-align:left;transition:border-color .15s,box-shadow .15s,transform .15s}
+.currency-popup-option:active{transform:scale(.985)}
+.currency-popup-option.selected{border-color:#f5c542;box-shadow:0 0 0 2px rgba(245,197,66,.35)}
+.currency-popup-main{flex:1;min-width:0}
+.currency-popup-main b{display:block;font-size:16px;color:#1d2b53}
+.currency-popup-main small{display:block;margin-top:1px;font-size:12.5px;color:var(--muted)}
