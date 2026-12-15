@@ -34,7 +34,7 @@ import {
   Spinner,
   statusBadge,
 } from '../components/ui'
-import { COUNTRIES, CreateTaskForm, TASK_CATEGORIES, TASK_TYPES, taskCategory } from './CreateTaskPage'
+import { CreateTaskForm, TASK_CATEGORIES, TASK_TYPES, taskCategory } from './CreateTaskPage'
 import { CampaignImagePicker } from '../components/CampaignImagePicker'
 import type { CampaignImageState } from '../components/CampaignImagePicker'
 import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
@@ -483,7 +483,6 @@ export function TasksPage() {
                       </div>
                       <div className="list-row-sub">
                         {cat.name}
-                        {t.country ? ` · ${t.country}` : ''}
                       </div>
                       <div className="vc-job-chips">
                         <ConnectionBadge task={t} />
@@ -650,7 +649,6 @@ function TaskEditPanel({ task, onDone, onError }: {
   const [type, setType] = useState(taskCategory(task.type ?? task.platform).slug)
   const [link, setLink] = useState(task.url ?? '')
   const [reward, setReward] = useState(String(task.reward ?? ''))
-  const [country, setCountry] = useState(task.country ?? 'Any country')
   const [proofImages, setProofImages] = useState(task.proof_images ?? 1)
   const [quantity, setQuantity] = useState(task.quantity ? String(task.quantity) : '')
   const [connMode, setConnMode] = useState<ConnectionMode>(taskConnectionMode(task))
@@ -682,7 +680,7 @@ function TaskEditPanel({ task, onDone, onError }: {
       p_platform: platformForTaskType(type),
       p_url: link.trim(),
       p_reward: rewardNum,
-      p_country: country === 'Any country' ? '' : country,
+      p_country: '',
       p_proxy: connMode === 'proxy',
       p_publish: true,
       p_image_url: newImageUrl ?? (imageState.removed ? '' : null),
@@ -711,7 +709,7 @@ function TaskEditPanel({ task, onDone, onError }: {
     onDone('Task updated and republished — workers see the new version now.', {
       title: title.trim(), description: description.trim(), type,
       platform: platformForTaskType(type), url: link.trim() || null,
-      reward: rewardNum, country: country === 'Any country' ? null : country,
+      reward: rewardNum, country: null,
       ...connectionColumns(connMode, connNote), status: 'active',
       proof_images: Math.min(5, Math.max(1, proofImages || 1)),
       quantity: Math.floor(Number(quantity) || 0) >= 1 ? Math.floor(Number(quantity)) : task.quantity ?? null,
@@ -731,11 +729,6 @@ function TaskEditPanel({ task, onDone, onError }: {
       </Field>
       <Field label="Link (optional)"><TextInput type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" /></Field>
       <Field label="Reward (Tk)"><TextInput type="number" inputMode="decimal" min="0.01" step="0.01" value={reward} onChange={(e) => setReward(e.target.value)} /></Field>
-      <Field label="Country">
-        <SelectInput value={country} onChange={(e) => setCountry(e.target.value)}>
-          {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </SelectInput>
-      </Field>
       <div className="campaign-action-inputs">
         <Field label="Proof images (1-5)"><TextInput type="number" inputMode="numeric" min="1" max="5" step="1" value={proofImages} onChange={(e) => setProofImages(Math.min(5, Math.max(0, Math.floor(Number(e.target.value) || 0))))} /></Field>
         <Field label="How many tasks?"><TextInput type="number" inputMode="numeric" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="100" /></Field>

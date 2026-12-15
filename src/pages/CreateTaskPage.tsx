@@ -112,24 +112,6 @@ export function taskCategory(nameOrSlug: string | null | undefined): TaskCategor
   )
 }
 
-export const COUNTRIES = [
-  'Any country',
-  'USA',
-  'United Kingdom',
-  'Canada',
-  'Australia',
-  'Germany',
-  'France',
-  'India',
-  'Bangladesh',
-  'Pakistan',
-  'Indonesia',
-  'Philippines',
-  'Brazil',
-  'Nigeria',
-  'Turkey',
-]
-
 const EMPTY_SELECTED: Record<VideoCampaignActionType, boolean> = {
   view: false, like: false, comment: false, share: false, subscribe: false,
   follow: false, repost: false, join: false, save: false, click: false,
