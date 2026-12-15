@@ -4124,3 +4124,12 @@ body.is-native .videos-page .vc-tool-icon{width:30px;height:30px;border-radius:1
 body.is-native .videos-page .vc-tool-text b{font-size:12px;white-space:nowrap;overflow:visible;text-overflow:clip}
 body.is-native .videos-page .vc-tool-text small{font-size:10px;white-space:nowrap;overflow:visible;text-overflow:clip}
 body.is-native .videos-page .vc-tool-chev{display:none}
+
+/* Tasks duplicate plain Sort removed on mobile (William
+   2026-12-15): the designed Sort + My history row is the only
+   Sort on mobile/native; the plain desktop Category/Sort
+   toolbar stays desktop-only, like Videos vc-toolbar-desktop. */
+@media (max-width:1023px){
+  .tasks-page .tasks-toolbar{display:none}
+}
+body.is-native .tasks-page .tasks-toolbar{display:none}
