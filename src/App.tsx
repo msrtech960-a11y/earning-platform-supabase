@@ -9,7 +9,7 @@ import { ArrowDownToLine, Rocket, } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { App as CapacitorApp } from '@capacitor/app'
-import { initAds, updateAdsForRoute, isNativeApp, watchConfigForAds } from './services/admob.service'
+import { initAds, setAdsSuppressedForPublisher, updateAdsForRoute, isNativeApp, watchConfigForAds } from './services/admob.service'
 import { isVersionMismatch, loadAppConfig, refreshAppConfig, useAppConfig } from './lib/appConfig'
 import { AuthProvider, useAuth } from './lib/auth'
 import { AdminLayout, UserLayout } from './components/Layout'
@@ -150,6 +150,14 @@ function NotFound() {
  */
 function AdBannerManager() {
   const { pathname } = useLocation()
+  const { user, mode, loading } = useAuth()
+  // Publisher mode sees NO ads — banner, interstitial or rewarded
+  // (William 2026-12-15). Wait for auth to resolve so a Publisher
+  // never gets an ad flash; switching to Worker restores ads.
+  useEffect(() => {
+    if (loading) return
+    setAdsSuppressedForPublisher(!!user && mode === 'publisher')
+  }, [loading, user, mode])
   useEffect(() => {
     watchConfigForAds()
     void loadAppConfig()

@@ -106,6 +106,10 @@ let admobInitForTesting: boolean | null = null
 let bannerListenersReady = false
 let bannerRetryTimer: ReturnType<typeof setTimeout> | null = null
 let bannerRetryCount = 0
+// Publisher mode sees NO ads at all — banner, interstitial or rewarded
+// (William 2026-12-15). Starts suppressed until App reports the signed-in
+// account mode, so a Publisher never gets an ad flash on app open.
+let adsSuppressed = true
 
 // Serialize every banner operation. App start fires initAds AND
 // updateAdsForRoute together; unsynchronized, the second call used to
@@ -164,7 +168,7 @@ async function registerBannerListeners(): Promise<void> {
     await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => {
       currentKey = ''
       const cfg = getAppConfig()
-      if (activeNetwork(cfg) !== 'admob' || spotForRoute(lastRoute) === 'none') return
+      if (adsSuppressed || activeNetwork(cfg) !== 'admob' || spotForRoute(lastRoute) === 'none') return
       if (bannerRetryCount >= 4 || bannerRetryTimer) return
       bannerRetryCount += 1
       const delay = bannerRetryCount * 5000
@@ -207,6 +211,10 @@ async function hideBanners() {
 }
 
 async function showSpot(spot: BannerSpot) {
+  if (adsSuppressed) {
+    if (currentSpot !== 'none') await hideBanners()
+    return
+  }
   const cfg = getAppConfig()
   const { admob } = cfg
   const network = activeNetwork(cfg)
@@ -271,6 +279,10 @@ function admobKey(cfg: AppConfig): string {
 export function refreshAds(): Promise<void> {
   if (!isNativeApp()) return Promise.resolve()
   return enqueueAd(async () => {
+    if (adsSuppressed) {
+      if (currentSpot !== 'none') await hideBanners()
+      return
+    }
     const cfg = getAppConfig()
     if (admobKey(cfg) === appliedAdmobKey) return
     const network = activeNetwork(cfg)
@@ -296,6 +308,36 @@ export function refreshAds(): Promise<void> {
   })
 }
 
+/**
+ * Publisher mode = no ads (William 2026-12-15): suppresses banner,
+ * interstitial and rewarded centrally. Switching back to Worker mode
+ * restores the current route's banner immediately. Safe to call on
+ * every auth/mode change.
+ */
+export function setAdsSuppressedForPublisher(suppressed: boolean): void {
+  if (!isNativeApp()) {
+    adsSuppressed = suppressed
+    return
+  }
+  const changed = adsSuppressed !== suppressed
+  adsSuppressed = suppressed
+  if (suppressed) {
+    if (bannerRetryTimer) {
+      clearTimeout(bannerRetryTimer)
+      bannerRetryTimer = null
+    }
+    bannerRetryCount = 0
+    void enqueueAd(async () => {
+      if (currentSpot !== 'none') await hideBanners()
+    }).catch(() => {})
+  } else if (changed) {
+    void enqueueAd(async () => {
+      await loadAppConfig()
+      await showSpot(spotForRoute(lastRoute))
+    }).catch(() => {})
+  }
+}
+
 /** Watch config for changes (idempotent; call once at app start). */
 export function watchConfigForAds(): void {
   if (watchingConfig || !isNativeApp()) return
@@ -314,6 +356,7 @@ export function initAds(path: string): Promise<void> {
   if (!isNativeApp()) return Promise.resolve()
   if (!initPromise) {
     initPromise = enqueueAd(async () => {
+      if (adsSuppressed) return
       const cfg = await loadAppConfig()
       const network = activeNetwork(cfg)
       if (network === 'none') return
@@ -341,6 +384,10 @@ export function updateAdsForRoute(path: string): Promise<void> {
   lastRoute = path
   if (!isNativeApp()) return Promise.resolve()
   return enqueueAd(async () => {
+    if (adsSuppressed) {
+      if (currentSpot !== 'none') await hideBanners()
+      return
+    }
     const cfg = await loadAppConfig()
     if (admobKey(cfg) !== appliedAdmobKey && appliedAdmobKey !== '') {
       // Config changed under us (network/testMode/unit flip).
@@ -389,7 +436,7 @@ async function ensureInitialized(): Promise<boolean> {
  * it never throws and never blocks the caller.
  */
 export function showInterstitialAd(): void {
-  if (!isNativeApp() || interstitialBusy) return
+  if (!isNativeApp() || interstitialBusy || adsSuppressed) return
   interstitialBusy = true
   void (async () => {
     try {
@@ -429,7 +476,7 @@ let rewardedBusy = false
  * owner decision wired elsewhere.
  */
 export async function showRewardedAd(): Promise<boolean> {
-  if (!isNativeApp() || rewardedBusy) return false
+  if (!isNativeApp() || rewardedBusy || adsSuppressed) return false
   rewardedBusy = true
   try {
     const cfg = await loadAppConfig()
