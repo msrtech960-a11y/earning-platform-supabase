@@ -188,10 +188,10 @@ const ADMIN_NAV: { to: string; label: string; end?: boolean; icon: LucideIcon }[
   { to: '/admin/tickets', label: 'Support Tickets', icon: LifeBuoy },
   { to: '/admin/banners', label: 'Banners & Live Message', icon: Megaphone },
   { to: '/admin/levels', label: 'Levels', icon: Trophy },
-  { to: '/admin/policies', label: 'Policies', icon: ScrollText },
   { to: '/admin/app-control', label: 'App Control', icon: SlidersHorizontal },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
   { to: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollText },
+  { to: '/admin/policies', label: 'Policies', icon: ScrollText },
 ]
 
 export function AdminLayout() {
