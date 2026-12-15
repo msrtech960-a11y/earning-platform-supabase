@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
-import { Check, ChevronDown, ClipboardList, Clock3, Globe, History, Inbox, ListChecks, Pencil, Rocket, Trash2, X } from 'lucide-react'
+import { Check, ChevronDown, ClipboardList, Clock3, Globe, History, Inbox, ListChecks, Pencil, Rocket, Trash2, Trophy, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -426,6 +426,26 @@ export function TasksPage() {
               <ChevronDown size={16} strokeWidth={2.6} className="vc-tool-chev" />
             </button>
           </div>
+          {/* TOP JOB highlight is PERMANENT (William 2026-12-15): the
+              button/strip always shows on Tasks, even with zero tasks.
+              Tapping it puts the highest-reward (TOP JOB) tasks first. */}
+          <button
+            type="button"
+            className="top-job-strip mt"
+            onClick={() => { setCategory('All'); setTab('tasks'); setSort('reward-high') }}
+            aria-label="TOP JOB: show highest reward tasks first"
+          >
+            <span className="top-job-strip-icon"><Trophy size={18} strokeWidth={2.5} /></span>
+            <span className="top-job-strip-text">
+              <b>TOP JOB</b>
+              <small>{Number.isFinite(topThreshold)
+                ? `Highest reward · ${formatTaka(Math.max(...taskRewards))}`
+                : tasks.length > 0
+                  ? 'Highest reward jobs are highlighted'
+                  : 'No top job yet — new jobs will appear here'}</small>
+            </span>
+            <span className="top-job-badge top-job-strip-badge">TOP JOB</span>
+          </button>
           <div className="tabs mt tasks-tabs-desktop">
             <button
               type="button"
@@ -443,7 +463,7 @@ export function TasksPage() {
             </button>
           </div>
 
-          {tab === 'tasks' && tasks.length > 0 ? (
+          {tab === 'tasks' ? (
             <div className="job-toolbar tasks-toolbar">
               <label className="tasks-category-label">
                 Category

@@ -23,7 +23,7 @@ import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, BellPlus, ChevronDown, Clock3, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, BellPlus, ChevronDown, Clock3, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, Trophy, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { CampaignImagePicker } from './CampaignImagePicker'
@@ -1208,9 +1208,14 @@ function WorkerCampaigns() {
       if (sort === 'reward-low') return (Number(a.reward_per_task ?? 0) - Number(b.reward_per_task ?? 0)) || olderFirst
       return +new Date(b.created_at) - +new Date(a.created_at)
     })
-  const topThreshold = campaigns.length > 2
-    ? [...campaigns].map((c) => Number(c.reward_per_task ?? 0)).sort((a, b) => b - a)[Math.floor(campaigns.length / 4)]
-    : Infinity
+  // TOP JOB like Tasks: works even with 1-2 campaigns; if every reward
+  // is equal (and more than one), none is "top".
+  const campaignRewards = campaigns.map((c) => Number(c.reward_per_task ?? 0))
+  const topThreshold = campaigns.length === 1
+    ? campaignRewards[0]
+    : campaigns.length > 1 && Math.max(...campaignRewards) > Math.min(...campaignRewards)
+      ? [...campaignRewards].sort((a, b) => b - a)[Math.floor(campaigns.length / 4)]
+      : Infinity
 
   return (
     <>
@@ -1239,8 +1244,7 @@ function WorkerCampaigns() {
             </span>
             <ChevronDown size={20} strokeWidth={2.6} className="vc-platform-picker-chev" />
           </button>
-        {campaigns.length > 0 ? (
-          <div className="chip-row vc-filter-row vc-filter-desktop" role="tablist" aria-label="Filter by platform">
+        <div className="chip-row vc-filter-row vc-filter-desktop" role="tablist" aria-label="Filter by platform">
             <button
               type="button"
               role="tab"
@@ -1263,7 +1267,6 @@ function WorkerCampaigns() {
               </button>
             ))}
           </div>
-        ) : null}
         <div className="vc-mobile-tools">
           <button type="button" className="vc-tool-btn" onClick={() => setSortOpen(true)} aria-haspopup="dialog" aria-expanded={sortOpen}>
             <span className="vc-tool-icon vc-tool-icon-sort">{sort === 'reward-low' ? <ArrowUpNarrowWide size={17} strokeWidth={2.5} /> : sort === 'new' ? <Clock3 size={17} strokeWidth={2.5} /> : <ArrowDownNarrowWide size={17} strokeWidth={2.5} />}</span>
@@ -1276,8 +1279,27 @@ function WorkerCampaigns() {
             <ChevronDown size={16} strokeWidth={2.6} className="vc-tool-chev" />
           </button>
         </div>
-        {campaigns.length > 0 ? (
-          <div className="job-toolbar vc-toolbar-desktop">
+        {/* TOP JOB highlight is PERMANENT (William 2026-12-15): always
+            shows on Videos too, even with zero campaigns. Tapping it
+            puts the highest-reward (TOP JOB) campaigns first. */}
+        <button
+          type="button"
+          className="top-job-strip"
+          onClick={() => { setPlatformFilter('All'); setSort('reward-high') }}
+          aria-label="TOP JOB: show highest reward video tasks first"
+        >
+          <span className="top-job-strip-icon"><Trophy size={18} strokeWidth={2.5} /></span>
+          <span className="top-job-strip-text">
+            <b>TOP JOB</b>
+            <small>{Number.isFinite(topThreshold)
+              ? `Highest reward · ${formatTaka(Math.max(...campaignRewards))}`
+              : campaigns.length > 0
+                ? 'Highest reward jobs are highlighted'
+                : 'No top job yet — new jobs will appear here'}</small>
+          </span>
+          <span className="top-job-badge top-job-strip-badge">TOP JOB</span>
+        </button>
+        <div className="job-toolbar vc-toolbar-desktop">
             <span className="job-toolbar-hint">Category: use platform filter above</span>
             <label>
               Sort
@@ -1288,7 +1310,6 @@ function WorkerCampaigns() {
               </select>
             </label>
           </div>
-        ) : null}
         {campaigns.length === 0 ? (
           <EmptyState title="No campaigns right now" body="Other publishers' video campaigns will appear here. Your own campaigns are never shown to you." />
         ) : visibleCampaigns.length === 0 ? (
