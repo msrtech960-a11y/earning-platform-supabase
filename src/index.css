@@ -4082,3 +4082,31 @@ body.is-native .tasks-page .tasks-category-label{display:none}
    task cards get a gold border, warm tint and glow with the TOP JOB badge. */
 .task-tile-card.top-job-card{border:1.5px solid rgba(245,197,66,.85);background:linear-gradient(145deg,#fffdf4,#ffffff 55%);box-shadow:0 10px 28px -10px rgba(245,197,66,.55),0 6px 22px rgba(23,32,68,.06)}
 .task-tile-card.top-job-card .top-job-badge{background:linear-gradient(145deg,#d9f7e3,#b7e4c7);box-shadow:inset 0 0 0 1px rgba(13,122,56,.18)}
+
+/* Tasks mobile tools text fit (2026-12-15): "All platforms" and
+   "My history" must show fully, never truncated. Smaller icons,
+   tighter padding, no chevrons in the two-button row. */
+@media (max-width:1023px){
+  .tasks-page .tasks-mobile-tools{grid-template-columns:1.12fr .88fr;gap:7px}
+  .tasks-page .tasks-platform-picker-btn{gap:7px;padding:6px 9px 6px 7px}
+  .tasks-page .vc-platform-picker-icon{width:32px;height:32px;border-radius:10px}
+  .tasks-page .vc-platform-picker-text b{font-size:13.5px;white-space:nowrap;overflow:visible;text-overflow:clip}
+  .tasks-page .vc-platform-picker-text small{font-size:10.5px}
+  .tasks-page .vc-platform-picker-chev{display:none}
+  .tasks-page .vc-tool-btn{gap:6px;padding:6px 8px 6px 6px}
+  .tasks-page .vc-tool-icon{width:30px;height:30px;border-radius:10px}
+  .tasks-page .vc-tool-text b{font-size:12.5px;white-space:nowrap;overflow:visible;text-overflow:clip}
+  .tasks-page .vc-tool-text small{font-size:10px;white-space:nowrap;overflow:visible;text-overflow:clip}
+  .tasks-page .vc-tool-chev{display:none}
+}
+body.is-native .tasks-page .tasks-mobile-tools{grid-template-columns:1.12fr .88fr;gap:7px}
+body.is-native .tasks-page .tasks-platform-picker-btn{gap:7px;padding:6px 9px 6px 7px}
+body.is-native .tasks-page .vc-platform-picker-icon{width:32px;height:32px;border-radius:10px}
+body.is-native .tasks-page .vc-platform-picker-text b{font-size:13.5px;white-space:nowrap;overflow:visible;text-overflow:clip}
+body.is-native .tasks-page .vc-platform-picker-text small{font-size:10.5px}
+body.is-native .tasks-page .vc-platform-picker-chev{display:none}
+body.is-native .tasks-page .vc-tool-btn{gap:6px;padding:6px 8px 6px 6px}
+body.is-native .tasks-page .vc-tool-icon{width:30px;height:30px;border-radius:10px}
+body.is-native .tasks-page .vc-tool-text b{font-size:12.5px;white-space:nowrap;overflow:visible;text-overflow:clip}
+body.is-native .tasks-page .vc-tool-text small{font-size:10px;white-space:nowrap;overflow:visible;text-overflow:clip}
+body.is-native .tasks-page .vc-tool-chev{display:none}
