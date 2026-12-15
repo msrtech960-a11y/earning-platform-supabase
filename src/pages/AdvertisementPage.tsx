@@ -3,7 +3,7 @@
 // gives banner name/link/image, pays from Deposit balance, admin accepts
 // -> banner live in Home slider, auto-expires after package days.
 import { useEffect, useState, type ChangeEvent } from 'react'
-import { CalendarDays, ImagePlus, Megaphone, Rocket } from 'lucide-react'
+import { CalendarDays, ImagePlus, Megaphone, RefreshCw, Rocket, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { prepareBannerImage } from '../lib/compressImage'
@@ -112,13 +112,28 @@ export function AdvertisementPage() {
         <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
           <Field label="Banner name"><TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. My Shop Offer" maxLength={80} /></Field>
           <Field label="Banner link (optional)"><TextInput value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://your-website.com" /></Field>
-          <Field label="Banner image (1280×720, auto-compressed)">
-            <label style={{ display: 'flex', gap: 10, alignItems: 'center', padding: 14, border: '1px dashed #cbd5e1', borderRadius: 14, cursor: 'pointer' }}>
-              <ImagePlus size={20} /> {uploading ? 'Uploading…' : imageUrl ? 'Change image' : 'Upload banner image'}
-              <input type="file" accept="image/*" hidden onChange={onImage} />
-            </label>
-          </Field>
-          {imageUrl ? <img src={imageUrl} alt="Banner preview" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', borderRadius: 14 }} /> : null}
+          <div className="vc-image-picker" style={{ margin: 0 }}>
+            <div className="vc-image-picker-head">
+              <Icon3D icon={ImagePlus} tone="violet" size="sm" />
+              <span><strong>Banner image</strong><small>YouTube size 1280×720 — full image shows, nothing cropped</small></span>
+            </div>
+            {imageUrl ? (
+              <div className="vc-image-preview">
+                <img src={imageUrl} alt="Banner preview" />
+                <div className="vc-image-preview-actions">
+                  <label className="btn btn-ghost btn-sm vc-image-btn"><RefreshCw size={14} className="inline-ico" /> {uploading ? 'Uploading…' : 'Replace'}<input type="file" accept="image/*" hidden onChange={onImage} /></label>
+                  <button type="button" className="btn btn-ghost btn-sm vc-image-btn" onClick={() => setImageUrl('')}><Trash2 size={14} className="inline-ico" /> Remove</button>
+                </div>
+              </div>
+            ) : (
+              <label className="vc-image-drop">
+                <ImagePlus size={26} strokeWidth={2.2} />
+                <span>{uploading ? 'Uploading…' : 'Add banner image'}</span>
+                <small>1280×720 recommended — compressed automatically</small>
+                <input type="file" accept="image/*" hidden onChange={onImage} />
+              </label>
+            )}
+          </div>
           <Button block disabled={busy || uploading || missing} onClick={() => void submit()}>
             <Megaphone size={16} /> {busy ? 'Sending…' : 'Pay from Deposit balance & send request'}
           </Button>
@@ -130,7 +145,7 @@ export function AdvertisementPage() {
         <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
           {reqs.length === 0 ? <EmptyState title="No advertisement yet" /> : reqs.map((r) => (
             <div key={r.id} style={{ display: 'flex', gap: 12, alignItems: 'center', border: '1px solid #eef2f7', borderRadius: 14, padding: 10 }}>
-              <img src={r.image_url} alt="" style={{ width: 96, aspectRatio: '16/9', objectFit: 'cover', borderRadius: 10 }} />
+              <img src={r.image_url} alt="" style={{ width: 96, aspectRatio: '16/9', objectFit: 'contain', borderRadius: 10 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <b>{r.title}</b>
                 <div style={{ color: '#64748b', fontSize: 12 }}>{r.package_name} · {r.days} days · {formatTaka(r.price)} · {formatDate(r.created_at)}{r.expires_at ? ` · until ${formatDate(r.expires_at)}` : ''}</div>

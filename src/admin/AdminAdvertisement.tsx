@@ -97,7 +97,7 @@ export function AdminAdvertisement() {
         <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
           {reqs.length === 0 ? <EmptyState title="No requests yet" /> : reqs.map((r) => (
             <div key={r.id} style={{ display: 'flex', gap: 12, alignItems: 'center', border: '1px solid #eef2f7', borderRadius: 14, padding: 10, flexWrap: 'wrap' }}>
-              <img src={r.image_url} alt="" style={{ width: 128, aspectRatio: '16/9', objectFit: 'cover', borderRadius: 10 }} />
+              <img src={r.image_url} alt="" style={{ width: 128, aspectRatio: '16/9', objectFit: 'contain', borderRadius: 10 }} />
               <div style={{ flex: 1, minWidth: 200 }}>
                 <b>{r.title}</b> <Badge tone={r.status === 'approved' ? 'green' : r.status === 'pending' ? 'gold' : 'grey'}>{r.status}</Badge>
                 <div style={{ color: '#64748b', fontSize: 12 }}>

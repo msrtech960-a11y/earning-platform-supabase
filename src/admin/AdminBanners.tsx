@@ -243,7 +243,7 @@ export function AdminBanners() {
           <img
             src={imageUrl.trim()}
             alt="Banner preview"
-            style={{ width: '100%', maxWidth: 520, aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 14, display: 'block' }}
+            style={{ width: '100%', maxWidth: 520, aspectRatio: '16 / 9', objectFit: 'contain', borderRadius: 14, display: 'block' }}
           />
         ) : null}
         <Field
@@ -296,7 +296,7 @@ export function AdminBanners() {
               <img
                 src={b.image_url}
                 alt={b.title || 'Banner'}
-                style={{ width: 96, height: 54, objectFit: 'cover', borderRadius: 10 }}
+                style={{ width: 96, height: 54, objectFit: 'contain', borderRadius: 10 }}
               />
               <div className="list-row-main">
                 <div className="list-row-title">{b.title || '(no title)'}</div>
