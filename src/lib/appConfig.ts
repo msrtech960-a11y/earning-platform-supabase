@@ -25,6 +25,9 @@ export interface AppConfig {
   adNetwork: 'unity' | 'admob'
   /** Minimum seconds between full-screen interstitial ads (Admin App Control). 0 = every eligible submit. */
   interstitialIntervalSeconds: number
+  /** Admin Settings Forgot password ON/OFF — stored in app_control so
+   *  logged-out Login can read it live (anon-readable row). */
+  forgotPasswordEnabled: boolean
   unity: {
     enabled: boolean
     testMode: boolean
@@ -68,6 +71,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   maintenance: { enabled: false, message: '' },
   adNetwork: 'unity',
   interstitialIntervalSeconds: 180,
+  forgotPasswordEnabled: true,
   unity: {
     enabled: true,
     testMode: false,
@@ -147,6 +151,7 @@ export function mergeAppConfig(raw: unknown): AppConfig {
     },
     adNetwork: raw.adNetwork === 'admob' ? 'admob' : 'unity',
     interstitialIntervalSeconds: intervalSeconds(raw.interstitialIntervalSeconds, d.interstitialIntervalSeconds),
+    forgotPasswordEnabled: bool(raw.forgotPasswordEnabled, d.forgotPasswordEnabled),
     unity: {
       enabled: bool(unity.enabled, d.unity.enabled),
       testMode: bool(unity.testMode, d.unity.testMode),

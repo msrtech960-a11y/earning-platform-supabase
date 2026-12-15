@@ -6,12 +6,14 @@
 // floating form card, icon inputs with show/hide password, trust row.
 // ---------------------------------------------------------------------------
 import { isNativeApp } from '../services/admob.service'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Eye, EyeOff, KeyRound, Lock, LogIn, Mail, UserPlus, Wallet, Clapperboard, Megaphone } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, Lock, LogIn, Mail, Send, UserPlus, Wallet, Clapperboard, Megaphone, X } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { Button, Icon3D, Notice, TextInput } from '../components/ui'
+import { supabase } from '../lib/supabase'
+import { fetchSettings, settingBool } from '../lib/data'
 
 export function LoginPage() {
   const nativeApp = isNativeApp()
@@ -23,9 +25,30 @@ export function LoginPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [showReset, setShowReset] = useState(false)
+  const [forgotEnabled, setForgotEnabled] = useState<boolean | null>(null)
+  const [resetBusy, setResetBusy] = useState(false)
+  const [resetError, setResetError] = useState('')
   const [resetMsg, setResetMsg] = useState('')
   const [newPassword, setNewPasswordValue] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+
+  // Admin Forgot password ON/OFF (platform_settings) — live, no refresh.
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      const settings = await fetchSettings()
+      const ac = settings['app_control'] as Record<string, unknown> | undefined
+      if (alive) setForgotEnabled(typeof ac?.forgotPasswordEnabled === 'boolean' ? ac.forgotPasswordEnabled : settingBool(settings, 'forgot_password_enabled', true))
+    }
+    void load()
+    const channel = supabase
+      .channel('forgot-password-setting')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings', filter: 'key=in.(app_control,forgot_password_enabled)' }, () => void load())
+      .subscribe()
+    const timer = window.setInterval(() => void load(), 5000)
+    return () => { alive = false; window.clearInterval(timer); void supabase.removeChannel(channel) }
+  }, [])
+  useEffect(() => { if (forgotEnabled === false) setShowReset(false) }, [forgotEnabled])
 
   if (!loading && user && !recoveryMode) return <Navigate to={isAdmin ? '/admin' : '/home'} replace />
 
@@ -58,10 +81,13 @@ export function LoginPage() {
 
   const onReset = async (e: FormEvent) => {
     e.preventDefault()
-    setError('')
+    if (!forgotEnabled) return
+    setResetError('')
     setResetMsg('')
+    setResetBusy(true)
     const res = await resetPassword(email.trim())
-    if (res.error) setError(res.error)
+    setResetBusy(false)
+    if (res.error) setResetError(res.error)
     else setResetMsg('Password reset link sent — check your email inbox.')
   }
 
@@ -183,31 +209,10 @@ export function LoginPage() {
                 <LogIn size={18} /> {busy ? 'Logging in…' : 'Log in'}
               </Button>
             </form>
-            <button type="button" className="auth-forgot" onClick={() => setShowReset((v) => !v)}>
-              <KeyRound size={14} /> Forgot password?
-            </button>
-            {showReset ? (
-              <div className="auth-reset">
-                <form onSubmit={onReset} autoComplete={nativeApp ? 'off' : undefined}>
-                  <span className="auth-field-label">Reset link goes to this email</span>
-                  <div className="auth-field">
-                    <span className="auth-field-ico" aria-hidden="true">
-                      <Mail size={18} />
-                    </span>
-                    <TextInput
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      autoComplete={credentialAutoComplete}
-                    />
-                  </div>
-                  <Button tone="navy" block type="submit">
-                    Send reset link
-                  </Button>
-                </form>
-              </div>
+            {forgotEnabled ? (
+              <button type="button" className="auth-forgot" onClick={() => { setResetError(''); setResetMsg(''); setShowReset(true) }}>
+                <KeyRound size={14} /> Forgot password?
+              </button>
             ) : null}
             <Link to="/register" className="auth-switch-link"><UserPlus size={17} /> Create a free account</Link>
           </div>
@@ -216,6 +221,28 @@ export function LoginPage() {
               <li className="auth-feature"><Icon3D icon={Megaphone} tone="amber" size="sm" /> Campaigns</li>
               <li className="auth-feature"><Icon3D icon={Wallet} tone="green" size="sm" /> Taka Payout</li>
             </ul>
+          {showReset && forgotEnabled ? (
+            <div className="forgot-overlay" role="dialog" aria-modal="true" aria-label="Forgot password" onClick={() => setShowReset(false)}>
+              <div className="forgot-popup" onClick={(e) => e.stopPropagation()}>
+                <button type="button" className="forgot-close" aria-label="Close" onClick={() => setShowReset(false)}><X size={18} /></button>
+                <img className="forgot-character" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/auth-forgot-character.webp" alt="3D character who forgot his password, with a golden padlock and question mark" />
+                <h2>Forgot password?</h2>
+                <p>Enter your Gmail — we will send a password reset link.</p>
+                {resetError ? <Notice tone="error">{resetError}</Notice> : null}
+                {resetMsg ? <Notice tone="ok">{resetMsg}</Notice> : null}
+                <form onSubmit={onReset} autoComplete={nativeApp ? 'off' : undefined}>
+                  <span className="auth-field-label">Your Gmail</span>
+                  <div className="auth-field">
+                    <span className="auth-field-ico" aria-hidden="true"><Mail size={18} /></span>
+                    <TextInput type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete={credentialAutoComplete ?? 'email'} />
+                  </div>
+                  <Button tone="gold" block disabled={resetBusy} type="submit" className="auth-btn">
+                    <Send size={17} /> {resetBusy ? 'Sending…' : 'Send reset link'}
+                  </Button>
+                </form>
+              </div>
+            </div>
+          ) : null}
         </div>
       </main>
     </div>

@@ -4484,3 +4484,12 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .auth-hero{padding-top:22px}
 @media(min-width:1024px){body:not(.is-native) .auth-character{width:min(340px,80%);border-radius:30px;margin-bottom:24px;animation:authFloat 4s ease-in-out infinite}body:not(.is-native) .auth-perks-hero{justify-content:center}}
 @media(prefers-reduced-motion:reduce){.auth-character{animation:none!important}}
+
+/* Forgot password popup (William 2026-12-15): character image + Gmail */
+.forgot-overlay{position:fixed;inset:0;z-index:120;background:rgba(10,16,38,.62);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px}
+.forgot-popup{position:relative;width:min(420px,100%);max-height:92vh;overflow:auto;background:var(--surface,#fff);border:1px solid rgba(245,197,66,.5);border-radius:24px;padding:20px 20px 22px;box-shadow:0 30px 70px -18px rgba(0,0,0,.55);animation:popupIn 340ms cubic-bezier(.2,1.35,.4,1) both;text-align:center}
+.forgot-close{position:absolute;top:12px;right:12px;width:34px;height:34px;border:0;border-radius:50%;background:var(--surface-muted,#eef1f8);color:var(--navy,#1d2b53);display:grid;place-items:center;cursor:pointer;z-index:2}
+.forgot-character{display:block;width:min(210px,62vw);aspect-ratio:1;object-fit:cover;margin:0 auto 14px;border-radius:22px;border:1px solid rgba(245,197,66,.45);box-shadow:0 18px 38px -14px rgba(0,0,0,.5)}
+.forgot-popup h2{margin:0 0 6px;color:var(--navy,#1d2b53);font-size:22px}
+.forgot-popup p{margin:0 0 16px;color:var(--muted,#68738c);font-size:14px;line-height:1.5}
+.forgot-popup .auth-field-label{text-align:left}

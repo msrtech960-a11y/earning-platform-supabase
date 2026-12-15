@@ -41,6 +41,8 @@ export function AdminSettings() {
   const [binanceDepositRate, setBinanceDepositRate] = useState('120')
   const [binanceWithdrawRate, setBinanceWithdrawRate] = useState('125')
   const [usdDisplayRate, setUsdDisplayRate] = useState('127')
+  const [forgotEnabled, setForgotEnabled] = useState(true)
+  const [forgotSaving, setForgotSaving] = useState(false)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -62,7 +64,29 @@ export function AdminSettings() {
     setBinanceDepositRate(String(settingNum(settings, 'binance_deposit_rate', 120)))
     setBinanceWithdrawRate(String(settingNum(settings, 'binance_withdraw_rate', 125)))
     setUsdDisplayRate(String(settingNum(settings, 'usd_display_rate', 127)))
+    const ac = settings['app_control'] as Record<string, unknown> | undefined
+    setForgotEnabled(typeof ac?.forgotPasswordEnabled === 'boolean' ? ac.forgotPasswordEnabled : settingBool(settings, 'forgot_password_enabled', true))
     setLoading(false)
+  }
+
+  async function toggleForgot() {
+    const next = !forgotEnabled
+    setForgotSaving(true); setError(''); setNotice('')
+    // app_control row is anon-readable, so logged-out Login sees OFF live;
+    // the separate key keeps the setting explicit in platform_settings.
+    const { data: acRow } = await supabase.from('platform_settings').select('value').eq('key', 'app_control').maybeSingle()
+    const ac = (acRow?.value && typeof acRow.value === 'object' ? acRow.value : {}) as Record<string, unknown>
+    const { error: err } = await supabase.from('platform_settings')
+      .upsert({ key: 'app_control', value: { ...ac, forgotPasswordEnabled: next }, updated_by: user?.id ?? null })
+    if (!err) {
+      await supabase.from('platform_settings')
+        .upsert({ key: 'forgot_password_enabled', value: next, updated_by: user?.id ?? null })
+    }
+    setForgotSaving(false)
+    if (err) { setError(err.message); return }
+    setForgotEnabled(next)
+    setNotice(next ? 'Forgot password ON — users can reset password from Login (live).' : 'Forgot password OFF — Login-এ forgot password বন্ধ (live).')
+    await audit(user?.id, profile?.role ?? 'admin', 'forgot_password_toggle', 'platform_settings', 'forgot_password_enabled', next ? 'ON' : 'OFF')
   }
 
   async function saveSettings() {
@@ -138,6 +162,11 @@ export function AdminSettings() {
         <Field label="USD display rate — 1 USD = ? Tk (সব user-এর Account currency switch)">
           <TextInput type="number" min="0" step="0.01" value={usdDisplayRate} onChange={(e) => setUsdDisplayRate(e.target.value)} />
         </Field>
+        <h3 className="mt">Forgot password</h3>
+        <button type="button" className={`vc-vpn-toggle${forgotEnabled ? ' vc-vpn-on' : ''}`} disabled={forgotSaving} onClick={() => void toggleForgot()}>
+          <span className="vc-vpn-toggle-text"><span><b>Forgot password {forgotEnabled ? 'ON' : 'OFF'}</b><small>{forgotEnabled ? 'User Login থেকে forgot password করতে পারবে (live).' : 'User forgot password করতে পারবে না — Login-এ button থাকবে না (live).'}</small></span></span>
+          <span className="vc-switch"><span /></span>
+        </button>
         <h3 className="mt">Android app download link</h3>
         <Field label="APK download URL">
           <TextInput value={apkDownloadUrl} onChange={(e) => setApkDownloadUrl(e.target.value)} placeholder="https://…/tazup.apk" />
