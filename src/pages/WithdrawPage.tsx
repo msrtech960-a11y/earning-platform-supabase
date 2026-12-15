@@ -38,6 +38,7 @@ export function WithdrawPage() {
   const [wdMethods, setWdMethods] = useState<WithdrawalMethod[]>([])
   const [minWithdrawal, setMinWithdrawal] = useState(100)
   const [binanceRate, setBinanceRate] = useState(125)
+  const [minBinanceUsd, setMinBinanceUsd] = useState(1)
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState('bKash')
   const [detailOpen, setDetailOpen] = useState(false)
@@ -65,6 +66,7 @@ export function WithdrawPage() {
       if (cancelled) return
       setMinWithdrawal(settingNum(settings, 'min_withdrawal', 100))
       setBinanceRate(settingNum(settings, 'binance_withdraw_rate', 125))
+      setMinBinanceUsd(settingNum(settings, 'min_binance_withdraw_usd', 1))
       setWallet(w)
       setWithdrawals((wdRes.data ?? []) as Withdrawal[])
       setWdMethods(methods)
@@ -98,6 +100,10 @@ export function WithdrawPage() {
     const amt = usdMode ? Math.round(entered * binanceRate * 100) / 100 : entered
     if (!Number.isFinite(entered) || entered <= 0 || (usdMode && binanceRate <= 0)) {
       setError('Enter an amount greater than 0.')
+      return
+    }
+    if (usdMode && (usdAmount ?? 0) < minBinanceUsd) {
+      setError(`Binance-এ minimum $${minBinanceUsd} USD withdraw করতে হবে — এর কম dollar withdraw করা যাবে না।`)
       return
     }
     if (amt < minWithdrawal) {
@@ -186,7 +192,7 @@ export function WithdrawPage() {
           </div>
           {/binance/i.test(method) ? (
             <ol className="guide-steps">
-              <li><span>1</span><p>Enter the amount in <b>USD ($)</b>. Rate: <b>{binanceRate} Tk = 1 USD</b> — Tk will be deducted from your Earning balance.</p></li>
+              <li><span>1</span><p>Enter the amount in <b>USD ($)</b> (minimum <b>${minBinanceUsd} USD</b>). Rate: <b>{binanceRate} Tk = 1 USD</b> — Tk will be deducted from your Earning balance.</p></li>
               <li><span>2</span><p>Enter your own <b>Binance UID</b> carefully — USDT will be sent to this UID.</p></li>
               <li><span>3</span><p>Tap <b>Request withdrawal</b>. The admin will send the USDT and mark it paid.</p></li>
             </ol>
@@ -204,7 +210,7 @@ export function WithdrawPage() {
             label={isBinance(method) ? 'Amount (USD $)' : 'Amount (Tk)'}
             hint={
               isBinance(method)
-                ? `Rate ${binanceRate} Tk = 1 USD. Available ${formatTaka(available)} ≈ $${binanceRate > 0 ? (available / binanceRate).toFixed(2) : '0'} USD.`
+                ? `Minimum $${minBinanceUsd} USD. Rate ${binanceRate} Tk = 1 USD. Available ${formatTaka(available)} ≈ $${binanceRate > 0 ? (available / binanceRate).toFixed(2) : '0'} USD.`
                 : `Minimum ${formatTaka(minWithdrawal)}. At most ${formatTaka(available)} right now.`
             }
           >
@@ -216,7 +222,7 @@ export function WithdrawPage() {
               required
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder={isBinance(method) ? 'e.g. 5' : String(minWithdrawal)}
+              placeholder={isBinance(method) ? `Minimum $${minBinanceUsd}` : String(minWithdrawal)}
             />
           </Field>
           {isBinance(method) && Number(amount) > 0 && binanceRate > 0 ? (

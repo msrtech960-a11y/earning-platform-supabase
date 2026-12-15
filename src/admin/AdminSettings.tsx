@@ -44,6 +44,7 @@ export function AdminSettings() {
   const [spendFeePercent, setSpendFeePercent] = useState('0')
   const [minDeposit, setMinDeposit] = useState('10')
   const [minWithdrawal, setMinWithdrawal] = useState('100')
+  const [minBinanceWithdrawUsd, setMinBinanceWithdrawUsd] = useState('1')
   const [forgotSaving, setForgotSaving] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -67,6 +68,7 @@ export function AdminSettings() {
     setSpendFeePercent(String(settingNum(settings, 'publisher_spend_fee_percent', 0)))
     setMinDeposit(String(settingNum(settings, 'min_deposit', 10)))
     setMinWithdrawal(String(settingNum(settings, 'min_withdrawal', 100)))
+    setMinBinanceWithdrawUsd(String(settingNum(settings, 'min_binance_withdraw_usd', 1)))
     const ac = settings['app_control'] as Record<string, unknown> | undefined
     setForgotEnabled(typeof ac?.forgotPasswordEnabled === 'boolean' ? ac.forgotPasswordEnabled : settingBool(settings, 'forgot_password_enabled', true))
     setLoading(false)
@@ -108,6 +110,7 @@ export function AdminSettings() {
       ['publisher_spend_fee_percent', Math.min(100, Math.max(0, Number(spendFeePercent)))],
       ['min_deposit', Math.max(0, Number(minDeposit))],
       ['min_withdrawal', Math.max(0, Number(minWithdrawal))],
+      ['min_binance_withdraw_usd', Math.max(0, Number(minBinanceWithdrawUsd))],
     ]
     for (const [key, value] of entries) {
       if (typeof value === 'number' && !Number.isFinite(value)) {
@@ -169,6 +172,9 @@ export function AdminSettings() {
         </Field>
         <Field label="Minimum withdraw (Tk) — এর কম withdraw করা যাবে না (bKash/Nagad/Binance সব)">
           <TextInput type="number" min="0" step="0.01" value={minWithdrawal} onChange={(e) => setMinWithdrawal(e.target.value)} />
+        </Field>
+        <Field label="Minimum Binance withdraw (USD $) — Binance-এ এর কম dollar withdraw করা যাবে না">
+          <TextInput type="number" min="0" step="0.01" value={minBinanceWithdrawUsd} onChange={(e) => setMinBinanceWithdrawUsd(e.target.value)} />
         </Field>
         <h3 className="mt">Display currency rate</h3>
         <Field label="USD display rate — 1 USD = ? Tk (সব user-এর Account currency switch)">
