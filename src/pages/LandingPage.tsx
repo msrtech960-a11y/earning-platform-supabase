@@ -78,6 +78,7 @@ export function LandingPage() {
   const [stats, setStats] = useState<Stats>({ users: null, tasks: null, videos: null, paid: null })
   const [levels, setLevels] = useState<LevelRow[]>([])
   const [referPercent, setReferPercent] = useState(5)
+  const [earnPercent, setEarnPercent] = useState(1)
   const apkUrl = useApkUrl()
 
   const liveTick = useLiveTick()
@@ -103,7 +104,7 @@ export function LandingPage() {
     // Live levels — whatever Admin sets (name, earning target, bonus)
     // shows here automatically; defaults only if the table is empty.
     fetchLevels().then((rows) => { if (!cancelled) setLevels(rows) })
-    fetchSettings().then((st) => { if (!cancelled) setReferPercent(settingNum(st, 'referral_commission_percent', 5)) })
+    fetchSettings().then((st) => { if (!cancelled) { setReferPercent(settingNum(st, 'referral_commission_percent', 5)); setEarnPercent(settingNum(st, 'worker_earning_commission_percent', 1)) } })
     return () => { cancelled = true }
   }, [liveTick])
 
@@ -244,7 +245,7 @@ export function LandingPage() {
         <div className="lp2-section-head">
           <span className="lp2-kicker">Refer &amp; Earn</span>
           <h2>Invite friends, earn {referPercent}% deposit commission</h2>
-          <p>Share your referral link or code. Every time your referred friend makes a verified deposit, {referPercent}% lands instantly in your Earning balance — paid by TazUp, never taken from your friend. Example: your friend deposits 100 Tk, you get {formatTaka(referPercent)}.</p>
+          <p>Share your referral link or code. Every time your referred friend makes a verified deposit, {referPercent}% lands instantly in your Earning balance — paid by TazUp, never taken from your friend. Example: your friend deposits 100 Tk, you get {formatTaka(referPercent)}. Plus, every task/video earning your friend makes pays you {earnPercent}% worker earning commission — friend earns 1000 Tk, you get {formatTaka(earnPercent * 10)}.</p>
         </div>
         <div className="lp2-levels-cta">
           <Link className="lp2-btn lp2-btn-green lp2-btn-lg" to="/register">Start referring <ArrowRight size={18} /></Link>

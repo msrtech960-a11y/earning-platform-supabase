@@ -37,7 +37,6 @@ export function AdminSettings() {
   const [autoPayment, setAutoPayment] = useState(false)
   const [verifyPrice, setVerifyPrice] = useState('100')
   const [verifyEnabled, setVerifyEnabled] = useState(true)
-  const [apkDownloadUrl, setApkDownloadUrl] = useState('')
   const [binanceDepositRate, setBinanceDepositRate] = useState('120')
   const [binanceWithdrawRate, setBinanceWithdrawRate] = useState('125')
   const [usdDisplayRate, setUsdDisplayRate] = useState('127')
@@ -60,8 +59,6 @@ export function AdminSettings() {
     setAutoPayment(settingBool(settings, 'auto_payment', false))
     setVerifyPrice(String(settingNum(settings, 'verify_price', 100)))
     setVerifyEnabled(settingBool(settings, 'verify_enabled', true))
-    const apkVal = settings['apk_download_url']
-    setApkDownloadUrl(typeof apkVal === 'string' ? apkVal : '')
     setBinanceDepositRate(String(settingNum(settings, 'binance_deposit_rate', 120)))
     setBinanceWithdrawRate(String(settingNum(settings, 'binance_withdraw_rate', 125)))
     setUsdDisplayRate(String(settingNum(settings, 'usd_display_rate', 127)))
@@ -101,7 +98,6 @@ export function AdminSettings() {
       ['auto_payment', autoPayment],
       ['verify_price', Math.max(0, Number(verifyPrice))],
       ['verify_enabled', verifyEnabled],
-      ['apk_download_url', apkDownloadUrl.trim()],
       ['binance_deposit_rate', Math.max(0, Number(binanceDepositRate))],
       ['binance_withdraw_rate', Math.max(0, Number(binanceWithdrawRate))],
       ['usd_display_rate', Math.max(0, Number(usdDisplayRate))],
@@ -174,10 +170,6 @@ export function AdminSettings() {
           <span className="vc-vpn-toggle-text"><span><b>Forgot password {forgotEnabled ? 'ON' : 'OFF'}</b><small>{forgotEnabled ? 'User Login থেকে forgot password করতে পারবে (live).' : 'User forgot password করতে পারবে না — Login-এ button থাকবে না (live).'}</small></span></span>
           <span className="vc-switch"><span /></span>
         </button>
-        <h3 className="mt">Android app download link</h3>
-        <Field label="APK download URL">
-          <TextInput value={apkDownloadUrl} onChange={(e) => setApkDownloadUrl(e.target.value)} placeholder="https://…/tazup.apk" />
-        </Field>
         <div className="mt">
           <Button disabled={saving} onClick={() => void saveSettings()}>
             Save settings

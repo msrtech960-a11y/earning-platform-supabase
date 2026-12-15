@@ -45,6 +45,8 @@ export function AdminReferrals() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [percent, setPercent] = useState('5')
+  const [earnPercent, setEarnPercent] = useState('1')
+  const [earnSaving, setEarnSaving] = useState(false)
   const [linkEnabled, setLinkEnabled] = useState(true)
   const [linkSaving, setLinkSaving] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -63,6 +65,7 @@ export function AdminReferrals() {
       supabase.from('referrals').select('*').order('created_at', { ascending: false }).limit(200),
     ])
     setPercent(String(settingNum(settings, 'referral_commission_percent', 5)))
+    setEarnPercent(String(settingNum(settings, 'worker_earning_commission_percent', 1)))
     setLinkEnabled(settingBool(settings, 'referral_link_enabled', true))
     if (refRes.error) {
       setError(refRes.error.message)
@@ -100,6 +103,22 @@ export function AdminReferrals() {
     }
     setNotice(`Deposit refer commission saved: ${n}% — referrers now get ${n}% of every verified deposit by their referrals, instantly in Earning balance.`)
     await audit(user?.id, profile?.role ?? 'admin', 'referral_commission_update', 'platform_settings', 'referral_commission_percent', `${n}%`)
+  }
+
+  async function saveEarnPercent() {
+    const n = Number(earnPercent)
+    if (!Number.isFinite(n) || n < 0 || n > 100) {
+      setError('Worker earning commission percent must be a number between 0 and 100.')
+      return
+    }
+    setEarnSaving(true); setError(''); setNotice('')
+    const { error: err } = await supabase
+      .from('platform_settings')
+      .upsert({ key: 'worker_earning_commission_percent', value: n, updated_by: user?.id ?? null })
+    setEarnSaving(false)
+    if (err) { setError(err.message); return }
+    setNotice(`Worker earning commission saved: ${n}% — referrers now get ${n}% of every task/video earning by their referrals, instantly in Earning balance.`)
+    await audit(user?.id, profile?.role ?? 'admin', 'worker_earning_commission_update', 'platform_settings', 'worker_earning_commission_percent', `${n}%`)
   }
 
   async function toggleLink() {
@@ -145,6 +164,17 @@ export function AdminReferrals() {
         </Field>
         <Button disabled={saving} onClick={() => void savePercent()}>
           Save deposit commission
+        </Button>
+      </Card>
+
+      <Card>
+        <h2>Worker earning commission</h2>
+        <p className="small">When a referred worker earns from a task or video (approved, credited to their account), the referrer instantly gets this % in their Earning balance. Example: worker earns 1000 Tk at {earnPercent || 0}% = {formatTaka((Number(earnPercent)||0) * 10)} commission. Paid by TazUp — never deducted from the worker.</p>
+        <Field label="Worker earning commission (%)">
+          <TextInput type="number" min="0" max="100" step="0.5" value={earnPercent} onChange={(e) => setEarnPercent(e.target.value)} />
+        </Field>
+        <Button disabled={earnSaving} onClick={() => void saveEarnPercent()}>
+          Save worker earning commission
         </Button>
       </Card>
 

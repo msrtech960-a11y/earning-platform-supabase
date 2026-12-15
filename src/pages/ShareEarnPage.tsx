@@ -45,6 +45,7 @@ export function ShareEarnPage() {
   const [count, setCount] = useState(0)
   const [commission, setCommission] = useState(0)
   const [percent, setPercent] = useState(5)
+  const [earnPercent, setEarnPercent] = useState(1)
   const [linkEnabled, setLinkEnabled] = useState(true)
   const [members, setMembers] = useState<MyReferral[]>([])
   const [loading, setLoading] = useState(true)
@@ -68,6 +69,7 @@ export function ShareEarnPage() {
       setCount(stats.count)
       setCommission(stats.totalCommission)
       setPercent(settingNum(settings, 'referral_commission_percent', 5))
+      setEarnPercent(settingNum(settings, 'worker_earning_commission_percent', 1))
       setLinkEnabled(settingBool(settings, 'referral_link_enabled', true))
       setMembers(list)
       setLoading(false)
@@ -109,11 +111,12 @@ export function ShareEarnPage() {
         <div className="se-hero-text">
           <span className="se-eyebrow"><Sparkles size={14} /> Share &amp; Earn</span>
           <h1>Invite friends.<br />Earn <em>{percent}%</em> deposit commission.</h1>
-          <p>Every verified deposit your referrals make pays you {percent}% — straight to your Earning balance, paid by TazUp.</p>
+          <p>Every verified deposit your referrals make pays you {percent}%, and every task/video earning they make pays you {earnPercent}% — straight to your Earning balance, paid by TazUp.</p>
           <div className="se-hero-stats">
             <div><b>{count}</b><span>Friends joined</span></div>
             <div><b>{formatTaka(commission)}</b><span>Referral earnings</span></div>
             <div><b>{percent}%</b><span>Deposit commission</span></div>
+            <div><b>{earnPercent}%</b><span>Worker earning commission</span></div>
           </div>
         </div>
         <img
@@ -174,7 +177,7 @@ export function ShareEarnPage() {
             <ol className="se-steps">
               <li><span className="se-step-n">1</span><div><b>{linkEnabled ? 'Share your link' : 'Share your code'}</b><p>{linkEnabled ? 'Send your referral link or code to friends anywhere.' : 'Send your referral code to friends anywhere.'}</p></div></li>
               <li><span className="se-step-n">2</span><div><b>Friend joins TazUp</b><p>{linkEnabled ? 'They register with your link — your code fills in automatically.' : 'They register and enter your referral code.'}</p></div></li>
-              <li><span className="se-step-n">3</span><div><b>You earn {percent}%</b><p>On every verified deposit they make, {percent}% lands in your Earning balance.</p></div></li>
+              <li><span className="se-step-n">3</span><div><b>You earn {percent}% + {earnPercent}%</b><p>On every verified deposit they make, {percent}% lands in your Earning balance. On every task/video earning they make, {earnPercent}% lands too.</p></div></li>
             </ol>
           </Card>
         </div>
@@ -193,6 +196,10 @@ export function ShareEarnPage() {
             <div className="se-stat">
               <span className="se-stat-ico tone-green"><UserPlus size={20} /></span>
               <b>{percent}%</b><span>Deposit refer commission</span>
+            </div>
+            <div className="se-stat">
+              <span className="se-stat-ico tone-gold"><Wallet size={20} /></span>
+              <b>{earnPercent}%</b><span>Worker earning commission</span>
             </div>
           </div>
 
