@@ -33,7 +33,6 @@ export function AdminSettings() {
   const [notice, setNotice] = useState('')
 
   const [appName, setAppName] = useState('TazUp')
-  const [videoPostFee, setVideoPostFee] = useState('10')
   const [autoPayment, setAutoPayment] = useState(false)
   const [verifyPrice, setVerifyPrice] = useState('100')
   const [verifyEnabled, setVerifyEnabled] = useState(true)
@@ -58,7 +57,6 @@ export function AdminSettings() {
     const settings = await fetchSettings()
     const appNameVal = settings['app_name']
     setAppName(typeof appNameVal === 'string' ? appNameVal : 'TazUp')
-    setVideoPostFee(String(settingNum(settings, 'video_post_fee', 10)))
     setAutoPayment(settingBool(settings, 'auto_payment', false))
     setVerifyPrice(String(settingNum(settings, 'verify_price', 100)))
     setVerifyEnabled(settingBool(settings, 'verify_enabled', true))
@@ -100,7 +98,6 @@ export function AdminSettings() {
     setNotice('')
     const entries: Array<[string, unknown]> = [
       ['app_name', appName.trim() || 'TazUp'],
-      ['video_post_fee', Number(videoPostFee)],
       ['auto_payment', autoPayment],
       ['verify_price', Math.max(0, Number(verifyPrice))],
       ['verify_enabled', verifyEnabled],
@@ -143,9 +140,6 @@ export function AdminSettings() {
       <Card>
         <Field label="App name">
           <TextInput value={appName} onChange={(e) => setAppName(e.target.value)} />
-        </Field>
-        <Field label="Video post fee (Tk)">
-          <TextInput type="number" min="0" value={videoPostFee} onChange={(e) => setVideoPostFee(e.target.value)} />
         </Field>
         <label className="checkbox-row">
           <input type="checkbox" checked={autoPayment} onChange={(e) => setAutoPayment(e.target.checked)} />
