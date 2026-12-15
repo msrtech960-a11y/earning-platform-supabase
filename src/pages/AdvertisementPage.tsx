@@ -47,7 +47,7 @@ export function AdvertisementPage() {
     void fetchSpendFeePercent().then(setSpendFee)
     setLoading(false)
   }
-  const liveTick = useLiveTick()
+  const liveTick = useLiveTick(5000)
   useEffect(() => { void load() }, [user, liveTick]) // eslint-disable-line
 
   if (mode !== 'publisher') return <Card><EmptyState title="Publisher mode only" body="Switch to Publisher mode from Account to promote your banner." /></Card>

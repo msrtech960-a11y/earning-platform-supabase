@@ -365,7 +365,7 @@ function PublisherCampaigns() {
     setLoading(false)
   }
 
-  const liveTick = useLiveTick()
+  const liveTick = useLiveTick(5000)
   useEffect(() => {
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -379,7 +379,7 @@ function PublisherCampaigns() {
       return
     }
     const seq = ++previewSeq.current
-    setTotalLoading(true)
+    if (totalCost === null) setTotalLoading(true)
     const timer = window.setTimeout(() => {
       void (async () => {
         const { data, error: rpcErr } = await supabase.rpc('preview_video_campaign_total', {
@@ -398,7 +398,7 @@ function PublisherCampaigns() {
       })()
     }, 400)
     return () => window.clearTimeout(timer)
-  }, [rewardNum, quantityNum, proofImages])
+  }, [rewardNum, quantityNum, proofImages, liveTick])
 
   const createCampaign = async (e: FormEvent) => {
     e.preventDefault()

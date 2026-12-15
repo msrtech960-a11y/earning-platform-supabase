@@ -21,6 +21,7 @@ import { BadgeCheck, BookOpen, Bookmark, Bug, Check, ClipboardCheck, ClipboardLi
 import type { LucideIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
+import { useLiveTick } from '../lib/liveSync'
 import { applySpendFee, fetchSpendFeePercent, fetchWallet } from '../lib/data'
 import type { VideoCampaignActionType } from '../lib/types'
 import { Button, Card, Field, Icon3D, Notice, TextInput, formatTaka } from '../components/ui'
@@ -157,13 +158,14 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
     : null
   const insufficient = totalCost !== null && totalCost > balance
 
+  const liveTick = useLiveTick(5000)
   useEffect(() => {
     if (!user) return
     void fetchSpendFeePercent().then(setSpendFee)
     void fetchWallet(user.id).then((w) => {
       setBalance(Number(w?.publisher_balance ?? 0))
     })
-  }, [user?.id])
+  }, [user?.id, liveTick])
 
   const pickCategory = (cat: TaskCategory) => {
     setCategory(cat)

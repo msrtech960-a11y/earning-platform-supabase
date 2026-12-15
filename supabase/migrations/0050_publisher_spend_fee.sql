@@ -5,7 +5,7 @@
 -- line. Worker reward is unchanged. Deposit/reader logic untouched.
 
 insert into public.platform_settings (key, value)
-values ('publisher_spend_fee_percent', 0)
+values ('publisher_spend_fee_percent', '0'::jsonb)
 on conflict (key) do nothing;
 
 create or replace function public.publisher_spend_total(p_amount numeric)
