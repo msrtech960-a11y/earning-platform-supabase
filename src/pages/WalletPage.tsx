@@ -76,14 +76,18 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
 
       {/* Both balances, both modes (William 2026-12-13):
           Earning = withdraw only, cannot boost.
-          Deposit = boost + verify, cannot withdraw. */}
-      <div className="dual-balance wallet-credit-card">
+          Deposit = boost + verify, cannot withdraw.
+          Desktop separate sections (William 2026-12-15): Deposit page
+          shows ONLY the Deposit box, Withdraw page ONLY the Earning
+          box. Mobile/app keep both together in the credit card. */}
+      <div className={`dual-balance wallet-credit-card${separate ? ' single-balance' : ''}`}>
         <div className="wallet-credit-head" aria-hidden="true">
           <span className="balance-chip" />
           <span className="wallet-credit-brand">Taz<span>Up</span></span>
           <Nfc className="balance-nfc" size={22} strokeWidth={2.2} />
         </div>
-        <div className={`dual-balance-card earning${!publisher ? ' is-current' : ''}`}>
+        {(!separate || section === 'withdraw') && (
+        <div className={`dual-balance-card earning${(separate ? section === 'withdraw' : !publisher) ? ' is-current' : ''}`}>
           <span className="premium-shine" aria-hidden="true" />
           <div className="balance-card-top">
             <div className="balance-label">Earning balance</div>
@@ -95,7 +99,9 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
           </div>
           <div className="dual-balance-value">{formatTaka(wallet?.balance ?? 0)}</div>
         </div>
-        <div className={`dual-balance-card boosting${publisher ? ' is-current' : ''}`}>
+        )}
+        {(!separate || section === 'deposit') && (
+        <div className={`dual-balance-card boosting${(separate ? section === 'deposit' : publisher) ? ' is-current' : ''}`}>
           <span className="premium-shine" aria-hidden="true" />
           <div className="balance-card-top">
             <div className="balance-label">Deposit balance</div>
@@ -107,6 +113,7 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
           </div>
           <div className="dual-balance-value">{formatTaka(wallet?.publisher_balance ?? 0)}</div>
         </div>
+        )}
       </div>
       <p className="small muted dual-balance-sub">
         Earned {formatTaka(wallet?.total_earned ?? 0)} · Withdrawn {formatTaka(wallet?.total_withdrawn ?? 0)}
