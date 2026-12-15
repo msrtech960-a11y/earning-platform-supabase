@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 import { Badge, Button, Card, EmptyState, Field, Notice, PageHead, Spinner, TextInput, formatDate, formatTaka } from '../components/ui'
 
 interface Pkg { id: string; name: string; days: number; price: number; is_active: boolean; sort_order: number }
-interface Req { id: string; user_id: string; package_name: string; days: number; price: number; title: string; link_url: string | null; image_url: string; status: string; expires_at: string | null; created_at: string }
+interface Req { id: string; user_id: string; package_name: string; days: number; price: number; title: string; description?: string | null; link_url: string | null; image_url: string; status: string; expires_at: string | null; created_at: string }
 
 export function AdminAdvertisement() {
   const [loading, setLoading] = useState(true)
@@ -17,6 +17,7 @@ export function AdminAdvertisement() {
   const [editId, setEditId] = useState<string | null>(null)
   const [name, setName] = useState(''); const [days, setDays] = useState('7'); const [price, setPrice] = useState('100'); const [active, setActive] = useState(true)
   const [busy, setBusy] = useState('')
+  const [detail, setDetail] = useState<Req | null>(null)
   const [msg, setMsg] = useState(''); const [err, setErr] = useState('')
 
   async function load() {
@@ -30,7 +31,7 @@ export function AdminAdvertisement() {
     if (ids.length) {
       const { data } = await supabase.from('profiles').select('id,name,email').in('id', ids)
       const m: Record<string, string> = {}
-      for (const u of data ?? []) m[u.id] = u.name || u.email
+      for (const u of data ?? []) m[u.id] = u.email && u.name ? `${u.name} (${u.email})` : (u.name || u.email)
       setNames(m)
     }
     setLoading(false)
@@ -57,6 +58,7 @@ export function AdminAdvertisement() {
     const { data, error } = await supabase.rpc('review_ad_request', { p_id: r.id, p_approve: approve })
     setBusy('')
     if (error || !data?.ok) { setErr('Review failed: ' + (data?.reason ?? error?.message ?? '')); return }
+    setDetail(null)
     setMsg(approve ? 'Accepted — banner Home-e live.' : 'Rejected — taka Deposit balance-e refund hoyeche.')
     void load()
   }
@@ -96,7 +98,7 @@ export function AdminAdvertisement() {
         <strong>Requests</strong>
         <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
           {reqs.length === 0 ? <EmptyState title="No requests yet" /> : reqs.map((r) => (
-            <div key={r.id} style={{ display: 'flex', gap: 12, alignItems: 'center', border: '1px solid #eef2f7', borderRadius: 14, padding: 10, flexWrap: 'wrap' }}>
+            <div key={r.id} role="button" tabIndex={0} title="Click to check this request" onClick={() => setDetail(r)} onKeyDown={(e) => { if (e.key === 'Enter') setDetail(r) }} style={{ display: 'flex', gap: 12, alignItems: 'center', border: r.status === 'pending' ? '1px solid #f5c542' : '1px solid #eef2f7', borderRadius: 14, padding: 10, flexWrap: 'wrap', cursor: 'pointer' }}>
               <img src={r.image_url} alt="" style={{ width: 128, aspectRatio: '16/9', objectFit: 'contain', borderRadius: 10 }} />
               <div style={{ flex: 1, minWidth: 200 }}>
                 <b>{r.title}</b> <Badge tone={r.status === 'approved' ? 'green' : r.status === 'pending' ? 'gold' : 'grey'}>{r.status}</Badge>
@@ -105,16 +107,43 @@ export function AdminAdvertisement() {
                   {r.expires_at ? ` · until ${formatDate(r.expires_at)}` : ''}{r.link_url ? <> · <a href={r.link_url} target="_blank" rel="noreferrer">{r.link_url}</a></> : null}
                 </div>
               </div>
-              {r.status === 'pending' ? (
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <Button disabled={busy === r.id} onClick={() => void review(r, true)}>Accept & live</Button>
-                  <Button tone="ghost" disabled={busy === r.id} onClick={() => void review(r, false)}>Reject & refund</Button>
-                </div>
-              ) : null}
+              <Button tone="ghost" onClick={(e) => { e.stopPropagation(); setDetail(r) }}>{r.status === 'pending' ? 'Check request' : 'View'}</Button>
             </div>
           ))}
         </div>
       </Card>
+
+      {detail ? (
+        <div className="sheet-overlay" style={{ alignItems: 'center', padding: 16 }} onClick={() => setDetail(null)}>
+          <div className="sheet" style={{ maxWidth: 640, borderRadius: 22 }} onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              <h3>Advertisement request</h3>
+              <button type="button" className="sheet-close" aria-label="Close" onClick={() => setDetail(null)}>✕</button>
+            </div>
+            <img src={detail.image_url} alt="" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'contain', borderRadius: 14, marginTop: 14, background: '#f8fafc' }} />
+            <div style={{ display: 'grid', gap: 10, marginTop: 14, fontSize: 14 }}>
+              <div><div style={{ color: '#64748b', fontSize: 12, fontWeight: 700 }}>TITLE</div><b style={{ fontSize: 17 }}>{detail.title}</b>{' '}
+                <Badge tone={detail.status === 'approved' ? 'green' : detail.status === 'pending' ? 'gold' : 'grey'}>{detail.status}</Badge></div>
+              <div><div style={{ color: '#64748b', fontSize: 12, fontWeight: 700 }}>DESCRIPTION</div>
+                <div style={{ whiteSpace: 'pre-wrap' }}>{detail.description || '— no description —'}</div></div>
+              <div><div style={{ color: '#64748b', fontSize: 12, fontWeight: 700 }}>LINK</div>
+                {detail.link_url ? <a href={detail.link_url} target="_blank" rel="noreferrer" style={{ wordBreak: 'break-all' }}>{detail.link_url}</a> : '— no link —'}</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 10 }}>
+                <div><div style={{ color: '#64748b', fontSize: 12, fontWeight: 700 }}>PUBLISHER</div>{names[detail.user_id] ?? detail.user_id}</div>
+                <div><div style={{ color: '#64748b', fontSize: 12, fontWeight: 700 }}>PACKAGE</div>{detail.package_name} · {detail.days} days</div>
+                <div><div style={{ color: '#64748b', fontSize: 12, fontWeight: 700 }}>PRICE PAID</div>{formatTaka(detail.price)}</div>
+                <div><div style={{ color: '#64748b', fontSize: 12, fontWeight: 700 }}>SENT</div>{formatDate(detail.created_at)}{detail.expires_at ? ` · live until ${formatDate(detail.expires_at)}` : ''}</div>
+              </div>
+            </div>
+            {detail.status === 'pending' ? (
+              <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
+                <Button disabled={busy === detail.id} onClick={() => void review(detail, true)}>{busy === detail.id ? 'Working…' : 'Accept & live'}</Button>
+                <Button tone="ghost" disabled={busy === detail.id} onClick={() => void review(detail, false)}>Reject & refund</Button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

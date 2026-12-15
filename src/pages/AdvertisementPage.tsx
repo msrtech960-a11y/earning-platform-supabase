@@ -7,10 +7,10 @@ import { CalendarDays, ImagePlus, Megaphone, RefreshCw, Rocket, Trash2 } from 'l
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { prepareBannerImage } from '../lib/compressImage'
-import { Badge, Button, Card, EmptyState, Field, Notice, Spinner, TextInput, formatDate, formatTaka, Icon3D } from '../components/ui'
+import { Badge, Button, Card, EmptyState, Field, Notice, Spinner, TextArea, TextInput, formatDate, formatTaka, Icon3D } from '../components/ui'
 
 interface Pkg { id: string; name: string; days: number; price: number }
-interface Req { id: string; package_name: string; days: number; price: number; title: string; link_url: string | null; image_url: string; status: string; expires_at: string | null; created_at: string }
+interface Req { id: string; package_name: string; days: number; price: number; title: string; description?: string | null; link_url: string | null; image_url: string; status: string; expires_at: string | null; created_at: string }
 
 export function AdvertisementPage() {
   const { user, mode } = useAuth()
@@ -21,6 +21,7 @@ export function AdvertisementPage() {
   const [balance, setBalance] = useState(0)
   const [sel, setSel] = useState('')
   const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
   const [link, setLink] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -64,14 +65,19 @@ export function AdvertisementPage() {
     const pkg = pkgs.find((x) => x.id === sel)
     if (!pkg) { setErr('Select a package first.'); return }
     if (!title.trim()) { setErr('Give your banner a name.'); return }
+    if (!description.trim()) { setErr('Write a short description for admin check.'); return }
     if (!imageUrl) { setErr('Upload your banner image first.'); return }
     if (balance < Number(pkg.price)) { setErr(`Not enough Deposit balance. Need ${formatTaka(pkg.price)}, you have ${formatTaka(balance)}.`); return }
     setBusy(true); setErr(''); setMsg('')
-    const { data, error } = await supabase.rpc('submit_ad_request', { p_package: pkg.id, p_title: title.trim(), p_link: link.trim(), p_image: imageUrl })
+    let { data, error } = await supabase.rpc('submit_ad_request', { p_package: pkg.id, p_title: title.trim(), p_description: description.trim(), p_link: link.trim(), p_image: imageUrl })
+    if (error) { // migration 0046 not run yet — old signature, description saves after setup
+      const fb = await supabase.rpc('submit_ad_request', { p_package: pkg.id, p_title: title.trim(), p_link: link.trim(), p_image: imageUrl })
+      data = fb.data; error = fb.error
+    }
     setBusy(false)
     if (error || !data?.ok) { setErr(data?.reason === 'insufficient_balance' ? 'Not enough Deposit balance.' : 'Could not send request. Please try again.'); return }
     setMsg('Request sent! Admin accept korlei banner Home-e live hobe.')
-    setTitle(''); setLink(''); setImageUrl('')
+    setTitle(''); setDescription(''); setLink(''); setImageUrl('')
     void load()
   }
 
@@ -112,6 +118,7 @@ export function AdvertisementPage() {
         <strong>2. Your banner</strong>
         <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
           <Field label="Banner name"><TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. My Shop Offer" maxLength={80} /></Field>
+          <Field label="Description"><TextArea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What is this banner about? Admin will check this before accepting." maxLength={500} rows={3} /></Field>
           <Field label="Banner link (optional)"><TextInput value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://your-website.com" /></Field>
           <div className="vc-image-picker" style={{ margin: 0 }}>
             <div className="vc-image-picker-head">
@@ -149,6 +156,7 @@ export function AdvertisementPage() {
               <img src={r.image_url} alt="" style={{ width: 96, aspectRatio: '16/9', objectFit: 'contain', borderRadius: 10 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <b>{r.title}</b>
+                {r.description ? <div style={{ color: '#475569', fontSize: 12 }}>{r.description}</div> : null}
                 <div style={{ color: '#64748b', fontSize: 12 }}>{r.package_name} · {r.days} days · {formatTaka(r.price)} · {formatDate(r.created_at)}{r.expires_at ? ` · until ${formatDate(r.expires_at)}` : ''}</div>
               </div>
               <Badge tone={r.status === 'approved' ? 'green' : r.status === 'pending' ? 'gold' : 'grey'}>{r.status}</Badge>
