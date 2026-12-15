@@ -1758,17 +1758,6 @@ html, body { overflow-y: auto; overflow-anchor: none; }
 }
 .vc-platform-chip { display: inline-flex; align-items: center; gap: 7px; }
 .vc-filter-row { margin: 14px 0 4px; }
-.task-stats-strip {
-  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;
-}
-.task-stats-strip span {
-  font-weight: 800; font-size: 13px; color: var(--navy);
-  background: linear-gradient(145deg, #ffffff, #fdf6dd);
-  border: 1.5px solid rgba(245,197,66,0.55);
-  padding: 8px 13px; border-radius: 999px;
-  box-shadow: 0 6px 14px rgba(29,43,83,0.10);
-}
-.task-tip { margin: 10px 2px 0; font-size: 13px; color: var(--muted); }
 .task-tile-card, .task-tile { border-radius: 20px; }
 .task-reward {
   font-weight: 900; color: #8a6400; white-space: nowrap;

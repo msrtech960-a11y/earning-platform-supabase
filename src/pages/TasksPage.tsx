@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, Clapperboard, ClipboardList, Inbox, Lightbulb, ListChecks, Pencil, Rocket, Target, Trash2 } from 'lucide-react'
+import { ClipboardList, Inbox, ListChecks, Pencil, Rocket, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -224,10 +224,6 @@ export function TasksPage() {
     void load()
   }
 
-  const approvedCount = mySubs.filter((s) => s.status === 'approved').length
-  const pendingCount = mySubs.filter((s) => s.status === 'pending').length
-  const myCompletions = Object.values(taskSubs).reduce((sum, c) => sum + c.approved, 0)
-
   const categories = ['All', ...new Set(tasks.map((t) => matchPlatform(t.platform) ?? t.platform).filter(Boolean) as string[])]
   const visibleTasks = tasks
     .filter((t) => category === 'All' || (matchPlatform(t.platform) ?? t.platform) === category)
@@ -262,27 +258,6 @@ export function TasksPage() {
   return (
     <div className="page">
 
-
-      <div className="task-stats-strip">
-        {publisher ? (
-          <>
-            <span><ClipboardList size={15} className="inline-ico" /> {myTasks.length} my tasks</span>
-            <span><CheckCircle2 size={15} className="inline-ico" /> {myCompletions} completions</span>
-            <span><Clapperboard size={15} className="inline-ico" /> Video campaigns in Videos</span>
-          </>
-        ) : (
-          <>
-            <span><Target size={15} className="inline-ico" /> {tasks.length} tasks available</span>
-            <span><CheckCircle2 size={15} className="inline-ico" /> {approvedCount} approved</span>
-            <span>⏳ {pendingCount} pending</span>
-          </>
-        )}
-      </div>
-      <p className="task-tip">
-         <Lightbulb size={15} className="inline-ico" /> Tip: {publisher
-          ? 'clear proof instructions get faster, better completions.'
-          : 'submit clear proof screenshots — approved tasks pay faster.'}
-      </p>
 
       {error ? <Notice tone="error">{error}</Notice> : null}
       {msg ? <Notice tone="ok">{msg}</Notice> : null}
