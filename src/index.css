@@ -4245,3 +4245,32 @@ body.is-native .animated-job-card .vc-job-chips>*:nth-child(3){animation-delay:c
 body.is-native .animated-job-card .job-progress-fill{background:linear-gradient(90deg,#12b76a,#34d399,#12b76a);background-size:200% 100%;animation:jobProgressShine 2.6s linear infinite}
 body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos-page .vc-job-reward{animation:jobRewardGlow 2.8s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.animated-job-card,.animated-job-logo,.animated-job-logo::after,.animated-job-card .vc-job-chips>*,.animated-job-card .job-progress-fill,.tasks-page .worker-task-card .task-reward,.videos-page .vc-job-reward{animation:none!important}}
+
+/* Connection rule: VPN / Proxy / No VPN-Proxy (William 2026-12-15).
+   Publisher picks one in create + edit; worker badge is colour-clear:
+   green = VPN, violet = Proxy, red = No VPN/Proxy (real IP only). */
+.conn-picker{margin-bottom:16px}
+.conn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.conn-tile{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:12px 6px 10px;border-radius:16px;border:1.5px solid #e3e9f5;background:linear-gradient(160deg,#fff,#f6f9ff);font:inherit;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.conn-tile:active{transform:scale(.98)}
+.conn-tile-icon{width:42px;height:42px;border-radius:14px;margin-bottom:2px}
+.conn-tile-label{font-size:12.5px;font-weight:800;line-height:1.2;color:#1d2b53}
+.conn-tile-hint{font-size:11px;line-height:1.25;color:#68738c}
+.conn-tile-check{position:absolute;top:6px;right:6px;width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.conn-tile-vpn.conn-tile-active{border-color:#16a34a;background:linear-gradient(160deg,#f0fdf4,#dcfce7);box-shadow:0 10px 22px -12px rgba(22,163,74,.65)}
+.conn-tile-vpn .conn-tile-check{background:#16a34a}
+.conn-tile-proxy.conn-tile-active{border-color:#7c3aed;background:linear-gradient(160deg,#f5f3ff,#ede9fe);box-shadow:0 10px 22px -12px rgba(124,58,237,.65)}
+.conn-tile-proxy .conn-tile-check{background:#7c3aed}
+.conn-tile-none.conn-tile-active{border-color:#dc2626;background:linear-gradient(160deg,#fef2f2,#fee2e2);box-shadow:0 10px 22px -12px rgba(220,38,38,.6)}
+.conn-tile-none .conn-tile-check{background:#dc2626}
+.conn-none-hint{display:flex;align-items:center;gap:7px;margin:0 0 12px;padding:9px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;font-weight:600;line-height:1.35}
+.conn-preview{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.conn-preview>span:first-child{font-size:12px;font-weight:700;color:#68738c}
+.conn-edit-step{margin-top:14px}
+.conn-chip-vpn{background:linear-gradient(145deg,#22c55e,#15803d);color:#fff;border:1px solid #15803d;box-shadow:0 6px 14px rgba(21,128,61,.32),inset 0 1px 0 rgba(255,255,255,.45)}
+.conn-chip-proxy{background:linear-gradient(145deg,#8b5cf6,#6d28d9);color:#fff;border:1px solid #6d28d9;box-shadow:0 6px 14px rgba(109,40,217,.32),inset 0 1px 0 rgba(255,255,255,.45)}
+.conn-chip-none{background:linear-gradient(145deg,#ef4444,#b91c1c);color:#fff;border:1px solid #b91c1c;box-shadow:0 6px 14px rgba(185,28,28,.3),inset 0 1px 0 rgba(255,255,255,.45)}
+.conn-note-vpn{background:#e9f9f0;border-color:#b7e4c7;color:#14532d}
+.conn-note-proxy{background:#f3efff;border-color:#ddd0ff;color:#4c1d95}
+.conn-note-none{background:#fef2f2;border-color:#fecaca;color:#7f1d1d}
+.conn-note-hint{display:block;font-size:12px;opacity:.82;margin-top:1px}

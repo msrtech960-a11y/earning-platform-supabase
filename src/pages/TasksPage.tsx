@@ -14,7 +14,9 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import type { Task, TaskSubmission } from '../lib/types'
-import { ActionBadges, VpnBadge } from '../components/VideoCampaigns'
+import { ActionBadges } from '../components/VideoCampaigns'
+import { ConnectionBadge, ConnectionModePicker, connectionColumns, taskConnectionMode } from '../components/ConnectionMode'
+import type { ConnectionMode } from '../components/ConnectionMode'
 import { ProofThumbs } from '../components/ProofImageViewer'
 import {
   Button,
@@ -305,7 +307,7 @@ export function TasksPage() {
                       <div className="vc-job-side">{statusBadge(t.status)}</div>
                     </div>
                     <div className="vc-job-chips">
-                      <VpnBadge required={t.vpn_required} note={t.vpn_note} />
+                      <ConnectionBadge task={t} />
                       <ActionBadges actions={t.required_actions} />
                     </div>
                     <div className="vc-job-progress">
@@ -484,7 +486,7 @@ export function TasksPage() {
                         {t.country ? ` · ${t.country}` : ''}
                       </div>
                       <div className="vc-job-chips">
-                        <VpnBadge required={t.vpn_required ?? t.proxy} note={t.vpn_note} />
+                        <ConnectionBadge task={t} />
                         <ActionBadges actions={t.required_actions} />
                       </div>
                     </div>
@@ -649,11 +651,10 @@ function TaskEditPanel({ task, onDone, onError }: {
   const [link, setLink] = useState(task.url ?? '')
   const [reward, setReward] = useState(String(task.reward ?? ''))
   const [country, setCountry] = useState(task.country ?? 'Any country')
-  const [proxy, setProxy] = useState(!!task.proxy)
   const [proofImages, setProofImages] = useState(task.proof_images ?? 1)
   const [quantity, setQuantity] = useState(task.quantity ? String(task.quantity) : '')
-  const [vpnRequired, setVpnRequired] = useState(!!task.vpn_required)
-  const [vpnNote, setVpnNote] = useState(task.vpn_note ?? '')
+  const [connMode, setConnMode] = useState<ConnectionMode>(taskConnectionMode(task))
+  const [connNote, setConnNote] = useState(task.vpn_note ?? '')
   const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
   const [busy, setBusy] = useState(false)
   const { user } = useAuth()
@@ -682,14 +683,14 @@ function TaskEditPanel({ task, onDone, onError }: {
       p_url: link.trim(),
       p_reward: rewardNum,
       p_country: country === 'Any country' ? '' : country,
-      p_proxy: proxy,
+      p_proxy: connMode === 'proxy',
       p_publish: true,
       p_image_url: newImageUrl ?? (imageState.removed ? '' : null),
       p_actions: task.required_actions ?? [],
       p_proof_images: Math.min(5, Math.max(1, proofImages || 1)),
       p_quantity: Math.floor(Number(quantity) || 0) >= 1 ? Math.floor(Number(quantity)) : null,
-      p_vpn_required: vpnRequired,
-      p_vpn_note: vpnRequired ? vpnNote.trim() : '',
+      p_vpn_required: connMode === 'vpn',
+      p_vpn_note: connMode === 'none' ? '' : connNote.trim(),
     })
     setBusy(false)
     if (error) {
@@ -711,10 +712,9 @@ function TaskEditPanel({ task, onDone, onError }: {
       title: title.trim(), description: description.trim(), type,
       platform: platformForTaskType(type), url: link.trim() || null,
       reward: rewardNum, country: country === 'Any country' ? null : country,
-      proxy, status: 'active',
+      ...connectionColumns(connMode, connNote), status: 'active',
       proof_images: Math.min(5, Math.max(1, proofImages || 1)),
       quantity: Math.floor(Number(quantity) || 0) >= 1 ? Math.floor(Number(quantity)) : task.quantity ?? null,
-      vpn_required: vpnRequired, vpn_note: vpnRequired ? vpnNote.trim() : '',
       image_url: newImageUrl ?? (imageState.removed ? null : task.image_url ?? null),
     })
   }
@@ -740,15 +740,11 @@ function TaskEditPanel({ task, onDone, onError }: {
         <Field label="Proof images (1-5)"><TextInput type="number" inputMode="numeric" min="1" max="5" step="1" value={proofImages} onChange={(e) => setProofImages(Math.min(5, Math.max(0, Math.floor(Number(e.target.value) || 0))))} /></Field>
         <Field label="How many tasks?"><TextInput type="number" inputMode="numeric" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="100" /></Field>
       </div>
-      <label className="check-row">
-        <input type="checkbox" checked={vpnRequired} onChange={(e) => setVpnRequired(e.target.checked)} /> VPN required
-      </label>
-      {vpnRequired ? (
-        <Field label="VPN country / note"><TextInput value={vpnNote} onChange={(e) => setVpnNote(e.target.value)} placeholder="e.g. USA VPN" maxLength={200} /></Field>
-      ) : null}
-      <label className="check-row">
-        <input type="checkbox" checked={proxy} onChange={(e) => setProxy(e.target.checked)} /> Proxy / VPN allowed
-      </label>
+      <div className="vc-step conn-edit-step">
+        <span className="vc-step-title">VPN / Proxy</span>
+        <span className="vc-step-hint">select one — worker sees it on the task</span>
+      </div>
+      <ConnectionModePicker mode={connMode} note={connNote} onMode={setConnMode} onNote={setConnNote} />
       <Button tone="gold" block disabled={busy} onClick={() => void save()}>
         <Rocket size={16} className="inline-ico" /> {busy ? 'Saving…' : 'Save & republish'}
       </Button>

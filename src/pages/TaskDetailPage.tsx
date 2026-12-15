@@ -8,9 +8,10 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { showInterstitialAd } from '../services/admob.service'
 import { ProofThumbs } from '../components/ProofImageViewer'
-import { ActionBadges, VpnBadge, compressProof } from '../components/VideoCampaigns'
+import { ActionBadges, compressProof } from '../components/VideoCampaigns'
+import { ConnectionBadge, ConnectionNote } from '../components/ConnectionMode'
 import { taskCategory } from './CreateTaskPage'
-import { Check, ImagePlus, ShieldCheck } from 'lucide-react'
+import { Check, ImagePlus } from 'lucide-react'
 import { PublisherProfileCard } from '../components/PublisherProfile'
 import type { Task, TaskSubmission } from '../lib/types'
 import {
@@ -177,19 +178,14 @@ export function TaskDetailPage() {
           {statusBadge(task.status)}
         </div>
         <div className="vc-job-chips">
-          <VpnBadge required={task.vpn_required ?? task.proxy} note={task.vpn_note} />
+          <ConnectionBadge task={task} />
           <ActionBadges actions={task.required_actions} />
         </div>
         {task.image_url ? (
           <img className="vc-detail-image" src={task.image_url} alt={task.title} loading="lazy" />
         ) : null}
         {task.description ? <div className="vc-desc-box"><p className="vc-description-text">{task.description}</p></div> : null}
-        <div className={task.vpn_required ? 'vc-vpn-note vc-vpn-note-on' : 'vc-vpn-note'}>
-          <ShieldCheck size={16} strokeWidth={2.4} />
-          <span>{task.vpn_required
-            ? <>VPN <strong>required</strong>{task.vpn_note ? <> — {task.vpn_note}</> : null}</>
-            : <>VPN <strong>not required</strong></>}</span>
-        </div>
+        <ConnectionNote task={task} />
         {task.url ? (
           <Button tone="navy" block onClick={() => window.open(task.url as string, '_blank', 'noopener,noreferrer')}>
             Open link

@@ -17,7 +17,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BadgeCheck, BookOpen, Bookmark, Bug, Check, ClipboardCheck, ClipboardList, Database, Download, FileSearch, FlaskConical, Gift, GraduationCap, Heart, LayoutTemplate, MailCheck, MonitorDown, MonitorSmartphone, Newspaper, Presentation, Puzzle, Scale, ShoppingCart, Sparkles, Store, TicketPercent, CircleHelp, Globe, ImagePlus, Link2, Gamepad2, ListChecks, MailPlus, MessagesSquare, MapPin, Megaphone, MessageSquareText, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Rocket, Search, Share2, ShieldCheck, ShoppingBag, Smartphone, SquarePlay, Star, Target, Timer, TriangleAlert, UserRoundCheck, UserRoundPlus, Vote, Zap, Wallet } from 'lucide-react'
+import { BadgeCheck, BookOpen, Bookmark, Bug, Check, ClipboardCheck, ClipboardList, Database, Download, FileSearch, FlaskConical, Gift, GraduationCap, Heart, LayoutTemplate, MailCheck, MonitorDown, MonitorSmartphone, Newspaper, Presentation, Puzzle, Scale, ShoppingCart, Sparkles, Store, TicketPercent, CircleHelp, Globe, ImagePlus, Link2, Gamepad2, ListChecks, MailPlus, MessagesSquare, MapPin, Megaphone, MessageSquareText, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Rocket, Search, Share2, ShoppingBag, Smartphone, SquarePlay, Star, Target, Timer, TriangleAlert, UserRoundCheck, UserRoundPlus, Vote, Zap, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -28,6 +28,8 @@ import { CampaignImagePicker } from '../components/CampaignImagePicker'
 import type { CampaignImageState } from '../components/CampaignImagePicker'
 import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
 import { CAMPAIGN_ACTIONS } from '../components/VideoCampaigns'
+import { ConnectionModePicker, connectionColumns } from '../components/ConnectionMode'
+import type { ConnectionMode } from '../components/ConnectionMode'
 
 export interface TaskCategory {
   /** Stored in tasks.platform — shown to workers. */
@@ -149,8 +151,8 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
   const [reward, setReward] = useState('')
   const [quantity, setQuantity] = useState('')
   const [proofImages, setProofImages] = useState(1)
-  const [vpnRequired, setVpnRequired] = useState(false)
-  const [vpnNote, setVpnNote] = useState('')
+  const [connMode, setConnMode] = useState<ConnectionMode>('none')
+  const [connNote, setConnNote] = useState('')
   const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
   const [balance, setBalance] = useState(0)
   const [error, setError] = useState('')
@@ -222,7 +224,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
       ...(imageUrl ? { image_url: imageUrl } : {}),
       reward: rewardNum,
       country: null,
-      proxy: vpnRequired,
+      proxy: connMode === 'proxy',
       status: 'draft',
       created_by: user.id,
     }
@@ -233,8 +235,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
         required_actions: selectedActions,
         proof_images: proofImages,
         quantity: quantityNum,
-        vpn_required: vpnRequired,
-        vpn_note: vpnRequired ? vpnNote.trim() : '',
+        ...connectionColumns(connMode, connNote),
       })
       .select('id')
       .single()
@@ -261,8 +262,8 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
     setDescription('')
     setReward('')
     setQuantity('')
-    setVpnRequired(false)
-    setVpnNote('')
+    setConnMode('none')
+    setConnNote('')
     setImageState({ file: null, removed: false })
     if (onCreated) onCreated()
     else navigate('/tasks')
@@ -448,26 +449,10 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
 
           <div className="vc-step">
             <span className="vc-step-num">6</span>
-            <span className="vc-step-title">VPN</span>
-            <span className="vc-step-hint">worker guideline</span>
+            <span className="vc-step-title">VPN / Proxy</span>
+            <span className="vc-step-hint">select one — worker sees it on the task</span>
           </div>
-          <div className="vc-vpn-box">
-            <button type="button" role="switch" aria-checked={vpnRequired}
-              className={`vc-vpn-toggle${vpnRequired ? ' vc-vpn-on' : ''}`}
-              onClick={() => setVpnRequired((v) => !v)}>
-              <span className="vc-vpn-toggle-text">
-                <Icon3D icon={ShieldCheck} tone={vpnRequired ? 'green' : 'grey'} size="sm" />
-                <span><strong>VPN required</strong><small>{vpnRequired ? 'Worker must use VPN' : 'No VPN needed'}</small></span>
-              </span>
-              <span className="vc-switch" aria-hidden="true"><span /></span>
-            </button>
-            {vpnRequired ? (
-              <Field label="VPN country / note">
-                <TextInput value={vpnNote} onChange={(e) => setVpnNote(e.target.value)}
-                  placeholder="e.g. USA VPN" maxLength={200} />
-              </Field>
-            ) : null}
-          </div>
+          <ConnectionModePicker mode={connMode} note={connNote} onMode={setConnMode} onNote={setConnNote} />
 
           <div className="vc-summary">
             <div className="vc-summary-row">
