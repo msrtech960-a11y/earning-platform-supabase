@@ -38,10 +38,6 @@ import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
 
 type Tab = 'tasks' | 'submissions'
 
-const TASK_LABELS: Record<string, string> = Object.fromEntries(
-  TASK_TYPES.map((t) => [t.value, t.label]),
-)
-
 /** Link-based categories only (William 2026-12-15) — a task's
  *  category name lives in tasks.platform, slug in tasks.type. */
 function taskCatName(t: { platform?: string | null; type?: string | null }): string {
@@ -286,32 +282,41 @@ export function TasksPage() {
             ) : (
               myTasks.map((t) => {
                 const cat = taskCategory(t.platform ?? t.type)
+                const done = taskSubs[t.id]?.approved ?? t.completed_count ?? 0
+                const qty = t.quantity ?? 0
+                const remaining = qty > 0 ? Math.max(0, qty - done) : 0
+                const pct = qty > 0 ? Math.min(100, Math.round((done / qty) * 100)) : 0
                 return (
-                  <div key={t.id} className="campaign-card task-tile">
-                    <div className="campaign-card-head">
-                      <span className="vc-tile-platform">
-                        <Icon3D icon={cat.icon} tone={cat.tone} size="lg" />
+                  <div key={t.id} className="campaign-card task-tile my-task-card">
+                    <div className="vc-job-top">
+                      <span className="vc-job-logo my-task-logo">
+                        <Icon3D icon={cat.icon} tone={cat.tone} size="md" />
                       </span>
-                      <div className="list-row-main">
-                        <div className="list-row-title">{t.title}</div>
-                        <div className="list-row-sub">
-                          {TASK_LABELS[t.type ?? ''] ?? t.type ?? 'Task'} · {formatTaka(t.reward)} per
-                          completion · {formatDate(t.created_at)}
-                        </div>
-                        <div className="list-row-sub">
-                           {taskSubs[t.id]?.approved ?? 0}{t.quantity ? ` OF ${t.quantity}` : ''} completed ·  {taskSubs[t.id]?.total ?? 0}{' '}
-                          submissions{t.proof_images ? ` · ${t.proof_images} proof image${t.proof_images === 1 ? '' : 's'}` : ''}
-                        </div>
-                        <div className="vc-job-chips">
-                          <VpnBadge required={t.vpn_required} note={t.vpn_note} />
-                          <ActionBadges actions={t.required_actions} />
+                      <div className="vc-job-main">
+                        <div className="vc-job-title">{t.title}</div>
+                        <div className="vc-job-reward">{formatTaka(t.reward)}</div>
+                        <div className="vc-job-meta">
+                          {cat.name}
+                          {t.proof_images ? ` · ${t.proof_images} proof image${t.proof_images === 1 ? '' : 's'}` : ''}
+                          {` · ${taskSubs[t.id]?.total ?? 0} submissions`}
                         </div>
                       </div>
-                      {statusBadge(t.status)}
+                      <div className="vc-job-side">{statusBadge(t.status)}</div>
                     </div>
-                    <div className="row-actions">
+                    <div className="vc-job-chips">
+                      <VpnBadge required={t.vpn_required} note={t.vpn_note} />
+                      <ActionBadges actions={t.required_actions} />
+                    </div>
+                    <div className="vc-job-progress">
+                      <span>{done}{qty > 0 ? ` OF ${qty}` : ''} completed</span>
+                      <span className="job-progress-bar">
+                        <span className="job-progress-fill" style={{ width: `${pct}%` }} />
+                      </span>
+                      <span>{qty > 0 ? `${remaining} slots left` : formatDate(t.created_at)}</span>
+                    </div>
+                    <div className="row-actions my-task-actions">
                       <Button tone="ghost" className="btn-sm" onClick={() => setEditingId(editingId === t.id ? '' : t.id)}>
-                        <Pencil size={14} className="inline-ico" /> {editingId === t.id ? 'Close edit' : 'Edit & republish'}
+                        <Pencil size={14} className="inline-ico" /> {editingId === t.id ? 'Close' : 'Edit'}
                       </Button>
                       {t.status === 'draft' ? (
                         <Button

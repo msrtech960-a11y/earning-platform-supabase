@@ -4161,3 +4161,24 @@ body.is-native .tasks-page .tasks-toolbar{display:none}
 .task-compact-grid .vc-action-card-hint{display:none}
 .task-compact-grid .vc-action-card-check{top:6px;right:6px;width:19px;height:19px}
 @media (min-width:700px){.task-compact-grid{grid-template-columns:repeat(4,1fr)}}
+
+/* Publisher My tasks compact like Videos job cards (William
+   2026-12-15): small box, title + green reward + one-line meta,
+   chips row, completed progress bar with slots left, and Edit /
+   View / Delete in one compact row — never a tall stacked card. */
+.my-task-card{padding:10px 12px;margin:0 0 8px;border-radius:15px}
+.my-task-card .vc-job-top{gap:9px;align-items:center}
+.my-task-card .my-task-logo{width:42px;height:42px;border-radius:12px;background:none}
+.my-task-card .my-task-logo .ico-3d-md{width:42px;height:42px;border-radius:12px}
+.my-task-card .my-task-logo .ico-3d-md svg{width:23px;height:23px}
+.my-task-card .vc-job-title{font-size:14.5px}
+.my-task-card .vc-job-reward{font-size:15.5px}
+.my-task-card .vc-job-meta{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-task-card .vc-job-chips{gap:5px;margin-top:7px}
+.my-task-card .vc-job-chips .vc-action-badge,.my-task-card .vc-vpn-chip,.my-task-card .vc-novpn-chip{padding:2px 8px;font-size:11px}
+.my-task-card .vc-job-progress{margin-top:7px;font-size:11px;gap:7px;white-space:nowrap}
+.my-task-card .vc-job-progress .job-progress-bar{display:block;min-width:24px}
+.my-task-card .vc-job-progress .job-progress-fill{display:block}
+.my-task-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:9px}
+.my-task-actions .btn,.my-task-actions a{display:flex;width:100%}
+.my-task-actions .btn{min-height:38px;padding:7px 8px;font-size:12.5px;border-radius:11px;justify-content:center;white-space:nowrap}
