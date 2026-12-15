@@ -39,3 +39,5 @@ createRoot(document.getElementById('root')!).render(
 
 // splash
 // 2026-12-14: Admin App Control + new APK build trigger.
+
+// auth clean design live
