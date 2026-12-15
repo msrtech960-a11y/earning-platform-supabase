@@ -446,11 +446,6 @@ export function TasksPage() {
             <span className="top-job-strip-icon"><Trophy size={18} strokeWidth={2.5} /></span>
             <span className="top-job-strip-text">
               <b>TOP JOB</b>
-              {Number.isFinite(topThreshold) ? (
-                <small>Highest reward · {formatTaka(Math.max(...taskRewards))}</small>
-              ) : tasks.length > 0 ? (
-                <small>Highest reward jobs are highlighted</small>
-              ) : null}
             </span>
             <span className="top-job-badge top-job-strip-badge">TOP JOB</span>
           </button>
