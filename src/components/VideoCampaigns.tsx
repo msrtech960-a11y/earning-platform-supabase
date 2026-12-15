@@ -23,7 +23,7 @@ import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, BellPlus, ChevronDown, Clock3, Download, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Smartphone, Star, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundCheck, UserRoundPlus, Wallet, X } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, BellPlus, ChevronDown, Clock3, Download, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Search, Smartphone, Star, Target, Timer, ClipboardList, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundCheck, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { CampaignImagePicker } from './CampaignImagePicker'
@@ -77,6 +77,11 @@ export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; i
   { type: 'install', label: 'Install app', icon: Smartphone, tone: 'violet', hint: 'Install & open the app' },
   { type: 'rate', label: 'Rate app', icon: Star, tone: 'amber', hint: 'Give a star rating' },
   { type: 'review', label: 'Write review', icon: PenLine, tone: 'rose', hint: 'Write a review' },
+  { type: 'stay', label: 'Stay on site', icon: Timer, tone: 'amber', hint: 'Stay for the given seconds' },
+  { type: 'boost', label: 'Boost link', icon: Rocket, tone: 'violet', hint: 'Open & boost the link' },
+  { type: 'ad', label: 'Ad link', icon: Megaphone, tone: 'rose', hint: 'Open the ad link' },
+  { type: 'search', label: 'Search & click', icon: Search, tone: 'blue', hint: 'Search, then click the result' },
+  { type: 'form', label: 'Fill form', icon: ClipboardList, tone: 'teal', hint: 'Fill & submit the form' },
 ]
 
 /** Actions each platform really has — publisher only sees these. */
@@ -281,6 +286,7 @@ function PublisherCampaigns() {
     view: true, like: false, comment: false, share: false, subscribe: false,
     follow: false, repost: false, join: false, save: false, click: false,
     visit: false, signup: false, download: false, install: false, rate: false, review: false,
+    stay: false, boost: false, ad: false, search: false, form: false,
   })
   const [title, setTitle] = useState('')
   const [link, setLink] = useState('')

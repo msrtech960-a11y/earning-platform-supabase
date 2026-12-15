@@ -8,7 +8,8 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { showInterstitialAd } from '../services/admob.service'
 import { ProofThumbs } from '../components/ProofImageViewer'
-import { ActionBadges, PlatformIcon, VpnBadge, compressProof } from '../components/VideoCampaigns'
+import { ActionBadges, VpnBadge, compressProof } from '../components/VideoCampaigns'
+import { taskCategory } from './CreateTaskPage'
 import { Check, ImagePlus, ShieldCheck } from 'lucide-react'
 import { PublisherProfileCard } from '../components/PublisherProfile'
 import type { Task, TaskSubmission } from '../lib/types'
@@ -167,11 +168,11 @@ export function TaskDetailPage() {
 
       <Card>
         <div className="vc-job-top">
-          <span className="vc-job-logo"><PlatformIcon platform={task.platform || 'Other'} size="lg" /></span>
+          <span className="vc-job-logo">{(() => { const C = taskCategory(task.platform ?? task.type); return <Icon3D icon={C.icon} tone={C.tone} size="lg" /> })()}</span>
           <div className="vc-job-main">
             <div className="vc-detail-title">{task.title}</div>
             <div className="vc-job-reward">{formatTaka(reward)}</div>
-            <div className="vc-job-meta">{task.platform}{task.quantity ? ` · ${Math.max(0, task.quantity - (task.completed_count ?? 0))} slots left` : ''} · {proofCount} proof image{proofCount === 1 ? '' : 's'}</div>
+            <div className="vc-job-meta">{taskCategory(task.platform ?? task.type).name}{task.quantity ? ` · ${Math.max(0, task.quantity - (task.completed_count ?? 0))} slots left` : ''} · {proofCount} proof image{proofCount === 1 ? '' : 's'}</div>
           </div>
           {statusBadge(task.status)}
         </div>
@@ -191,7 +192,7 @@ export function TaskDetailPage() {
         </div>
         {task.url ? (
           <Button tone="navy" block onClick={() => window.open(task.url as string, '_blank', 'noopener,noreferrer')}>
-            Open task link
+            Open link
           </Button>
         ) : (
           <p className="small muted">No link for this task — search <strong>“{task.title}”</strong> yourself and follow the publisher description above.</p>

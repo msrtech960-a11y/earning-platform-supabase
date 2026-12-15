@@ -1,59 +1,68 @@
 // ---------------------------------------------------------------------------
-// CreateTaskPage — Publisher creates a general task with the SAME
-// professional system as video campaigns (William 2026-12-15): platform
-// PNG chips, action feature cards (Website visit / Sign up / Download
-// app / Install app / Rate / Review + social actions), title & optional
-// link, description, task image, reward & quantity, proof images 1-5,
-// VPN guideline, summary. The old "Create Task / Boost a Link" tabs are
-// gone — Boost and Task are the same thing; one form only. The form is
-// embedded directly in Publisher Tasks (like Videos), no create button.
-// Money: nothing deducted upfront — publisher approves each proof and
-// the reward is deducted from Deposit balance then (migration 0034/0042).
+// CreateTaskPage — Publisher creates a LINK-BASED general task
+// (William 2026-12-15): NO social platforms here (YouTube/Facebook/
+// Instagram live in Videos). Categories are link work only: Website
+// visit, Stay on website, App download/install, Link boost, Ad network
+// link, Sign up, Link click, Search & click, Fill form, Rate/review,
+// Share link, Other link task — each with a professional icon tile,
+// shown the same to workers on the Tasks button. Category name is
+// stored in tasks.platform, slug in tasks.type, actions in
+// required_actions (no migration needed). Money: pay on approval only.
 // ---------------------------------------------------------------------------
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, ImagePlus, Link2, Minus, Plus, ReceiptText, Rocket, ShieldCheck, Target, TriangleAlert, Wallet } from 'lucide-react'
+import { Check, ClipboardList, Download, Globe, ImagePlus, Link2, Megaphone, Minus, MousePointerClick, Plus, ReceiptText, Rocket, Search, Share2, ShieldCheck, Smartphone, Star, Target, Timer, TriangleAlert, UserRoundCheck, Wallet } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
-import type { VideoCampaignActionType, VideoCampaignPlatform } from '../lib/types'
+import type { VideoCampaignActionType } from '../lib/types'
 import { Button, Card, Field, Icon3D, Notice, TextInput, formatTaka } from '../components/ui'
 import { CampaignImagePicker } from '../components/CampaignImagePicker'
 import type { CampaignImageState } from '../components/CampaignImagePicker'
 import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
-import {
-  CAMPAIGN_ACTIONS,
-  CAMPAIGN_PLATFORMS,
-  PLATFORM_ACTIONS,
-  PlatformIcon,
-  campaignLinkLabel,
-} from '../components/VideoCampaigns'
+import { CAMPAIGN_ACTIONS } from '../components/VideoCampaigns'
 
-export const TASK_TYPES: { value: string; label: string }[] = [
-  { value: 'youtube_watch', label: 'YouTube — Watch video' },
-  { value: 'youtube_subscribe', label: 'YouTube — Subscribe' },
-  { value: 'youtube_like', label: 'YouTube — Like video' },
-  { value: 'youtube_comment', label: 'YouTube — Comment' },
-  { value: 'facebook_follow', label: 'Facebook — Follow page' },
-  { value: 'facebook_video', label: 'Facebook — Watch video' },
-  { value: 'facebook_like', label: 'Facebook — Like post' },
-  { value: 'facebook_comment', label: 'Facebook — Comment' },
-  { value: 'facebook_share', label: 'Facebook — Share post' },
-  { value: 'tiktok_follow', label: 'TikTok — Follow' },
-  { value: 'tiktok_like', label: 'TikTok — Like video' },
-  { value: 'instagram_follow', label: 'Instagram — Follow' },
-  { value: 'instagram_like', label: 'Instagram — Like post' },
-  { value: 'telegram_join', label: 'Telegram — Join group/channel' },
-  { value: 'website_visit', label: 'Website — Visit' },
-  { value: 'website_signup', label: 'Website — Sign up' },
-  { value: 'website_download', label: 'Website — Download app' },
-  { value: 'app_install', label: 'App — Install app' },
-  { value: 'app_rate', label: 'App — Rate app' },
-  { value: 'app_review', label: 'App — Write review' },
-  { value: 'website_comment', label: 'Website — Comment' },
-  { value: 'other', label: 'Other' },
+export interface TaskCategory {
+  /** Stored in tasks.platform — shown to workers. */
+  name: string
+  /** Stored in tasks.type. */
+  slug: string
+  icon: LucideIcon
+  tone: 'violet' | 'rose' | 'teal' | 'amber' | 'red' | 'blue' | 'green' | 'navy'
+  hint: string
+  linkLabel: string
+  actions: VideoCampaignActionType[]
+}
+
+/** Link-based task categories ONLY — no social platforms (William
+ *  2026-12-15). Social/video work belongs to the Videos button. */
+export const TASK_CATEGORIES: TaskCategory[] = [
+  { name: 'Website Visit', slug: 'website_visit', icon: Globe, tone: 'teal', hint: 'Open & visit a website', linkLabel: 'Website link', actions: ['visit', 'stay', 'click'] },
+  { name: 'Stay on Website', slug: 'website_stay', icon: Timer, tone: 'amber', hint: 'Visit & stay some seconds', linkLabel: 'Website link', actions: ['visit', 'stay', 'click'] },
+  { name: 'App Download', slug: 'app_download', icon: Download, tone: 'blue', hint: 'Download an app from a link', linkLabel: 'App download link', actions: ['download', 'install', 'signup'] },
+  { name: 'App Install', slug: 'app_install', icon: Smartphone, tone: 'violet', hint: 'Install & open an app', linkLabel: 'App install link', actions: ['install', 'download', 'signup', 'rate'] },
+  { name: 'Link Boost', slug: 'link_boost', icon: Rocket, tone: 'violet', hint: 'Boost / promote a link', linkLabel: 'Link to boost', actions: ['boost', 'click', 'visit', 'share'] },
+  { name: 'Ad Network Link', slug: 'ad_link', icon: Megaphone, tone: 'rose', hint: 'Open an ad network link', linkLabel: 'Ad link', actions: ['ad', 'click', 'visit', 'stay'] },
+  { name: 'Sign Up', slug: 'link_signup', icon: UserRoundCheck, tone: 'green', hint: 'Sign up / register on a link', linkLabel: 'Sign up link', actions: ['signup', 'form', 'visit'] },
+  { name: 'Link Click', slug: 'link_click', icon: MousePointerClick, tone: 'blue', hint: 'Click / open a link', linkLabel: 'Link to click', actions: ['click', 'visit', 'stay'] },
+  { name: 'Search & Click', slug: 'search_click', icon: Search, tone: 'navy', hint: 'Search, then click the result', linkLabel: 'Website / search link', actions: ['search', 'click', 'visit', 'stay'] },
+  { name: 'Fill Form', slug: 'fill_form', icon: ClipboardList, tone: 'teal', hint: 'Fill & submit a form', linkLabel: 'Form link', actions: ['form', 'signup', 'visit'] },
+  { name: 'Rate & Review', slug: 'app_rate_review', icon: Star, tone: 'amber', hint: 'Rate / review an app or site', linkLabel: 'App / website link', actions: ['rate', 'review', 'install'] },
+  { name: 'Share Link', slug: 'share_link', icon: Share2, tone: 'amber', hint: 'Share a link', linkLabel: 'Link to share', actions: ['share', 'click'] },
+  { name: 'Other Link Task', slug: 'other_link', icon: Link2, tone: 'navy', hint: 'Any other link work', linkLabel: 'Task link', actions: ['click', 'visit', 'signup', 'download', 'form', 'share'] },
 ]
+
+export const TASK_TYPES: { value: string; label: string }[] =
+  TASK_CATEGORIES.map((c) => ({ value: c.slug, label: c.name }))
+
+export function taskCategory(nameOrSlug: string | null | undefined): TaskCategory {
+  return (
+    TASK_CATEGORIES.find((c) => c.name === nameOrSlug || c.slug === nameOrSlug) ??
+    TASK_CATEGORIES[TASK_CATEGORIES.length - 1]
+  )
+}
 
 export const COUNTRIES = [
   'Any country',
@@ -73,56 +82,17 @@ export const COUNTRIES = [
   'Turkey',
 ]
 
-/** Task platforms = video platforms + Website (Tasks only). */
-export const TASK_PLATFORMS: { name: VideoCampaignPlatform }[] = [
-  ...CAMPAIGN_PLATFORMS.filter((p) => p.name !== 'Other'),
-  { name: 'Website' },
-  { name: 'Other' },
-]
-
-/** Action features per platform for general tasks. Website/Other get
- *  the app features; social platforms keep their real actions. */
-export const TASK_PLATFORM_ACTIONS: Record<string, VideoCampaignActionType[]> = {
-  ...PLATFORM_ACTIONS,
-  Website: ['visit', 'signup', 'download', 'install', 'rate', 'review', 'click', 'comment', 'share'],
-  Other: ['visit', 'signup', 'download', 'install', 'rate', 'review', 'click', 'share', 'follow'],
-}
-
-export function taskActionsForPlatform(platform: string) {
-  const allowed = TASK_PLATFORM_ACTIONS[platform] ?? TASK_PLATFORM_ACTIONS.Other
-  return CAMPAIGN_ACTIONS.filter((a) => allowed.includes(a.type))
-}
-
-function taskTypeFor(platform: string, actions: string[]): string {
-  const first = actions[0] ?? 'other'
-  if (platform === 'Website') {
-    if (first === 'signup') return 'website_signup'
-    if (first === 'download') return 'website_download'
-    if (first === 'install') return 'app_install'
-    if (first === 'rate') return 'app_rate'
-    if (first === 'review') return 'app_review'
-    if (first === 'comment') return 'website_comment'
-    return 'website_visit'
-  }
-  if (first === 'download') return 'website_download'
-  if (first === 'install') return 'app_install'
-  if (first === 'rate') return 'app_rate'
-  if (first === 'review') return 'app_review'
-  if (first === 'signup') return 'website_signup'
-  const slug = platform.toLowerCase().replace(/[^a-z]/g, '')
-  return `${slug}_${first}`
-}
-
 const EMPTY_SELECTED: Record<VideoCampaignActionType, boolean> = {
-  view: true, like: false, comment: false, share: false, subscribe: false,
+  view: false, like: false, comment: false, share: false, subscribe: false,
   follow: false, repost: false, join: false, save: false, click: false,
-  visit: false, signup: false, download: false, install: false, rate: false, review: false,
+  visit: true, signup: false, download: false, install: false, rate: false, review: false,
+  stay: false, boost: false, ad: false, search: false, form: false,
 }
 
 export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [platform, setPlatform] = useState<VideoCampaignPlatform>('YouTube')
+  const [category, setCategory] = useState<TaskCategory>(TASK_CATEGORIES[0])
   const [selected, setSelected] = useState<Record<VideoCampaignActionType, boolean>>({ ...EMPTY_SELECTED })
   const [title, setTitle] = useState('')
   const [link, setLink] = useState('')
@@ -141,7 +111,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
 
   const rewardNum = Math.round((Number(reward) || 0) * 100) / 100
   const quantityNum = Math.floor(Number(quantity) || 0)
-  const availableActions = useMemo(() => taskActionsForPlatform(platform), [platform])
+  const availableActions = useMemo(() => CAMPAIGN_ACTIONS.filter((a) => category.actions.includes(a.type)), [category])
   const selectedActions = useMemo(
     () => availableActions.filter((a) => selected[a.type]).map((a) => a.type),
     [availableActions, selected],
@@ -158,13 +128,12 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
     })
   }, [user?.id])
 
-  const pickPlatform = (name: VideoCampaignPlatform) => {
-    setPlatform(name)
-    const allowed = TASK_PLATFORM_ACTIONS[name] ?? TASK_PLATFORM_ACTIONS.Other
+  const pickCategory = (cat: TaskCategory) => {
+    setCategory(cat)
     setSelected((prev) => {
       const next = { ...prev }
-      for (const a of CAMPAIGN_ACTIONS) if (!allowed.includes(a.type)) next[a.type] = false
-      if (!allowed.some((t) => next[t])) next[allowed[0]] = true
+      for (const a of CAMPAIGN_ACTIONS) if (!cat.actions.includes(a.type)) next[a.type] = false
+      if (!cat.actions.some((t) => next[t])) next[cat.actions[0]] = true
       return next
     })
   }
@@ -174,10 +143,10 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
     if (!user) return
     setError('')
     setMsg('')
-    if (selectedActions.length === 0) return setError(`Select at least one ${platform} action.`)
+    if (selectedActions.length === 0) return setError(`Select at least one ${category.name} action.`)
     if (!title.trim()) return setError('Enter the title.')
     if (addLink && !link.trim().startsWith('http')) {
-      return setError(`${campaignLinkLabel(platform, selectedActions)} must start with http:// or https:// — or turn off Add link.`)
+      return setError(`${category.linkLabel} must start with http:// or https:// — or turn off Add link.`)
     }
     if (!addLink && !description.trim()) {
       return setError('Without a link, write a description so workers can search and find it themselves.')
@@ -199,8 +168,8 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
     const base = {
       title: title.trim(),
       description: description.trim(),
-      type: taskTypeFor(platform, selectedActions),
-      platform,
+      type: category.slug,
+      platform: category.name,
       url: addLink ? link.trim() : null,
       ...(imageUrl ? { image_url: imageUrl } : {}),
       reward: rewardNum,
@@ -259,20 +228,23 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
         <form onSubmit={createTask}>
           <div className="vc-step">
             <span className="vc-step-num">1</span>
-            <span className="vc-step-title">Platform</span>
-            <span className="vc-step-hint">select one</span>
+            <span className="vc-step-title">Task category</span>
+            <span className="vc-step-hint">link work only — select one</span>
           </div>
-          <div className="chip-row" role="radiogroup" aria-label="Platform">
-            {TASK_PLATFORMS.map((p) => (
+          <div className="vc-action-grid" role="radiogroup" aria-label="Task category">
+            {TASK_CATEGORIES.map((c) => (
               <button
-                key={p.name}
+                key={c.slug}
                 type="button"
                 role="radio"
-                aria-checked={platform === p.name}
-                className={`chip vc-platform-chip${platform === p.name ? ' chip-active' : ''}`}
-                onClick={() => pickPlatform(p.name)}
+                aria-checked={category.slug === c.slug}
+                className={`vc-action-card${category.slug === c.slug ? ' vc-action-card-active' : ''}`}
+                onClick={() => pickCategory(c)}
               >
-                <PlatformIcon platform={p.name} size="sm" /> {p.name}
+                <Icon3D icon={c.icon} tone={c.tone} size="md" className="vc-action-icon-tile" />
+                <span className="vc-action-card-label">{c.name}</span>
+                <span className="vc-action-card-hint">{c.hint}</span>
+                {category.slug === c.slug ? <span className="vc-action-card-check" aria-hidden="true"><Check size={14} strokeWidth={3.2} /></span> : null}
               </button>
             ))}
           </div>
@@ -309,7 +281,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={platform === 'Website' ? 'Website / app name' : 'Task title'}
+              placeholder='Website / app / link name'
               maxLength={200}
             />
           </Field>
@@ -319,12 +291,12 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
               onClick={() => setAddLink((v) => !v)}>
               <span className="vc-vpn-toggle-text">
                 <Icon3D icon={Link2} tone={addLink ? 'blue' : 'grey'} size="sm" />
-                <span><strong>Add link</strong><small>{addLink ? campaignLinkLabel(platform, selectedActions) : 'No link — workers search it themselves'}</small></span>
+                <span><strong>Add link</strong><small>{addLink ? category.linkLabel : 'No link — workers search it themselves'}</small></span>
               </span>
               <span className="vc-switch" aria-hidden="true"><span /></span>
             </button>
             {addLink ? (
-              <Field label={campaignLinkLabel(platform, selectedActions)}>
+              <Field label={category.linkLabel}>
                 <TextInput
                   type="url"
                   value={link}
@@ -340,7 +312,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={addLink
-                ? 'Guideline for workers — e.g. sign up, download the app, screenshot the home screen…'
+                ? 'Guideline for workers — e.g. stay 30 seconds, sign up, screenshot the home screen…'
                 : 'e.g. Search the app name on Play Store, install it, sign up and screenshot…'}
               maxLength={2000}
               rows={3}

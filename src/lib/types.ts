@@ -409,6 +409,7 @@ export type VideoCampaignActionType =
   | 'view' | 'like' | 'comment' | 'share' | 'subscribe' | 'follow'
   | 'repost' | 'join' | 'save' | 'click'
   | 'visit' | 'signup' | 'download' | 'install' | 'rate' | 'review'
+  | 'stay' | 'boost' | 'ad' | 'search' | 'form'
 
 export type VideoCampaignStatus = 'active' | 'completed' | 'cancelled'
 

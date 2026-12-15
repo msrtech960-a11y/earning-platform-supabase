@@ -8,12 +8,12 @@
 import { useEffect, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, Check, ChevronDown, ClipboardList, Clock3, Globe, History, Inbox, ListChecks, Pencil, Rocket, Trash2, X } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, Check, ChevronDown, ClipboardList, Clock3, Globe, History, Inbox, Pencil, Rocket, Trash2, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import type { Task, TaskSubmission } from '../lib/types'
-import { ActionBadges, PlatformIcon, VpnBadge } from '../components/VideoCampaigns'
+import { ActionBadges, VpnBadge } from '../components/VideoCampaigns'
 import { ProofThumbs } from '../components/ProofImageViewer'
 import {
   Button,
@@ -31,7 +31,7 @@ import {
   Spinner,
   statusBadge,
 } from '../components/ui'
-import { COUNTRIES, CreateTaskForm, TASK_TYPES } from './CreateTaskPage'
+import { COUNTRIES, CreateTaskForm, TASK_CATEGORIES, TASK_TYPES, taskCategory } from './CreateTaskPage'
 import { CampaignImagePicker } from '../components/CampaignImagePicker'
 import type { CampaignImageState } from '../components/CampaignImagePicker'
 import { deleteCampaignImage, uploadCampaignImage } from '../lib/campaignImage'
@@ -42,34 +42,10 @@ const TASK_LABELS: Record<string, string> = Object.fromEntries(
   TASK_TYPES.map((t) => [t.value, t.label]),
 )
 
-const KNOWN_PLATFORMS = [
-  'YouTube',
-  'Facebook',
-  'TikTok',
-  'Instagram',
-  'X (Twitter)',
-  'Telegram',
-  'WhatsApp',
-  'Snapchat',
-  'LinkedIn',
-  'Pinterest',
-  'Reddit',
-  'Threads',
-  'Discord',
-  'Twitch',
-  'Bluesky',
-  'Website',
-  'Other',
-]
-
-function matchPlatform(raw: string | null | undefined): string | null {
-  if (!raw) return null
-  const lower = raw.trim().toLowerCase()
-  return (
-    KNOWN_PLATFORMS.find(
-      (p) => p.toLowerCase() === lower || p.toLowerCase().startsWith(lower),
-    ) ?? null
-  )
+/** Link-based categories only (William 2026-12-15) — a task's
+ *  category name lives in tasks.platform, slug in tasks.type. */
+function taskCatName(t: { platform?: string | null; type?: string | null }): string {
+  return taskCategory(t.platform ?? t.type).name
 }
 
 export function TasksPage() {
@@ -261,9 +237,9 @@ export function TasksPage() {
     void load()
   }
 
-  const categories = ['All', ...new Set(tasks.map((t) => matchPlatform(t.platform) ?? t.platform).filter(Boolean) as string[])]
+  const categories = ['All', ...TASK_CATEGORIES.map((c) => c.name)]
   const visibleTasks = tasks
-    .filter((t) => category === 'All' || (matchPlatform(t.platform) ?? t.platform) === category)
+    .filter((t) => category === 'All' || taskCatName(t) === category)
     .slice()
     .sort((a, b) => {
       const olderFirst = +new Date(a.created_at) - +new Date(b.created_at)
@@ -309,19 +285,13 @@ export function TasksPage() {
               <EmptyState title="You have not created any tasks" body="Create your first task above." />
             ) : (
               myTasks.map((t) => {
-                const platform = matchPlatform(t.platform)
+                const cat = taskCategory(t.platform ?? t.type)
                 return (
                   <div key={t.id} className="campaign-card task-tile">
                     <div className="campaign-card-head">
-                      {platform ? (
-                        <span className="vc-tile-platform">
-                          <PlatformIcon platform={platform} size="lg" />
-                        </span>
-                      ) : (
-                        <span className="list-row-ico">
-                          <Icon3D icon={ListChecks} tone="navy" size="sm" />
-                        </span>
-                      )}
+                      <span className="vc-tile-platform">
+                        <Icon3D icon={cat.icon} tone={cat.tone} size="lg" />
+                      </span>
                       <div className="list-row-main">
                         <div className="list-row-title">{t.title}</div>
                         <div className="list-row-sub">
@@ -406,9 +376,8 @@ export function TasksPage() {
         </>
       ) : (
         <>
-          {/* Mobile: All platforms popup like Videos (Website included,
-              William 2026-12-15) + My history beside it (general tasks
-              only). Desktop keeps tabs + category select unchanged. */}
+          {/* Mobile: All categories popup (link-based categories only,
+              William 2026-12-15) + Sort + My history. */}
           <div className="tasks-mobile-tools mt">
             <button
               type="button"
@@ -416,15 +385,15 @@ export function TasksPage() {
               onClick={() => setPlatformPickerOpen(true)}
               aria-haspopup="dialog"
               aria-expanded={platformPickerOpen}
-              aria-label={`Platform: ${category === 'All' ? 'All platforms' : category}. Tap to choose a platform`}
+              aria-label={`Category: ${category === 'All' ? 'All categories' : category}. Tap to choose a category`}
             >
               <span className="vc-platform-picker-icon">
-                {category === 'All'
+{category === 'All'
                   ? <Globe size={20} strokeWidth={2.4} />
-                  : <PlatformIcon platform={category} size="md" />}
+                  : (() => { const C = taskCategory(category); return <Icon3D icon={C.icon} tone={C.tone} size="sm" /> })()}
               </span>
               <span className="vc-platform-picker-text">
-                <b>{category === 'All' ? 'All platforms' : category}</b>
+                <b>{category === 'All' ? 'All categories' : category}</b>
                 <small>{visibleTasks.length} {visibleTasks.length === 1 ? 'task' : 'tasks'}</small>
               </span>
               <ChevronDown size={20} strokeWidth={2.6} className="vc-platform-picker-chev" />
@@ -487,32 +456,25 @@ export function TasksPage() {
                 title={category === 'All' ? 'No tasks right now' : `No ${category} tasks`}
                 body={category === 'All'
                   ? 'No active tasks at the moment. Check back soon — new tasks arrive often.'
-                  : 'No tasks on this platform right now — try All platforms.'}
+                  : 'No tasks in this category right now — try All categories.'}
               />
             </Card>
           ) : (
             visibleTasks.map((t) => {
-              const platform = matchPlatform(t.platform)
+              const cat = taskCategory(t.platform ?? t.type)
               const mine = mySubs.find((s) => s.task_id === t.id)
               return (
                 <Card key={t.id} className="mt task-tile-card job-row">
                   <div className="campaign-card-head">
-                    {platform ? (
-                      <span className="vc-tile-platform">
-                        <PlatformIcon platform={platform} size="lg" />
-                      </span>
-                    ) : (
-                      <span className="list-row-ico">
-                        <Icon3D icon={ListChecks} tone="navy" size="sm" />
-                      </span>
-                    )}
+                    <span className="vc-tile-platform">
+                      <Icon3D icon={cat.icon} tone={cat.tone} size="lg" />
+                    </span>
                     <div className="list-row-main">
                       <div className="list-row-title">
                         {t.title}
                       </div>
                       <div className="list-row-sub">
-                        {TASK_LABELS[t.type ?? ''] ?? t.type ?? 'Task'}
-                        {platform ? ` · ${platform}` : t.platform ? ` · ${t.platform}` : ''}
+                        {cat.name}
                         {t.country ? ` · ${t.country}` : ''}
                       </div>
                       <div className="vc-job-chips">
@@ -553,23 +515,24 @@ export function TasksPage() {
 
       {platformPickerOpen ? (
         <div className="sheet-overlay vc-platform-overlay" role="presentation" onClick={() => setPlatformPickerOpen(false)}>
-          <div className="sheet vc-platform-sheet" role="dialog" aria-modal="true" aria-label="Select platform" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-head"><h3>Select platform</h3>
+          <div className="sheet vc-platform-sheet" role="dialog" aria-modal="true" aria-label="Select category" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head"><h3>Select category</h3>
               <button type="button" className="sheet-close" aria-label="Close" onClick={() => setPlatformPickerOpen(false)}><X size={17} strokeWidth={2.6} /></button>
             </div>
             <div className="vc-platform-grid">
               <button type="button" className={`vc-platform-tile${category === 'All' ? ' selected' : ''}`} onClick={() => { setCategory('All'); setPlatformPickerOpen(false) }}>
                 <span className="vc-platform-tile-icon vc-platform-tile-all"><Globe size={24} strokeWidth={2.3} /></span>
-                <span className="vc-platform-tile-name">All platforms</span>
+                <span className="vc-platform-tile-name">All categories</span>
                 <span className="vc-platform-tile-count">{tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}</span>
                 {category === 'All' ? <span className="vc-platform-tile-check"><Check size={13} strokeWidth={3.2} /></span> : null}
               </button>
-              {KNOWN_PLATFORMS.map((name) => {
-                const count = tasks.filter((t) => (matchPlatform(t.platform) ?? t.platform) === name).length
+              {TASK_CATEGORIES.map((c) => {
+                const name = c.name
+                const count = tasks.filter((t) => taskCatName(t) === name).length
                 const selected = category === name
                 return (
-                  <button key={name} type="button" className={`vc-platform-tile${selected ? ' selected' : ''}`} onClick={() => { setCategory(name); setPlatformPickerOpen(false) }}>
-                    <span className="vc-platform-tile-icon"><PlatformIcon platform={name} size="lg" /></span>
+                  <button key={c.slug} type="button" className={`vc-platform-tile${selected ? ' selected' : ''}`} onClick={() => { setCategory(name); setPlatformPickerOpen(false) }}>
+                    <span className="vc-platform-tile-icon"><Icon3D icon={c.icon} tone={c.tone} size="lg" /></span>
                     <span className="vc-platform-tile-name">{name}</span>
                     <span className="vc-platform-tile-count">{count} {count === 1 ? 'task' : 'tasks'}</span>
                     {selected ? <span className="vc-platform-tile-check"><Check size={13} strokeWidth={3.2} /></span> : null}
@@ -623,10 +586,10 @@ export function TasksPage() {
               <div className="vc-history-list">
                 {history.map((h) => (
                   <div key={h.id} className="vc-history-row">
-                    <span className="vc-history-logo"><PlatformIcon platform={matchPlatform(h.platform) ?? 'Other'} size="md" /></span>
+                    <span className="vc-history-logo">{(() => { const C = taskCategory(h.platform); return <Icon3D icon={C.icon} tone={C.tone} size="md" /> })()}</span>
                     <span className="vc-history-main">
                       <b>{h.title}</b>
-                      <small>{h.platform} · {formatDate(h.created_at)}</small>
+                      <small>{taskCategory(h.platform).name} · {formatDate(h.created_at)}</small>
                     </span>
                     <span className="vc-history-side">
                       <b className={h.status === 'approved' ? 'vc-history-paid' : ''}>{h.status === 'approved' ? '+' : ''}{formatTaka(h.reward)}</b>
@@ -666,13 +629,7 @@ export function TasksPage() {
 
 
 function platformForTaskType(type: string): string {
-  if (type.startsWith('youtube_')) return 'YouTube'
-  if (type.startsWith('facebook_')) return 'Facebook'
-  if (type.startsWith('tiktok_')) return 'TikTok'
-  if (type.startsWith('instagram_')) return 'Instagram'
-  if (type.startsWith('telegram_')) return 'Telegram'
-  if (type.startsWith('website_')) return 'Website'
-  return 'General'
+  return taskCategory(type).name
 }
 
 function TaskEditPanel({ task, onDone, onError }: {
@@ -682,7 +639,7 @@ function TaskEditPanel({ task, onDone, onError }: {
 }) {
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description ?? '')
-  const [type, setType] = useState(task.type ?? 'other')
+  const [type, setType] = useState(taskCategory(task.type ?? task.platform).slug)
   const [link, setLink] = useState(task.url ?? '')
   const [reward, setReward] = useState(String(task.reward ?? ''))
   const [country, setCountry] = useState(task.country ?? 'Any country')
@@ -761,7 +718,7 @@ function TaskEditPanel({ task, onDone, onError }: {
       <Field label="Title"><TextInput value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} /></Field>
       <Field label="Description"><TextArea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} /></Field>
       <CampaignImagePicker currentUrl={task.image_url} state={imageState} onChange={setImageState} label="Task image (optional)" />
-      <Field label="Task type">
+      <Field label="Task category">
         <SelectInput value={type} onChange={(e) => setType(e.target.value)}>
           {TASK_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </SelectInput>
