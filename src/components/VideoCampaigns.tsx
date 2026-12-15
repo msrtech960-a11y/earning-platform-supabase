@@ -23,7 +23,7 @@ import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { BellPlus, ChevronDown, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, BellPlus, ChevronDown, Clock3, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { CampaignImagePicker } from './CampaignImagePicker'
@@ -1120,6 +1120,9 @@ function WorkerCampaigns() {
   const [mySubs, setMySubs] = useState<VideoCampaignSubmission[]>([])
   const [platformFilter, setPlatformFilter] = useState<string>('All')
   const [platformPickerOpen, setPlatformPickerOpen] = useState(false)
+  const [sortOpen, setSortOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [history, setHistory] = useState<{ id: string; title: string; platform: string; reward: number; status: string; created_at: string }[]>([])
   const [sort, setSort] = useState<'new' | 'reward-high' | 'reward-low'>('reward-high')
   const navigate = useNavigate()
 
@@ -1141,7 +1144,37 @@ function WorkerCampaigns() {
     ])
     if (campRes.error) setError(campRes.error.message)
     setCampaigns((campRes.data ?? []) as VideoCampaign[])
-    setMySubs((subRes.data ?? []) as VideoCampaignSubmission[])
+    const subs = (subRes.data ?? []) as VideoCampaignSubmission[]
+    setMySubs(subs)
+    // User history: my video + general task submissions with real titles
+    // (approved = paid, pending = waiting). Titles fetched by id so
+    // completed/cancelled campaigns still show their name.
+    const campIds = [...new Set(subs.map((x) => x.campaign_id))]
+    const [histCampRes, taskSubRes] = await Promise.all([
+      campIds.length
+        ? supabase.from('video_campaigns').select('id,title,platform').in('id', campIds)
+        : Promise.resolve({ data: [] as { id: string; title: string; platform: string }[] }),
+      supabase.from('task_submissions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+    ])
+    const campMap = new Map(((histCampRes.data ?? []) as { id: string; title: string; platform: string }[]).map((c) => [c.id, c]))
+    const taskSubs = (taskSubRes.data ?? []) as { id: string; task_id: string; status: string; created_at: string }[]
+    const taskIds = [...new Set(taskSubs.map((x) => x.task_id))]
+    const taskRes = taskIds.length
+      ? await supabase.from('tasks').select('id,title,platform,reward').in('id', taskIds)
+      : { data: [] as { id: string; title: string; platform: string; reward: number }[] }
+    const taskMap = new Map(((taskRes.data ?? []) as { id: string; title: string; platform: string; reward: number }[]).map((t) => [t.id, t]))
+    setHistory([
+      ...subs.map((x) => ({
+        id: `v-${x.id}`, title: campMap.get(x.campaign_id)?.title ?? 'Video task',
+        platform: campMap.get(x.campaign_id)?.platform ?? 'Video',
+        reward: Number(x.reward ?? 0), status: x.status, created_at: x.created_at,
+      })),
+      ...taskSubs.map((x) => ({
+        id: `t-${x.id}`, title: taskMap.get(x.task_id)?.title ?? 'Task',
+        platform: taskMap.get(x.task_id)?.platform ?? 'Task',
+        reward: Number(taskMap.get(x.task_id)?.reward ?? 0), status: x.status, created_at: x.created_at,
+      })),
+    ].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)))
     setLoading(false)
   }
 
@@ -1154,11 +1187,11 @@ function WorkerCampaigns() {
   const subFor = (campaignId: string) => mySubs.find((s) => s.campaign_id === campaignId)
 
   useEffect(() => {
-    if (!platformPickerOpen) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPlatformPickerOpen(false) }
+    if (!platformPickerOpen && !sortOpen && !historyOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setPlatformPickerOpen(false); setSortOpen(false); setHistoryOpen(false) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [platformPickerOpen])
+  }, [platformPickerOpen, sortOpen, historyOpen])
 
   if (loading) return <Spinner small />
 
@@ -1231,8 +1264,20 @@ function WorkerCampaigns() {
             ))}
           </div>
         ) : null}
+        <div className="vc-mobile-tools">
+          <button type="button" className="vc-tool-btn" onClick={() => setSortOpen(true)} aria-haspopup="dialog" aria-expanded={sortOpen}>
+            <span className="vc-tool-icon vc-tool-icon-sort">{sort === 'reward-low' ? <ArrowUpNarrowWide size={17} strokeWidth={2.5} /> : sort === 'new' ? <Clock3 size={17} strokeWidth={2.5} /> : <ArrowDownNarrowWide size={17} strokeWidth={2.5} />}</span>
+            <span className="vc-tool-text"><b>{sort === 'reward-high' ? 'High to low' : sort === 'reward-low' ? 'Low to high' : 'Newest first'}</b><small>Sort reward</small></span>
+            <ChevronDown size={16} strokeWidth={2.6} className="vc-tool-chev" />
+          </button>
+          <button type="button" className="vc-tool-btn" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog" aria-expanded={historyOpen}>
+            <span className="vc-tool-icon vc-tool-icon-history"><History size={17} strokeWidth={2.5} /></span>
+            <span className="vc-tool-text"><b>My history</b><small>{history.filter((h) => h.status === 'pending').length} pending · {history.filter((h) => h.status === 'approved').length} paid</small></span>
+            <ChevronDown size={16} strokeWidth={2.6} className="vc-tool-chev" />
+          </button>
+        </div>
         {campaigns.length > 0 ? (
-          <div className="job-toolbar">
+          <div className="job-toolbar vc-toolbar-desktop">
             <span className="job-toolbar-hint">Category: use platform filter above</span>
             <label>
               Sort
@@ -1336,6 +1381,63 @@ function WorkerCampaigns() {
                 )
               })}
             </div>
+          </div>
+        </div>
+      ) : null}
+      {sortOpen ? (
+        <div className="sheet-overlay vc-platform-overlay" role="presentation" onClick={() => setSortOpen(false)}>
+          <div className="sheet vc-platform-sheet vc-sort-sheet" role="dialog" aria-modal="true" aria-label="Sort tasks" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head"><h3>Sort tasks</h3>
+              <button type="button" className="sheet-close" aria-label="Close" onClick={() => setSortOpen(false)}><X size={17} strokeWidth={2.6} /></button>
+            </div>
+            <div className="vc-sort-list">
+              {([
+                { value: 'reward-high', label: 'Reward: high to low', hint: 'Biggest reward first', icon: ArrowDownNarrowWide, tone: 'green' },
+                { value: 'reward-low', label: 'Reward: low to high', hint: 'Smallest reward first', icon: ArrowUpNarrowWide, tone: 'amber' },
+                { value: 'new', label: 'Newest first', hint: 'Latest tasks on top', icon: Clock3, tone: 'blue' },
+              ] as const).map((o) => (
+                <button key={o.value} type="button" aria-pressed={sort === o.value}
+                  className={`vc-sort-option${sort === o.value ? ' selected' : ''}`}
+                  onClick={() => { setSort(o.value); setSortOpen(false) }}>
+                  <Icon3D icon={o.icon} tone={o.tone} size="md" />
+                  <span className="vc-sort-option-text"><b>{o.label}</b><small>{o.hint}</small></span>
+                  {sort === o.value ? <span className="vc-platform-tile-check vc-sort-check"><Check size={13} strokeWidth={3.2} /></span> : null}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {historyOpen ? (
+        <div className="sheet-overlay vc-platform-overlay" role="presentation" onClick={() => setHistoryOpen(false)}>
+          <div className="sheet vc-platform-sheet vc-history-sheet" role="dialog" aria-modal="true" aria-label="My task history" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head"><h3>My history</h3>
+              <button type="button" className="sheet-close" aria-label="Close" onClick={() => setHistoryOpen(false)}><X size={17} strokeWidth={2.6} /></button>
+            </div>
+            <div className="vc-history-summary">
+              <span className="vc-history-chip paid"><Check size={13} strokeWidth={3} /> Paid {formatTaka(history.filter((h) => h.status === 'approved').reduce((a, h) => a + h.reward, 0))}</span>
+              <span className="vc-history-chip pending"><Clock3 size={13} strokeWidth={2.8} /> Pending {formatTaka(history.filter((h) => h.status === 'pending').reduce((a, h) => a + h.reward, 0))}</span>
+              <span className="vc-history-chip"><History size={13} strokeWidth={2.8} /> {history.length} tasks</span>
+            </div>
+            {history.length === 0 ? (
+              <EmptyState title="No history yet" body="Complete a task and it will show here — paid and pending." />
+            ) : (
+              <div className="vc-history-list">
+                {history.map((h) => (
+                  <div key={h.id} className="vc-history-row">
+                    <span className="vc-history-logo"><PlatformIcon platform={h.platform} size="md" /></span>
+                    <span className="vc-history-main">
+                      <b>{h.title}</b>
+                      <small>{h.platform} · {formatDate(h.created_at)}</small>
+                    </span>
+                    <span className="vc-history-side">
+                      <b className={h.status === 'approved' ? 'vc-history-paid' : ''}>{h.status === 'approved' ? '+' : ''}{formatTaka(h.reward)}</b>
+                      {statusBadge(h.status === 'approved' ? 'paid' : h.status)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       ) : null}

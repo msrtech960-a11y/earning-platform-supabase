@@ -4011,3 +4011,46 @@ body.is-native .videos-page .vc-platform-picker-btn:active{transform:scale(.99)}
 .confirm-sheet-body p{margin:0 0 8px}
 .confirm-refund{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--gold-soft,#fdf3d7);border:1px solid var(--gold,#f5c542);font-weight:700}
 .confirm-refund-amount{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Mobile Videos sort + history tools under All platforms (William
+   2026-12-15): professional icon-tile buttons; Sort opens a popup
+   with icon options, My history opens completed/paid/pending tasks.
+   Mobile shape + native only; desktop keeps toolbar unchanged. */
+.vc-mobile-tools{display:none}
+.vc-sort-list{display:grid;gap:10px;margin-top:14px}
+.vc-sort-option{position:relative;display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;border-radius:16px;border:1.5px solid #e6e9f2;background:linear-gradient(160deg,#fff,#f6f8fd);box-shadow:0 6px 16px -10px rgba(29,43,83,.35);cursor:pointer;font:inherit}
+.vc-sort-option:active{transform:scale(.985)}
+.vc-sort-option.selected{border-color:#f5c542;background:linear-gradient(160deg,#fffdf2,#fff3cf);box-shadow:0 0 0 2px rgba(245,197,66,.55)}
+.vc-sort-option-text{flex:1;display:flex;flex-direction:column;gap:1px}
+.vc-sort-option-text b{font-size:14.5px;color:#17233f}
+.vc-sort-option-text small{font-size:12px;font-weight:650;color:#7a8499}
+.vc-sort-check{position:static;flex:0 0 auto}
+.vc-history-summary{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 4px}
+.vc-history-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:#eef1f8;color:#44506e;font-size:12px;font-weight:800}
+.vc-history-chip.paid{background:#e2f6e9;color:#0d7a3e}
+.vc-history-chip.pending{background:#fdf3d7;color:#9a6b00}
+.vc-history-list{display:grid;gap:8px;margin-top:10px}
+.vc-history-row{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:15px;border:1px solid #e6e9f2;background:linear-gradient(160deg,#fff,#f8faff)}
+.vc-history-logo{display:grid;place-items:center;width:40px;height:40px;flex:0 0 auto;border-radius:12px;background:#fff;box-shadow:0 6px 14px -8px rgba(29,43,83,.45)}
+.vc-history-logo .platform-icon-md{width:30px;height:30px;border-radius:9px}
+.vc-history-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.vc-history-main b{font-size:13.5px;color:#17233f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-history-main small{font-size:11.5px;font-weight:650;color:#7a8499}
+.vc-history-side{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.vc-history-side b{font-size:13.5px;color:#44506e;font-variant-numeric:tabular-nums}
+.vc-history-side b.vc-history-paid{color:#0d7a3e}
+@media (max-width:1023px){
+  .videos-page .vc-toolbar-desktop{display:none}
+  .videos-page .vc-mobile-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+}
+body.is-native .videos-page .vc-toolbar-desktop{display:none}
+body.is-native .videos-page .vc-mobile-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.vc-tool-btn{display:flex;align-items:center;gap:8px;min-width:0;padding:7px 10px 7px 7px;border-radius:14px;border:1.5px solid #e6e9f2;background:linear-gradient(160deg,#fff,#f4f7fd);box-shadow:0 8px 18px -12px rgba(29,43,83,.5);cursor:pointer;font:inherit;text-align:left}
+.vc-tool-btn:active{transform:scale(.98)}
+.vc-tool-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;border-radius:11px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 12px -6px rgba(29,43,83,.6)}
+.vc-tool-icon-sort{background:linear-gradient(145deg,#22c55e,#0d7a3e)}
+.vc-tool-icon-history{background:linear-gradient(145deg,#8b5cf6,#6d28d9)}
+.vc-tool-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.vc-tool-text b{font-size:12.5px;font-weight:850;color:#17233f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-tool-text small{font-size:10.5px;font-weight:700;color:#7a8499;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-tool-chev{flex:0 0 auto;color:#9aa3b8}
