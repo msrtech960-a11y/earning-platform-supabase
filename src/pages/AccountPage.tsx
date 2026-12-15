@@ -22,7 +22,7 @@ import {
   TrendingUp,
   Users,
   Wallet,
-  ArrowLeftRight, CalendarDays, Camera, ChevronRight, Crown, FileText, Gift, HardHat, Hourglass, ImagePlus, KeyRound, LifeBuoy, Megaphone, Receipt, RotateCcw, Save, ShieldCheck, Star, X } from 'lucide-react'
+  ArrowLeftRight, Banknote, CalendarDays, DollarSign, Camera, ChevronRight, Crown, FileText, Gift, HardHat, Hourglass, ImagePlus, KeyRound, LifeBuoy, Megaphone, Receipt, RotateCcw, Save, ShieldCheck, Star, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { isNativeApp } from '../services/admob.service'
@@ -32,6 +32,12 @@ import { fetchPendingBalance, fetchReferralStats, fetchWallet, referralLink } fr
 import { fetchClaimedLevelIds, fetchLevels, type LevelRow } from '../lib/levels'
 import type { AccountMode, Wallet as WalletData } from '../lib/types'
 import { VerifyBadgeButton } from '../components/VerifyCard'
+import {
+  getDisplayCurrency,
+  getUsdRate,
+  setDisplayCurrency,
+  type DisplayCurrency,
+} from '../lib/currency'
 import { LevelIcon } from '../components/LevelIcon'
 import {
   Avatar,
@@ -127,6 +133,16 @@ export function AccountPage() {
   const [modePopupOpen, setModePopupOpen] = useState(false)
   const [selectedMode, setSelectedMode] = useState<AccountMode>('worker')
   const [modeBusy, setModeBusy] = useState(false)
+  const [currency, setCurrency] = useState<DisplayCurrency>(getDisplayCurrency())
+  const [usdRate, setUsdRate] = useState(getUsdRate())
+  useEffect(() => {
+    const onCurrency = () => {
+      setCurrency(getDisplayCurrency())
+      setUsdRate(getUsdRate())
+    }
+    window.addEventListener('tazup-currency', onCurrency)
+    return () => window.removeEventListener('tazup-currency', onCurrency)
+  }, [])
   const successTimer = useRef<number | null>(null)
 
   // Tapping a tile only opens the popup (preselecting the current mode);
@@ -420,6 +436,41 @@ export function AccountPage() {
 
         </>
       ) : null}
+
+      {/* ---- Display currency (Tk / USD) ---- */}
+      <Card className="mt currency-card">
+        <div className="currency-head">
+          <Icon3D icon={ArrowLeftRight} tone="teal" size="md" />
+          <span className="currency-head-text">
+            <b>Currency</b>
+            <small>1 USD = {usdRate} Tk · display only, balance stays in Tk</small>
+          </span>
+        </div>
+        <div className="currency-switch" role="radiogroup" aria-label="Display currency">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={currency === 'Tk'}
+            className={`currency-option${currency === 'Tk' ? ' selected' : ''}`}
+            onClick={() => setDisplayCurrency('Tk')}
+          >
+            <Icon3D icon={Banknote} tone="green" size="sm" />
+            <span><b>৳ Tk</b><small>Taka</small></span>
+            {currency === 'Tk' ? <Check size={16} strokeWidth={3} className="currency-tick" /> : null}
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={currency === 'USD'}
+            className={`currency-option${currency === 'USD' ? ' selected' : ''}`}
+            onClick={() => setDisplayCurrency('USD')}
+          >
+            <Icon3D icon={DollarSign} tone="gold" size="sm" />
+            <span><b>$ USD</b><small>Dollar</small></span>
+            {currency === 'USD' ? <Check size={16} strokeWidth={3} className="currency-tick" /> : null}
+          </button>
+        </div>
+      </Card>
 
       {/* ---- Earnings stats ---- */}
       <div className="stat-grid account-stats-grid mt">

@@ -8,6 +8,7 @@ import { BadgeCheck, CircleAlert, Inbox, Info, Trash2, TriangleAlert, X } from '
 import type { LucideIcon } from 'lucide-react'
 import type { Profile } from '../lib/types'
 import { LevelIcon } from './LevelIcon'
+import { formatMoney } from '../lib/currency'
 
 export type IconTone = 'navy' | 'gold' | 'green' | 'red' | 'blue' | 'grey' | 'violet' | 'rose' | 'teal' | 'amber'
 
@@ -38,16 +39,10 @@ export function Icon3D({
 export function formatTaka(n: number | string | null | undefined): string {
   const v = typeof n === 'string' ? Number(n) : (n ?? 0)
   const num = Number.isFinite(v) ? v : 0
-  // Always 3 decimals everywhere (William 2026-12-15): publisher
-  // rewards can be 0.555 Tk and every worker surface (Account,
-  // Tasks, Videos, Wallet, Home, history) shows 3 digits, e.g.
-  // 0.555 Tk, 0.100 Tk, 5.000 Tk. Round to 3 decimals first so
-  // float artifacts never show (0.30000004 -> 0.300).
-  const rounded = Math.round(num * 1000) / 1000
-  return `${rounded.toLocaleString('en-US', {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  })} Tk`
+  // 3-decimal Taka (0.555 Tk) or USD-converted display when the user
+  // switched currency in Account — see lib/currency.ts. Display only;
+  // the real amount is always Taka.
+  return formatMoney(num)
 }
 
 export function formatDate(iso: string | null | undefined): string {

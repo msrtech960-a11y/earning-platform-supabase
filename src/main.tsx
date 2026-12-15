@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { Capacitor } from '@capacitor/core'
+import { initCurrencyRate } from './lib/currency'
 
 // Desktop layout is WEB-only: the native app always keeps the mobile
 // shape (480px column + bottom nav), whatever the screen width.
@@ -25,6 +26,8 @@ if (!window.location.hash && deepPath) {
     window.location.hash = `#${deepPath}${window.location.search}`
   }
 }
+
+void initCurrencyRate()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

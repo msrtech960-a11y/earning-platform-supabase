@@ -40,6 +40,7 @@ export function AdminSettings() {
   const [apkDownloadUrl, setApkDownloadUrl] = useState('')
   const [binanceDepositRate, setBinanceDepositRate] = useState('120')
   const [binanceWithdrawRate, setBinanceWithdrawRate] = useState('125')
+  const [usdDisplayRate, setUsdDisplayRate] = useState('127')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -60,6 +61,7 @@ export function AdminSettings() {
     setApkDownloadUrl(typeof apkVal === 'string' ? apkVal : '')
     setBinanceDepositRate(String(settingNum(settings, 'binance_deposit_rate', 120)))
     setBinanceWithdrawRate(String(settingNum(settings, 'binance_withdraw_rate', 125)))
+    setUsdDisplayRate(String(settingNum(settings, 'usd_display_rate', 127)))
     setLoading(false)
   }
 
@@ -76,6 +78,7 @@ export function AdminSettings() {
       ['apk_download_url', apkDownloadUrl.trim()],
       ['binance_deposit_rate', Math.max(0, Number(binanceDepositRate))],
       ['binance_withdraw_rate', Math.max(0, Number(binanceWithdrawRate))],
+      ['usd_display_rate', Math.max(0, Number(usdDisplayRate))],
     ]
     for (const [key, value] of entries) {
       if (typeof value === 'number' && !Number.isFinite(value)) {
@@ -130,6 +133,10 @@ export function AdminSettings() {
         </Field>
         <Field label="Binance withdraw rate — ? Tk = 1 USD (user দেবে)">
           <TextInput type="number" min="0" step="0.01" value={binanceWithdrawRate} onChange={(e) => setBinanceWithdrawRate(e.target.value)} />
+        </Field>
+        <h3 className="mt">Display currency rate</h3>
+        <Field label="USD display rate — 1 USD = ? Tk (Account currency switch)">
+          <TextInput type="number" min="0" step="0.01" value={usdDisplayRate} onChange={(e) => setUsdDisplayRate(e.target.value)} />
         </Field>
         <h3 className="mt">Android app download link</h3>
         <Field label="APK download URL">
