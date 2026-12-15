@@ -141,7 +141,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const rewardNum = Math.round((Number(reward) || 0) * 100) / 100
+  const rewardNum = Math.round((Number(reward) || 0) * 1000) / 1000
   const quantityNum = Math.floor(Number(quantity) || 0)
   const availableActions = useMemo(() => CAMPAIGN_ACTIONS.filter((a) => category.actions.includes(a.type)), [category])
   const selectedActions = useMemo(
@@ -149,7 +149,7 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
     [availableActions, selected],
   )
   const totalCost = rewardNum > 0 && quantityNum >= 1
-    ? Math.round(rewardNum * quantityNum * 100) / 100
+    ? Math.round(rewardNum * quantityNum * 1000) / 1000
     : null
   const insufficient = totalCost !== null && totalCost > balance
 
@@ -361,11 +361,11 @@ export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
               <TextInput
                 type="number"
                 inputMode="decimal"
-                min="0.01"
-                step="0.01"
+                min="0.001"
+                step="0.001"
                 value={reward}
                 onChange={(e) => setReward(e.target.value)}
-                placeholder="0.10"
+                placeholder="0.555"
               />
             </Field>
             <Field label="How many tasks?">

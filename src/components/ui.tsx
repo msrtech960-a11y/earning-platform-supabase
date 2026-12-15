@@ -38,14 +38,15 @@ export function Icon3D({
 export function formatTaka(n: number | string | null | undefined): string {
   const v = typeof n === 'string' ? Number(n) : (n ?? 0)
   const num = Number.isFinite(v) ? v : 0
-  // Round to paisa (2 decimals) first so float artifacts never show
-  // (0.30000004 -> 0.30). Whole Taka trims decimals (5 Tk), small
-  // amounts keep both decimals (0.10 Tk, 1.50 Tk).
-  const rounded = Math.round(num * 100) / 100
-  const digits = Number.isInteger(rounded) ? 0 : 2
+  // Always 3 decimals everywhere (William 2026-12-15): publisher
+  // rewards can be 0.555 Tk and every worker surface (Account,
+  // Tasks, Videos, Wallet, Home, history) shows 3 digits, e.g.
+  // 0.555 Tk, 0.100 Tk, 5.000 Tk. Round to 3 decimals first so
+  // float artifacts never show (0.30000004 -> 0.300).
+  const rounded = Math.round(num * 1000) / 1000
   return `${rounded.toLocaleString('en-US', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
   })} Tk`
 }
 

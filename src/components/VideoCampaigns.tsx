@@ -317,7 +317,7 @@ function PublisherCampaigns() {
   const [totalLoading, setTotalLoading] = useState(false)
   const previewSeq = useRef(0)
 
-  const rewardNum = Math.round((Number(reward) || 0) * 100) / 100
+  const rewardNum = Math.round((Number(reward) || 0) * 1000) / 1000
   const quantityNum = Math.floor(Number(quantity) || 0)
   const availableActions = useMemo(() => actionsForPlatform(platform), [platform])
   const selectedActions = useMemo(
@@ -545,7 +545,7 @@ function PublisherCampaigns() {
   // same way in delete_video_campaign; proof fee itself never shown).
   const refundEstimate = (c: VideoCampaign) => {
     const unit = Number(c.reward_per_task ?? 0) + Number(c.proof_price ?? 0) * Number(c.proof_images ?? 0)
-    return Math.max(Math.round((Number(c.total_cost ?? 0) - Math.round((c.completed_count ?? 0) * unit * 100) / 100) * 100) / 100, 0)
+    return Math.max(Math.round((Number(c.total_cost ?? 0) - Math.round((c.completed_count ?? 0) * unit * 1000) / 1000) * 1000) / 1000, 0)
   }
 
   const deleteCampaign = async () => {
@@ -706,11 +706,11 @@ function PublisherCampaigns() {
               <TextInput
                 type="number"
                 inputMode="decimal"
-                min="0.01"
-                step="0.01"
+                min="0.001"
+                step="0.001"
                 value={reward}
                 onChange={(e) => setReward(e.target.value)}
-                placeholder="0.10"
+                placeholder="0.555"
               />
             </Field>
             <Field label="How many tasks?">

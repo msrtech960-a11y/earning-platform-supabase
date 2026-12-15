@@ -658,7 +658,7 @@ function TaskEditPanel({ task, onDone, onError }: {
   const { user } = useAuth()
 
   const save = async () => {
-    const rewardNum = Number(reward)
+    const rewardNum = Math.round((Number(reward) || 0) * 1000) / 1000
     if (!title.trim()) return onError('Enter a title.')
     if (!Number.isFinite(rewardNum) || rewardNum <= 0 || rewardNum > 100000) return onError('Reward must be more than 0 and at most 100,000 Tk.')
     if (link.trim() && !link.trim().startsWith('http')) return onError('Link must start with http:// or https://')
@@ -728,7 +728,7 @@ function TaskEditPanel({ task, onDone, onError }: {
         </SelectInput>
       </Field>
       <Field label="Link (optional)"><TextInput type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" /></Field>
-      <Field label="Reward (Tk)"><TextInput type="number" inputMode="decimal" min="0.01" step="0.01" value={reward} onChange={(e) => setReward(e.target.value)} /></Field>
+      <Field label="Reward (Tk)"><TextInput type="number" inputMode="decimal" min="0.001" step="0.001" value={reward} onChange={(e) => setReward(e.target.value)} /></Field>
       <div className="campaign-action-inputs">
         <Field label="Proof images (1-5)"><TextInput type="number" inputMode="numeric" min="1" max="5" step="1" value={proofImages} onChange={(e) => setProofImages(Math.min(5, Math.max(0, Math.floor(Number(e.target.value) || 0))))} /></Field>
         <Field label="How many tasks?"><TextInput type="number" inputMode="numeric" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="100" /></Field>

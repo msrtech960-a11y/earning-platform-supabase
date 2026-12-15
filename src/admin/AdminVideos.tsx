@@ -369,7 +369,7 @@ export function AdminVideos() {
           <TextInput type="number" min="1" value={duration} onChange={(e) => setDuration(e.target.value)} />
         </Field>
         <Field label="Reward (Tk)">
-          <TextInput type="number" min="0" step="0.01" value={reward} onChange={(e) => setReward(e.target.value)} />
+          <TextInput type="number" min="0.001" step="0.001" value={reward} onChange={(e) => setReward(e.target.value)} />
         </Field>
         <Field label="Status">
           <SelectInput value={status} onChange={(e) => setStatus(e.target.value as AdminVideoStatus)}>

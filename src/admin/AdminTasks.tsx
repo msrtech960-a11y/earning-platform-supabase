@@ -201,7 +201,7 @@ export function AdminTasks() {
             <TextInput value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" />
           </Field>
           <Field label="Reward (Tk)">
-            <TextInput type="number" min="0" step="0.01" value={reward} onChange={(e) => setReward(e.target.value)} />
+            <TextInput type="number" min="0.001" step="0.001" value={reward} onChange={(e) => setReward(e.target.value)} />
           </Field>
           <Field label="Country (optional)">
             <TextInput value={country} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. BD" />
