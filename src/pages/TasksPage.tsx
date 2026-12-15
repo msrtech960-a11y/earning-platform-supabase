@@ -739,7 +739,7 @@ function TaskEditPanel({ task, onDone, onError }: {
       <Field label="Reward (Tk)"><TextInput type="number" inputMode="decimal" min="0.001" step="0.001" value={reward} onChange={(e) => setReward(e.target.value)} /></Field>
       <div className="campaign-action-inputs">
         <Field label="Proof images (1-5)"><TextInput type="number" inputMode="numeric" min="1" max="5" step="1" value={proofImages} onChange={(e) => setProofImages(Math.min(5, Math.max(0, Math.floor(Number(e.target.value) || 0))))} /></Field>
-        <Field label="How many tasks?"><TextInput type="number" inputMode="numeric" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="100" /></Field>
+        <Field label="How many tasks?"><TextInput type="number" inputMode="numeric" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="0" /></Field>
       </div>
       <div className="vc-step conn-edit-step">
         <span className="vc-step-title">VPN / Proxy</span>

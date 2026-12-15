@@ -733,7 +733,7 @@ function PublisherCampaigns() {
                 step="0.001"
                 value={reward}
                 onChange={(e) => setReward(e.target.value)}
-                placeholder="0.555"
+                placeholder="0.000"
               />
             </Field>
             <Field label="How many tasks?">
@@ -744,7 +744,7 @@ function PublisherCampaigns() {
                 step="1"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                placeholder="100"
+                placeholder="0"
               />
             </Field>
           </div>
