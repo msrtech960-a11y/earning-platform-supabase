@@ -4368,6 +4368,8 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .currency-popup-main small{display:block;margin-top:1px;font-size:12.5px;color:var(--muted)}
 
 /* ---- Spin game (Worker Home button + /game) ---- */
+/* Game is mobile/app only (William 2026-12-15): never on desktop web. */
+@media (min-width:1024px){body:not(.is-native) .game-home-btn{display:none}}
 .game-home-btn{position:relative;display:flex;align-items:center;gap:14px;width:100%;padding:16px;border:0;border-radius:22px;cursor:pointer;text-align:left;color:#fff;overflow:hidden;background:radial-gradient(340px 170px at 100% -40%,rgba(236,72,153,.65),transparent 62%),linear-gradient(140deg,#7c3aed,#4c1d95 55%,#1d2b53);box-shadow:0 18px 36px -16px rgba(124,58,237,.75),inset 0 1px 0 rgba(255,255,255,.25);animation:worker-rise .55s var(--ease) both}
 .game-home-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 48%,transparent 62%);transform:translateX(-120%);animation:game-shine 2.6s ease-in-out infinite;pointer-events:none}
 @keyframes game-shine{0%,55%{transform:translateX(-120%)}90%,100%{transform:translateX(120%)}}

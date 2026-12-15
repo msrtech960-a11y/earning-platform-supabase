@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // HomePage — user dashboard (/home).
-// Worker: admin banner slider + live message + Watch ad.
+// Worker: admin banner slider + live message + balance/level/game/shortcuts.
 // Publisher (William 2026-12-15): NO banner/live message and NO
 // Deposit/Create buttons — Home is a full advertiser analytics dashboard
 // (spend, balance, completions, pending review, remaining budget, breakdown
@@ -17,7 +17,6 @@ import {
   CreditCard,
   Eye,
   Gamepad2,
-  Gift,
   Layers,
   ListChecks,
   Megaphone,
@@ -33,12 +32,10 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { useAppConfig } from '../lib/appConfig'
 import { useLiveTick } from '../lib/liveSync'
 import { fetchPendingBalance, fetchWallet } from '../lib/data'
 import { fetchClaimedLevelIds, fetchLevels, type LevelRow } from '../lib/levels'
 import { LevelIcon } from '../components/LevelIcon'
-import { isNativeApp, showRewardedAd } from '../services/admob.service'
 import type {
   Boost,
   Task,
@@ -48,7 +45,6 @@ import type {
   VideoCampaignSubmission,
 } from '../lib/types'
 import {
-  Button,
   Card,
   EmptyState,
   formatDate,
@@ -73,9 +69,6 @@ interface PublisherData {
 export function HomePage() {
   const { user, profile, mode } = useAuth()
   const navigate = useNavigate()
-  const appConfig = useAppConfig()
-  const [adBusy, setAdBusy] = useState(false)
-  const [adThanks, setAdThanks] = useState(false)
   const publisher = mode === 'publisher'
   const [pub, setPub] = useState<PublisherData | null>(null)
   const [worker, setWorker] = useState<{ balance: number; totalEarned: number; pending: number; today: number; levels: LevelRow[]; claimed: string[] } | null>(null)
@@ -346,33 +339,6 @@ export function HomePage() {
             ))}
           </div>
         </>
-      ) : null}
-
-      {!publisher && ((appConfig.adNetwork === 'unity' && appConfig.unity.enabled && appConfig.unity.rewardedEnabled) || (appConfig.adNetwork !== 'unity' && appConfig.admob.enabled && appConfig.admob.rewardedEnabled)) ? (
-        <Card className="mt">
-          <h3 className="h-ico"><Icon3D icon={Gift} tone="rose" size="sm" /> Watch ad</h3>
-          <p className="small muted">
-            Watch a short ad to support TazUp. Thank you!
-          </p>
-          {adThanks ? <p className="small"><CheckCircle2 size={15} className="inline-ico" /> Thanks for watching!</p> : null}
-          <Button
-            tone="gold"
-            block
-            disabled={adBusy || !isNativeApp()}
-            onClick={() => {
-              setAdBusy(true)
-              setAdThanks(false)
-              void showRewardedAd()
-                .then((watched) => setAdThanks(watched))
-                .finally(() => setAdBusy(false))
-            }}
-          >
-            {adBusy ? 'Loading ad…' : <><Gift size={16} className="inline-ico" /> Watch ad</>}
-          </Button>
-          {!isNativeApp() ? (
-            <p className="small muted">Ads are available in the TazUp app.</p>
-          ) : null}
-        </Card>
       ) : null}
 
       {publisher ? (

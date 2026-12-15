@@ -52,6 +52,15 @@ export function GamePage() {
   const tickRef = useRef<number | null>(null)
 
   useEffect(() => { try { localStorage.setItem(storageKey, JSON.stringify(save)) } catch { /* ignore */ } }, [save, storageKey])
+  // Desktop/computer web: game is mobile/app only — bounce to Home.
+  const [isDesktopWeb, setIsDesktopWeb] = useState(() => !isNativeApp() && window.matchMedia('(min-width: 1024px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => setIsDesktopWeb(!isNativeApp() && mq.matches)
+    onChange(); mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  useEffect(() => { if (isDesktopWeb) navigate('/home', { replace: true }) }, [isDesktopWeb, navigate])
   useEffect(() => () => { if (tickRef.current) window.clearInterval(tickRef.current) }, [])
 
   const wheelBg = useMemo(() => {
@@ -61,6 +70,8 @@ export function GamePage() {
 
   const level = Math.floor(save.stars / 1000) + 1
   const levelProgress = (save.stars % 1000) / 10
+
+  if (isDesktopWeb) return null
 
   if (mode === 'publisher') {
     return (
