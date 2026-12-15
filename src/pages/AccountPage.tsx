@@ -28,7 +28,7 @@ import { useAuth } from '../lib/auth'
 import { isNativeApp } from '../services/admob.service'
 import { useAppConfig } from '../lib/appConfig'
 import { useLiveTick } from '../lib/liveSync'
-import { fetchPendingBalance, fetchReferralStats, fetchWallet, referralLink } from '../lib/data'
+import { fetchPendingBalance, fetchReferralStats, fetchSettings, fetchWallet, referralLink, settingBool } from '../lib/data'
 import { fetchClaimedLevelIds, fetchLevels, type LevelRow } from '../lib/levels'
 import type { AccountMode, Wallet as WalletData } from '../lib/types'
 import { VerifyBadgeButton } from '../components/VerifyCard'
@@ -122,6 +122,7 @@ export function AccountPage() {
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
   const [copiedLink, setCopiedLink] = useState(false)
+  const [refLinkEnabled, setRefLinkEnabled] = useState(true)
   const [copiedCode, setCopiedCode] = useState(false)
   const [busy, setBusy] = useState(false)
   const [savedAvatar, setSavedAvatar] = useState<string | null>(null)
@@ -186,12 +187,14 @@ export function AccountPage() {
     if (!user) return
     let cancelled = false
     ;(async () => {
-      const [w, pending, lv, claimedIds] = await Promise.all([
+      const [w, pending, lv, claimedIds, settings] = await Promise.all([
         fetchWallet(user.id),
         fetchPendingBalance(user.id),
         fetchLevels(),
         fetchClaimedLevelIds(user.id),
+        fetchSettings(),
       ])
+      if (!cancelled) setRefLinkEnabled(settingBool(settings, 'referral_link_enabled', true))
       if (cancelled) return
       setWallet(w)
       setPendingBalance(pending)
@@ -514,9 +517,11 @@ export function AccountPage() {
           <img className="account-section-img" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-gift-coins.png" alt="Referral gift with gold coins" />
           <div>
             <h3 className="h-ico"><Icon3D icon={Gift} tone="rose" size="sm" /> Refer &amp; earn</h3>
-            <p>Share your link — you earn a commission on every verified deposit your referrals make.</p>
+            <p>{refLinkEnabled ? 'Share your link' : 'Share your code'} — you earn a commission on every verified deposit your referrals make.</p>
           </div>
         </div>
+        {refLinkEnabled ? (
+        <>
         <button
           type="button"
           className={`ref-link-box${copiedLink ? ' copied' : ''}`}
@@ -528,6 +533,8 @@ export function AccountPage() {
           {copiedLink ? <Check size={18} className="ref-link-check" /> : <Copy size={18} className="ref-link-copy" />}
         </button>
         <p className="ref-link-hint">{copiedLink ? 'Copied! Share it anywhere.' : 'Tap the link to copy it.'}</p>
+        </>
+        ) : null}
         <div className="ref-code-row">
           <span className="ref-code-label">Your code</span>
           <span className="mono ref-code">{profile?.referral_code ?? '—'}</span>

@@ -22,7 +22,7 @@ import {
   formatDate,
   formatTaka,
 } from '../components/ui'
-import { fetchSettings, settingNum } from '../lib/data'
+import { fetchSettings, settingBool, settingNum } from '../lib/data'
 import type { Profile, Referral } from '../lib/types'
 
 async function audit(
@@ -45,6 +45,8 @@ export function AdminReferrals() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [percent, setPercent] = useState('5')
+  const [linkEnabled, setLinkEnabled] = useState(true)
+  const [linkSaving, setLinkSaving] = useState(false)
   const [saving, setSaving] = useState(false)
   const [referrals, setReferrals] = useState<Referral[]>([])
   const [names, setNames] = useState<Record<string, Profile>>({})
@@ -61,6 +63,7 @@ export function AdminReferrals() {
       supabase.from('referrals').select('*').order('created_at', { ascending: false }).limit(200),
     ])
     setPercent(String(settingNum(settings, 'referral_commission_percent', 5)))
+    setLinkEnabled(settingBool(settings, 'referral_link_enabled', true))
     if (refRes.error) {
       setError(refRes.error.message)
       setLoading(false)
@@ -99,6 +102,18 @@ export function AdminReferrals() {
     await audit(user?.id, profile?.role ?? 'admin', 'referral_commission_update', 'platform_settings', 'referral_commission_percent', `${n}%`)
   }
 
+  async function toggleLink() {
+    const next = !linkEnabled
+    setLinkSaving(true); setError(''); setNotice('')
+    const { error: err } = await supabase.from('platform_settings')
+      .upsert({ key: 'referral_link_enabled', value: next, updated_by: user?.id ?? null })
+    setLinkSaving(false)
+    if (err) { setError(err.message); return }
+    setLinkEnabled(next)
+    setNotice(next ? 'Referral link ON — users see their referral link + code.' : 'Referral link OFF — users see only their referral code, no link.')
+    await audit(user?.id, profile?.role ?? 'admin', 'referral_link_toggle', 'platform_settings', 'referral_link_enabled', next ? 'ON' : 'OFF')
+  }
+
   const totalCommission = referrals.reduce((s, r) => s + Number(r.reward_paid ?? 0), 0)
   const who = (id: string) => {
     const p = names[id]
@@ -113,6 +128,14 @@ export function AdminReferrals() {
       <PageHead title="Refer" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
+
+      <Card>
+        <h2>Referral link</h2>
+        <button type="button" className={`vc-vpn-toggle${linkEnabled ? ' vc-vpn-on' : ''}`} disabled={linkSaving} onClick={() => void toggleLink()}>
+          <span className="vc-vpn-toggle-text"><span><b>Referral link {linkEnabled ? 'ON' : 'OFF'}</b><small>{linkEnabled ? 'Users see referral link + code (Share & Earn, Account).' : 'Users see ONLY their referral code — no link anywhere.'}</small></span></span>
+          <span className="vc-switch"><span /></span>
+        </button>
+      </Card>
 
       <Card>
         <h2>Commission percent</h2>

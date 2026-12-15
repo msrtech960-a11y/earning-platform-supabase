@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Check, Copy, Gift, Link2, Share2, Sparkles, UserPlus, Users, Wallet } from 'lucide-react'
 import { useAuth } from '../lib/auth'
-import { fetchMyReferrals, fetchReferralStats, fetchSettings, referralLink, settingNum } from '../lib/data'
+import { fetchMyReferrals, fetchReferralStats, fetchSettings, referralLink, settingBool, settingNum } from '../lib/data'
 import type { MyReferral } from '../lib/data'
 import { Avatar, Badge, Card, EmptyState, formatDateOnly, formatTaka, Spinner } from '../components/ui'
 
@@ -44,6 +44,7 @@ export function ShareEarnPage() {
   const [count, setCount] = useState(0)
   const [commission, setCommission] = useState(0)
   const [percent, setPercent] = useState(5)
+  const [linkEnabled, setLinkEnabled] = useState(true)
   const [members, setMembers] = useState<MyReferral[]>([])
   const [loading, setLoading] = useState(true)
   const [copied, setCopied] = useState<'link' | 'code' | string>('')
@@ -65,6 +66,7 @@ export function ShareEarnPage() {
       setCount(stats.count)
       setCommission(stats.totalCommission)
       setPercent(settingNum(settings, 'referral_commission_percent', 5))
+      setLinkEnabled(settingBool(settings, 'referral_link_enabled', true))
       setMembers(list)
       setLoading(false)
     })()
@@ -123,11 +125,13 @@ export function ShareEarnPage() {
         <div className="se-col">
           {/* Link + code */}
           <Card className="se-card">
-            <h2><Link2 size={18} /> Your referral link</h2>
+            <h2><Link2 size={18} /> {linkEnabled ? 'Your referral link' : 'Your referral code'}</h2>
+            {linkEnabled ? (
             <button type="button" className={`se-link-box${copied === 'link' ? ' copied' : ''}`} onClick={() => void copy(link, 'link')}>
               <span className="se-link-text">{link || '—'}</span>
               <span className="se-copy-btn">{copied === 'link' ? <Check size={16} /> : <Copy size={16} />}{copied === 'link' ? 'Copied' : 'Copy'}</span>
             </button>
+            ) : null}
             <div className="se-code-row">
               <span className="se-code-label">Referral code</span>
               <span className="se-code mono">{code || '—'}</span>
@@ -135,7 +139,7 @@ export function ShareEarnPage() {
                 {copied === 'code' ? <Check size={14} /> : <Copy size={14} />} {copied === 'code' ? 'Copied' : 'Copy code'}
               </button>
             </div>
-            {typeof navigator !== 'undefined' && 'share' in navigator ? (
+            {linkEnabled && typeof navigator !== 'undefined' && 'share' in navigator ? (
               <button
                 type="button"
                 className="se-native-share"
@@ -146,7 +150,8 @@ export function ShareEarnPage() {
             ) : null}
           </Card>
 
-          {/* Social share */}
+          {/* Social share (link only — hidden when Admin turns referral link OFF) */}
+          {linkEnabled ? (
           <Card className="se-card">
             <h2><Share2 size={18} /> Share on social media</h2>
             <div className="se-share-grid">
@@ -159,13 +164,14 @@ export function ShareEarnPage() {
             </div>
             <p className="se-share-note">YouTube, TikTok &amp; Instagram: tap to copy your link, then paste it in your video, bio or story.</p>
           </Card>
+          ) : null}
 
           {/* How it works */}
           <Card className="se-card">
             <h2><Gift size={18} /> How it works</h2>
             <ol className="se-steps">
-              <li><span className="se-step-n">1</span><div><b>Share your link</b><p>Send your referral link or code to friends anywhere.</p></div></li>
-              <li><span className="se-step-n">2</span><div><b>Friend joins TazUp</b><p>They register with your link — your code fills in automatically.</p></div></li>
+              <li><span className="se-step-n">1</span><div><b>{linkEnabled ? 'Share your link' : 'Share your code'}</b><p>{linkEnabled ? 'Send your referral link or code to friends anywhere.' : 'Send your referral code to friends anywhere.'}</p></div></li>
+              <li><span className="se-step-n">2</span><div><b>Friend joins TazUp</b><p>{linkEnabled ? 'They register with your link — your code fills in automatically.' : 'They register and enter your referral code.'}</p></div></li>
               <li><span className="se-step-n">3</span><div><b>You earn {percent}%</b><p>On every verified deposit they make, {percent}% lands in your Earning balance.</p></div></li>
             </ol>
           </Card>
@@ -194,7 +200,7 @@ export function ShareEarnPage() {
             {members.length === 0 ? (
               <EmptyState
                 title="No referrals yet"
-                body="Share your link above — friends who join will appear here with your earnings."
+                body={linkEnabled ? 'Share your link above — friends who join will appear here with your earnings.' : 'Share your code above — friends who join will appear here with your earnings.'}
               />
             ) : (
               <ul className="se-members">
