@@ -1291,11 +1291,11 @@ function WorkerCampaigns() {
           <span className="top-job-strip-icon"><Trophy size={18} strokeWidth={2.5} /></span>
           <span className="top-job-strip-text">
             <b>TOP JOB</b>
-            <small>{Number.isFinite(topThreshold)
-              ? `Highest reward · ${formatTaka(Math.max(...campaignRewards))}`
-              : campaigns.length > 0
-                ? 'Highest reward jobs are highlighted'
-                : 'No top job yet — new jobs will appear here'}</small>
+            {Number.isFinite(topThreshold) ? (
+              <small>Highest reward · {formatTaka(Math.max(...campaignRewards))}</small>
+            ) : campaigns.length > 0 ? (
+              <small>Highest reward jobs are highlighted</small>
+            ) : null}
           </span>
           <span className="top-job-badge top-job-strip-badge">TOP JOB</span>
         </button>
