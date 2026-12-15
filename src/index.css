@@ -4077,3 +4077,8 @@ body.is-native .tasks-page .tasks-category-label{display:none}
 .vc-desc-card{overflow:hidden}
 .vc-desc-box{margin-top:10px;padding:13px 14px;border-radius:14px;background:linear-gradient(135deg,#f8faff,#fff8e6);border:1px solid #e8eefc;border-left:4px solid #f5c542}
 .vc-desc-box .vc-description-text{margin:0;font-size:15px}
+
+/* Tasks TOP JOB highlight like Videos (William 2026-12-15): highest-reward
+   task cards get a gold border, warm tint and glow with the TOP JOB badge. */
+.task-tile-card.top-job-card{border:1.5px solid rgba(245,197,66,.85);background:linear-gradient(145deg,#fffdf4,#ffffff 55%);box-shadow:0 10px 28px -10px rgba(245,197,66,.55),0 6px 22px rgba(23,32,68,.06)}
+.task-tile-card.top-job-card .top-job-badge{background:linear-gradient(145deg,#d9f7e3,#b7e4c7);box-shadow:inset 0 0 0 1px rgba(13,122,56,.18)}

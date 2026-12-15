@@ -256,9 +256,14 @@ export function TasksPage() {
       sort === 'reward-high' ? Number(b.reward) - Number(a.reward)
       : sort === 'reward-low' ? Number(a.reward) - Number(b.reward)
       : +new Date(b.created_at) - +new Date(a.created_at))
-  const topThreshold = tasks.length > 2
-    ? [...tasks].map((t) => Number(t.reward)).sort((a, b) => b - a)[Math.floor(tasks.length / 4)]
-    : Infinity
+  // TOP JOB highlight like Videos: highest-reward tasks (top quarter).
+  // Works even with 1-2 tasks; if every reward is equal, none is "top".
+  const taskRewards = tasks.map((t) => Number(t.reward) || 0)
+  const topThreshold = tasks.length === 1
+    ? taskRewards[0]
+    : tasks.length > 1 && Math.max(...taskRewards) > Math.min(...taskRewards)
+      ? [...taskRewards].sort((a, b) => b - a)[Math.floor(tasks.length / 4)]
+      : Infinity
 
   const submissionsCard = (
     <Card className="mt tasks-submissions-card">
@@ -472,8 +477,9 @@ export function TasksPage() {
             visibleTasks.map((t) => {
               const platform = matchPlatform(t.platform)
               const mine = mySubs.find((s) => s.task_id === t.id)
+              const isTopJob = Number(t.reward) > 0 && Number(t.reward) >= topThreshold
               return (
-                <Card key={t.id} className="mt task-tile-card job-row">
+                <Card key={t.id} className={`mt task-tile-card job-row${isTopJob ? ' top-job-card' : ''}`}>
                   <div className="campaign-card-head">
                     {platform ? (
                       <span className="vc-tile-platform">
@@ -487,7 +493,7 @@ export function TasksPage() {
                     <div className="list-row-main">
                       <div className="list-row-title">
                         {t.title}
-                        {Number(t.reward) >= topThreshold ? <span className="top-job-badge">TOP JOB</span> : null}
+                        {isTopJob ? <span className="top-job-badge">TOP JOB</span> : null}
                       </div>
                       <div className="list-row-sub">
                         {TASK_LABELS[t.type ?? ''] ?? t.type ?? 'Task'}
