@@ -23,7 +23,7 @@ import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, BellPlus, ChevronDown, Clock3, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, Trophy, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, BellPlus, ChevronDown, Clock3, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Target, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { CampaignImagePicker } from './CampaignImagePicker'
@@ -1208,14 +1208,6 @@ function WorkerCampaigns() {
       if (sort === 'reward-low') return (Number(a.reward_per_task ?? 0) - Number(b.reward_per_task ?? 0)) || olderFirst
       return +new Date(b.created_at) - +new Date(a.created_at)
     })
-  // TOP JOB like Tasks: works even with 1-2 campaigns; if every reward
-  // is equal (and more than one), none is "top".
-  const campaignRewards = campaigns.map((c) => Number(c.reward_per_task ?? 0))
-  const topThreshold = campaigns.length === 1
-    ? campaignRewards[0]
-    : campaigns.length > 1 && Math.max(...campaignRewards) > Math.min(...campaignRewards)
-      ? [...campaignRewards].sort((a, b) => b - a)[Math.floor(campaigns.length / 4)]
-      : Infinity
 
   return (
     <>
@@ -1279,21 +1271,6 @@ function WorkerCampaigns() {
             <ChevronDown size={16} strokeWidth={2.6} className="vc-tool-chev" />
           </button>
         </div>
-        {/* TOP JOB highlight is PERMANENT (William 2026-12-15): always
-            shows on Videos too, even with zero campaigns. Tapping it
-            puts the highest-reward (TOP JOB) campaigns first. */}
-        <button
-          type="button"
-          className="top-job-strip"
-          onClick={() => { setPlatformFilter('All'); setSort('reward-high') }}
-          aria-label="TOP JOB: show highest reward video tasks first"
-        >
-          <span className="top-job-strip-icon"><Trophy size={18} strokeWidth={2.5} /></span>
-          <span className="top-job-strip-text">
-            <b>TOP JOB</b>
-          </span>
-          <span className="top-job-badge top-job-strip-badge">TOP JOB</span>
-        </button>
         <div className="job-toolbar vc-toolbar-desktop">
             <span className="job-toolbar-hint">Category: use platform filter above</span>
             <label>
@@ -1327,7 +1304,6 @@ function WorkerCampaigns() {
                   <span className="vc-job-logo"><PlatformIcon platform={c.platform} size="lg" /></span>
                   <span className="vc-job-main">
                     <span className="vc-job-title">{c.title}
-                      {Number(c.reward_per_task ?? 0) >= topThreshold ? <span className="top-job-badge">TOP JOB</span> : null}
                     </span>
                     <span className="vc-job-reward">{formatTaka(c.reward_per_task ?? 0)}</span>
                     <span className="vc-job-meta">{c.platform} · {c.proof_images} proof {c.proof_images === 1 ? 'image' : 'images'}</span>

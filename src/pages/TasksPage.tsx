@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, Check, ChevronDown, ClipboardList, Clock3, Globe, History, Inbox, ListChecks, Pencil, Rocket, Trash2, Trophy, X } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, Check, ChevronDown, ClipboardList, Clock3, Globe, History, Inbox, ListChecks, Pencil, Rocket, Trash2, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -257,14 +257,6 @@ export function TasksPage() {
       sort === 'reward-high' ? Number(b.reward) - Number(a.reward)
       : sort === 'reward-low' ? Number(a.reward) - Number(b.reward)
       : +new Date(b.created_at) - +new Date(a.created_at))
-  // TOP JOB highlight like Videos: highest-reward tasks (top quarter).
-  // Works even with 1-2 tasks; if every reward is equal, none is "top".
-  const taskRewards = tasks.map((t) => Number(t.reward) || 0)
-  const topThreshold = tasks.length === 1
-    ? taskRewards[0]
-    : tasks.length > 1 && Math.max(...taskRewards) > Math.min(...taskRewards)
-      ? [...taskRewards].sort((a, b) => b - a)[Math.floor(tasks.length / 4)]
-      : Infinity
 
   const submissionsCard = (
     <Card className="mt tasks-submissions-card">
@@ -434,21 +426,6 @@ export function TasksPage() {
               </button>
             </div>
           </div>
-          {/* TOP JOB highlight is PERMANENT (William 2026-12-15): the
-              button/strip always shows on Tasks, even with zero tasks.
-              Tapping it puts the highest-reward (TOP JOB) tasks first. */}
-          <button
-            type="button"
-            className="top-job-strip mt"
-            onClick={() => { setCategory('All'); setTab('tasks'); setSort('reward-high') }}
-            aria-label="TOP JOB: show highest reward tasks first"
-          >
-            <span className="top-job-strip-icon"><Trophy size={18} strokeWidth={2.5} /></span>
-            <span className="top-job-strip-text">
-              <b>TOP JOB</b>
-            </span>
-            <span className="top-job-badge top-job-strip-badge">TOP JOB</span>
-          </button>
           <div className="tabs mt tasks-tabs-desktop">
             <button
               type="button"
@@ -500,9 +477,8 @@ export function TasksPage() {
             visibleTasks.map((t) => {
               const platform = matchPlatform(t.platform)
               const mine = mySubs.find((s) => s.task_id === t.id)
-              const isTopJob = Number(t.reward) > 0 && Number(t.reward) >= topThreshold
               return (
-                <Card key={t.id} className={`mt task-tile-card job-row${isTopJob ? ' top-job-card' : ''}`}>
+                <Card key={t.id} className="mt task-tile-card job-row">
                   <div className="campaign-card-head">
                     {platform ? (
                       <span className="vc-tile-platform">
@@ -516,7 +492,6 @@ export function TasksPage() {
                     <div className="list-row-main">
                       <div className="list-row-title">
                         {t.title}
-                        {isTopJob ? <span className="top-job-badge">TOP JOB</span> : null}
                       </div>
                       <div className="list-row-sub">
                         {TASK_LABELS[t.type ?? ''] ?? t.type ?? 'Task'}

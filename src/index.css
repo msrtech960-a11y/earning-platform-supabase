@@ -2548,11 +2548,6 @@ body.is-native .lp-app-strip { display: none; }
   background: #eef4ff; color: #1450b4; font-weight: 750; font-size: 14px; cursor: pointer;
 }
 .job-toolbar-hint { font-size: 12.5px; font-weight: 650; color: var(--muted); }
-.top-job-badge {
-  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
-  background: #d9f7e3; color: #0d7a38; font-size: 10.5px; font-weight: 900;
-  letter-spacing: .05em; vertical-align: middle;
-}
 .job-progress { display: flex; align-items: center; gap: 14px; margin: 12px 0 2px; }
 .job-progress > span:first-child { font-size: 12px; font-weight: 750; color: var(--muted); white-space: nowrap; }
 .job-progress-bar { flex: 1; height: 6px; border-radius: 999px; background: #e3e9f4; overflow: hidden; }
@@ -4078,11 +4073,6 @@ body.is-native .tasks-page .tasks-category-label{display:none}
 .vc-desc-box{margin-top:10px;padding:13px 14px;border-radius:14px;background:linear-gradient(135deg,#f8faff,#fff8e6);border:1px solid #e8eefc;border-left:4px solid #f5c542}
 .vc-desc-box .vc-description-text{margin:0;font-size:15px}
 
-/* Tasks TOP JOB highlight like Videos (William 2026-12-15): highest-reward
-   task cards get a gold border, warm tint and glow with the TOP JOB badge. */
-.task-tile-card.top-job-card{border:1.5px solid rgba(245,197,66,.85);background:linear-gradient(145deg,#fffdf4,#ffffff 55%);box-shadow:0 10px 28px -10px rgba(245,197,66,.55),0 6px 22px rgba(23,32,68,.06)}
-.task-tile-card.top-job-card .top-job-badge{background:linear-gradient(145deg,#d9f7e3,#b7e4c7);box-shadow:inset 0 0 0 1px rgba(13,122,56,.18)}
-
 /* Tasks mobile tools text fit (2026-12-15): "All platforms" and
    "My history" must show fully, never truncated. Smaller icons,
    tighter padding, no chevrons in the two-button row. */
@@ -4111,19 +4101,7 @@ body.is-native .tasks-page .vc-tool-text b{font-size:12.5px;white-space:nowrap;o
 body.is-native .tasks-page .vc-tool-text small{font-size:10px;white-space:nowrap;overflow:visible;text-overflow:clip}
 body.is-native .tasks-page .vc-tool-chev{display:none}
 
-/* TOP JOB highlight PERMANENT (William 2026-12-15): the TOP JOB
-   button/strip always shows on Videos and Tasks, even when there are
-   no tasks/campaigns at all. Gold highlight, professional icon tile,
-   no emoji. Tapping it sorts highest reward first. */
-.top-job-strip{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:8px;padding:7px 12px 7px 8px;border:1.5px solid rgba(245,197,66,.9);border-radius:17px;background:linear-gradient(145deg,#fff8e1,#ffffff 58%);box-shadow:0 10px 28px -12px rgba(245,197,66,.65),0 6px 22px rgba(23,32,68,.06);cursor:pointer;font:inherit;text-align:left;color:inherit}
-.top-job-strip:active{transform:scale(.99)}
-.top-job-strip-icon{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;border-radius:12px;color:#7a5200;background:linear-gradient(145deg,#ffe082,#f5c542);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 18px -8px rgba(245,197,66,.9)}
-.top-job-strip-text{display:grid;gap:1px;min-width:0;flex:1}
-.top-job-strip-text b{font-size:14px;font-weight:900;letter-spacing:.04em;line-height:1.15}
-.top-job-strip-text small{font-size:11.5px;font-weight:650;color:var(--muted);line-height:1.25}
-.top-job-strip-badge{flex:0 0 auto;margin-left:0;background:linear-gradient(145deg,#d9f7e3,#b7e4c7);box-shadow:inset 0 0 0 1px rgba(13,122,56,.18)}
-
-/* Tasks Sort same as Videos + TOP JOB text cleanup (William
+/* Tasks Sort same as Videos (William
    2026-12-15): All platforms full width, Sort + My history row
    underneath with the same professional icon tiles; tool labels
    fit fully on mobile. Desktop unchanged. */
