@@ -5,11 +5,12 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Banknote, Briefcase, CreditCard, Gift, Home, LayoutDashboard, LifeBuoy, ListChecks, Megaphone,
-  Trophy, Play, Radio, Receipt, Rocket, ScrollText, Search, Settings, SlidersHorizontal, Smartphone, Ticket, UserRound, Users, Wallet } from 'lucide-react'
+  Trophy, ChevronRight, Play, Radio, Receipt, Rocket, ScrollText, Search, Settings, SlidersHorizontal, Smartphone, Ticket, UserRound, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
 import { Avatar, Button, Icon3D, isVerifiedProfile, VerifiedBadge } from './ui'
+import type { IconTone } from './ui'
 import { AppDownloadBanner } from './AppDownloadPrompt'
 import { LevelRewardWatcher } from './LevelRewardWatcher'
 
@@ -171,27 +172,27 @@ export function UserLayout() {
   )
 }
 
-const ADMIN_NAV: { to: string; label: string; end?: boolean; icon: LucideIcon }[] = [
-  { to: '/admin', label: 'Overview', end: true, icon: LayoutDashboard },
-  { to: '/admin/users', label: 'Users', icon: Users },
-  { to: '/admin/videos', label: 'Videos', icon: Play },
-  { to: '/admin/tasks', label: 'Tasks', icon: ListChecks },
-  { to: '/admin/advertisement', label: 'Advertisement', icon: Rocket },
-  { to: '/admin/referrals', label: 'Refer', icon: Gift },
-  { to: '/admin/deposits', label: 'Deposits', icon: ArrowDownToLine },
-  { to: '/admin/withdrawals', label: 'Withdrawals', icon: ArrowUpFromLine },
-  { to: '/admin/gateway', label: 'Reader Gateway', icon: Radio },
-  { to: '/admin/reader-payments', label: 'Reader Payment', icon: Smartphone },
-  { to: '/admin/payment-gateway', label: 'Payment Gateway', icon: CreditCard },
-  { to: '/admin/withdrawal-gateway', label: 'Withdrawal Gateway', icon: Banknote },
-  { to: '/admin/transactions', label: 'Transactions', icon: Receipt },
-  { to: '/admin/tickets', label: 'Support Tickets', icon: LifeBuoy },
-  { to: '/admin/banners', label: 'Banners & Live Message', icon: Megaphone },
-  { to: '/admin/levels', label: 'Levels', icon: Trophy },
-  { to: '/admin/app-control', label: 'App Control', icon: SlidersHorizontal },
-  { to: '/admin/settings', label: 'Settings', icon: Settings },
-  { to: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollText },
-  { to: '/admin/policies', label: 'Policies', icon: ScrollText },
+const ADMIN_NAV: { to: string; label: string; end?: boolean; icon: LucideIcon; tone: IconTone }[] = [
+  { to: '/admin', label: 'Overview', tone: 'gold', end: true, icon: LayoutDashboard },
+  { to: '/admin/users', label: 'Users', tone: 'blue', icon: Users },
+  { to: '/admin/videos', label: 'Videos', tone: 'red', icon: Play },
+  { to: '/admin/tasks', label: 'Tasks', tone: 'teal', icon: ListChecks },
+  { to: '/admin/advertisement', label: 'Advertisement', tone: 'rose', icon: Rocket },
+  { to: '/admin/referrals', label: 'Refer', tone: 'violet', icon: Gift },
+  { to: '/admin/deposits', label: 'Deposits', tone: 'green', icon: ArrowDownToLine },
+  { to: '/admin/withdrawals', label: 'Withdrawals', tone: 'amber', icon: ArrowUpFromLine },
+  { to: '/admin/gateway', label: 'Reader Gateway', tone: 'blue', icon: Radio },
+  { to: '/admin/reader-payments', label: 'Reader Payment', tone: 'teal', icon: Smartphone },
+  { to: '/admin/payment-gateway', label: 'Payment Gateway', tone: 'violet', icon: CreditCard },
+  { to: '/admin/withdrawal-gateway', label: 'Withdrawal Gateway', tone: 'amber', icon: Banknote },
+  { to: '/admin/transactions', label: 'Transactions', tone: 'navy', icon: Receipt },
+  { to: '/admin/tickets', label: 'Support Tickets', tone: 'rose', icon: LifeBuoy },
+  { to: '/admin/banners', label: 'Banners & Live Message', tone: 'gold', icon: Megaphone },
+  { to: '/admin/levels', label: 'Levels', tone: 'amber', icon: Trophy },
+  { to: '/admin/app-control', label: 'App Control', tone: 'blue', icon: SlidersHorizontal },
+  { to: '/admin/settings', label: 'Settings', tone: 'grey', icon: Settings },
+  { to: '/admin/audit-logs', label: 'Audit Logs', tone: 'navy', icon: ScrollText },
+  { to: '/admin/policies', label: 'Policies', tone: 'green', icon: ScrollText },
 ]
 
 export function AdminLayout() {
@@ -204,9 +205,14 @@ export function AdminLayout() {
         <div className="admin-sub">Admin Panel · {profile?.email ?? ''}</div>
         <nav className="admin-nav-scroll">
         {ADMIN_NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'active' : '')}>
-            <n.icon size={17} />
-            {n.label}
+          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'admin-nav-item active' : 'admin-nav-item')}>
+            {({ isActive }) => (
+              <>
+                <Icon3D icon={n.icon} tone={isActive ? 'gold' : n.tone} size="sm" className="admin-nav-tile" />
+                <span className="admin-nav-label">{n.label}</span>
+                <ChevronRight size={15} className="admin-nav-chev" aria-hidden="true" />
+              </>
+            )}
           </NavLink>
         ))}
         </nav>

@@ -4493,3 +4493,22 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .forgot-popup h2{margin:0 0 6px;color:var(--navy,#1d2b53);font-size:22px}
 .forgot-popup p{margin:0 0 16px;color:var(--muted,#68738c);font-size:14px;line-height:1.5}
 .forgot-popup .auth-field-label{text-align:left}
+
+/* Admin sidebar buttons: professional gradient icon tiles (William 2026-12-15) */
+.admin-sidebar{background:linear-gradient(180deg,#16224d 0%,#101a3d 55%,#0b1230 100%);padding:22px 14px}
+.admin-nav-scroll{gap:6px;padding:2px}
+.admin-sidebar a.admin-nav-item{display:flex;align-items:center;gap:11px;padding:7px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.05);background:rgba(255,255,255,.025);color:#c9d3ee;font-size:13.5px;font-weight:650;line-height:1.25;transition:transform .18s ease,background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
+.admin-sidebar a.admin-nav-item .admin-nav-tile{width:34px;height:34px;border-radius:11px;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -3px 6px rgba(0,0,0,.22),0 6px 14px -6px rgba(0,0,0,.65);transition:transform .18s ease,box-shadow .18s ease}
+.admin-sidebar a.admin-nav-item .admin-nav-tile svg{width:18px;height:18px;opacity:1}
+.admin-nav-label{flex:1;min-width:0}
+.admin-nav-chev{flex:none;opacity:0;transform:translateX(-3px);transition:opacity .18s ease,transform .18s ease}
+.admin-sidebar a.admin-nav-item:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.14);color:#fff;text-decoration:none;transform:translateX(3px)}
+.admin-sidebar a.admin-nav-item:hover .admin-nav-tile{transform:scale(1.07) rotate(-2deg)}
+.admin-sidebar a.admin-nav-item:hover .admin-nav-chev{opacity:.75;transform:none}
+.admin-sidebar a.admin-nav-item.active{background:linear-gradient(135deg,#ffe27a 0%,#f5c542 55%,#e9ae1d 100%);border-color:rgba(255,226,122,.85);color:#3d2f00;font-weight:800;box-shadow:0 12px 26px -10px rgba(245,197,66,.75),inset 0 1px 0 rgba(255,255,255,.65)}
+.admin-sidebar a.admin-nav-item.active .admin-nav-tile{transform:scale(1.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 6px rgba(120,80,0,.25),0 8px 16px -7px rgba(61,47,0,.65)}
+.admin-sidebar a.admin-nav-item.active .admin-nav-chev{opacity:.85;transform:none}
+.admin-sidebar a.admin-nav-item:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
+.admin-sidebar .admin-logout{padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+@media(max-width:760px){.admin-nav-scroll{gap:6px}.admin-sidebar a.admin-nav-item{padding:6px 9px;font-size:12.5px}.admin-sidebar a.admin-nav-item .admin-nav-tile{width:30px;height:30px;border-radius:9px}.admin-sidebar a.admin-nav-item .admin-nav-tile svg{width:16px;height:16px}.admin-nav-chev{display:none}}
+@media(prefers-reduced-motion:reduce){.admin-sidebar a.admin-nav-item,.admin-sidebar a.admin-nav-item .admin-nav-tile,.admin-nav-chev{transition:none}.admin-sidebar a.admin-nav-item:hover{transform:none}}
