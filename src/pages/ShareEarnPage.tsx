@@ -108,12 +108,12 @@ export function ShareEarnPage() {
         <div className="se-hero-glow" aria-hidden="true" />
         <div className="se-hero-text">
           <span className="se-eyebrow"><Sparkles size={14} /> Share &amp; Earn</span>
-          <h1>Invite friends.<br />Earn <em>{percent}%</em> commission.</h1>
+          <h1>Invite friends.<br />Earn <em>{percent}%</em> deposit commission.</h1>
           <p>Every verified deposit your referrals make pays you {percent}% — straight to your Earning balance, paid by TazUp.</p>
           <div className="se-hero-stats">
             <div><b>{count}</b><span>Friends joined</span></div>
             <div><b>{formatTaka(commission)}</b><span>Referral earnings</span></div>
-            <div><b>{percent}%</b><span>Commission</span></div>
+            <div><b>{percent}%</b><span>Deposit commission</span></div>
           </div>
         </div>
         <img
@@ -192,7 +192,7 @@ export function ShareEarnPage() {
             </div>
             <div className="se-stat">
               <span className="se-stat-ico tone-green"><UserPlus size={20} /></span>
-              <b>{percent}%</b><span>On every verified deposit</span>
+              <b>{percent}%</b><span>Deposit refer commission</span>
             </div>
           </div>
 

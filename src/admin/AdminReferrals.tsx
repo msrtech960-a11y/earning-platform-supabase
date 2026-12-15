@@ -98,7 +98,7 @@ export function AdminReferrals() {
       setError(err.message)
       return
     }
-    setNotice(`Referral commission saved: ${n}% of each verified deposit by a referred user.`)
+    setNotice(`Deposit refer commission saved: ${n}% — referrers now get ${n}% of every verified deposit by their referrals, instantly in Earning balance.`)
     await audit(user?.id, profile?.role ?? 'admin', 'referral_commission_update', 'platform_settings', 'referral_commission_percent', `${n}%`)
   }
 
@@ -138,12 +138,13 @@ export function AdminReferrals() {
       </Card>
 
       <Card>
-        <h2>Commission percent</h2>
-        <Field label="Commission (%)">
+        <h2>Deposit refer commission</h2>
+        <p className="small">When a referred user makes a verified deposit, the referrer instantly gets this % in their Earning balance. Example: 100 Tk deposit at {percent || 0}% = {formatTaka((Number(percent)||0))} commission. Paid by TazUp — never deducted from the depositor.</p>
+        <Field label="Deposit commission (%)">
           <TextInput type="number" min="0" max="100" step="0.5" value={percent} onChange={(e) => setPercent(e.target.value)} />
         </Field>
         <Button disabled={saving} onClick={() => void savePercent()}>
-          Save commission
+          Save deposit commission
         </Button>
       </Card>
 

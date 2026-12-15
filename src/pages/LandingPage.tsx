@@ -36,6 +36,7 @@ import { formatTaka, Icon3D, type IconTone } from '../components/ui'
 import { isNativeApp } from '../services/admob.service'
 import { AppDownloadPopup, useApkUrl } from '../components/AppDownloadPrompt'
 import { fetchLevels, type LevelRow } from '../lib/levels'
+import { fetchSettings, settingNum } from '../lib/data'
 import { LevelIcon } from '../components/LevelIcon'
 
 const IMG = 'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images'
@@ -76,6 +77,7 @@ export function LandingPage() {
   const { user, isAdmin, loading } = useAuth()
   const [stats, setStats] = useState<Stats>({ users: null, tasks: null, videos: null, paid: null })
   const [levels, setLevels] = useState<LevelRow[]>([])
+  const [referPercent, setReferPercent] = useState(5)
   const apkUrl = useApkUrl()
 
   const liveTick = useLiveTick()
@@ -101,6 +103,7 @@ export function LandingPage() {
     // Live levels — whatever Admin sets (name, earning target, bonus)
     // shows here automatically; defaults only if the table is empty.
     fetchLevels().then((rows) => { if (!cancelled) setLevels(rows) })
+    fetchSettings().then((st) => { if (!cancelled) setReferPercent(settingNum(st, 'referral_commission_percent', 5)) })
     return () => { cancelled = true }
   }, [liveTick])
 
@@ -233,6 +236,18 @@ export function LandingPage() {
         </p>
         <div className="lp2-levels-cta">
           <Link className="lp2-btn lp2-btn-green lp2-btn-lg" to="/register">Start earning <ArrowRight size={18} /></Link>
+        </div>
+      </section>
+
+      {/* Deposit refer commission — live % from Admin Refer */}
+      <section className="lp2-section" id="refer">
+        <div className="lp2-section-head">
+          <span className="lp2-kicker">Refer &amp; Earn</span>
+          <h2>Invite friends, earn {referPercent}% deposit commission</h2>
+          <p>Share your referral link or code. Every time your referred friend makes a verified deposit, {referPercent}% lands instantly in your Earning balance — paid by TazUp, never taken from your friend. Example: your friend deposits 100 Tk, you get {formatTaka(referPercent)}.</p>
+        </div>
+        <div className="lp2-levels-cta">
+          <Link className="lp2-btn lp2-btn-green lp2-btn-lg" to="/register">Start referring <ArrowRight size={18} /></Link>
         </div>
       </section>
 
