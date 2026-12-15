@@ -72,10 +72,7 @@ export function LoginPage() {
         <main className="page-main">
           <div className="page auth-page">
             <div className="auth-hero">
-              <img className="auth-logo" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-logo.png" alt="TazUp" />
-              <div className="auth-hero-ico">
-                <img className="profile-avatar" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-shield-lock.png" alt="Shield with a gold padlock" />
-              </div>
+              <img className="auth-character" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/auth-login-character.webp" alt="3D character waving hello and holding dollar notes and gold coins" />
               <h1>Set a new password</h1>
             </div>
             <div className="auth-card">
@@ -133,10 +130,7 @@ export function LoginPage() {
       <main className="page-main">
         <div className="page auth-page">
           <div className="auth-hero">
-            <img className="auth-logo" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-logo.png" alt="TazUp" />
-            <div className="auth-hero-ico">
-              <img className="profile-avatar" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/3d-shield-lock.png" alt="Shield with a gold padlock" />
-            </div>
+            <img className="auth-character" src="https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/auth-login-character.webp" alt="3D character waving hello and holding dollar notes and gold coins" />
             <h1>Welcome back</h1>
             <ul className="auth-perks auth-perks-hero">
               <li className="auth-feature"><Icon3D icon={Clapperboard} tone="violet" size="sm" /> Videos &amp; Tasks</li>

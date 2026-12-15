@@ -4477,3 +4477,10 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .auth-perks-mobile{margin:16px 0 4px}
 .auth-perks-mobile li{background:#fff;border:1px solid var(--line,#e6e9f2);color:var(--navy,#1d2b53);box-shadow:0 4px 14px rgba(29,43,83,.07)}
 @media(min-width:1024px){body:not(.is-native) .auth-perks-hero{display:flex}body:not(.is-native) .auth-perks-mobile{display:none}}
+
+/* Auth hero single character (William 2026-12-15): no duplicate logo,
+   one 3D character image only. Mobile design kept, light tweak. */
+.auth-character{display:block;width:min(230px,68vw);height:auto;aspect-ratio:1;object-fit:cover;margin:0 auto 16px;border-radius:24px;border:1px solid rgba(245,197,66,.45);box-shadow:0 22px 44px -16px rgba(0,0,0,.55),0 0 0 6px rgba(255,255,255,.06);position:relative;z-index:1}
+.auth-hero{padding-top:22px}
+@media(min-width:1024px){body:not(.is-native) .auth-character{width:min(340px,80%);border-radius:30px;margin-bottom:24px;animation:authFloat 4s ease-in-out infinite}body:not(.is-native) .auth-perks-hero{justify-content:center}}
+@media(prefers-reduced-motion:reduce){.auth-character{animation:none!important}}
