@@ -4043,3 +4043,16 @@ body.is-native .videos-page .vc-mobile-tools{display:grid;grid-template-columns:
 .vc-tool-text b{font-size:12.5px;font-weight:850;color:#17233f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vc-tool-text small{font-size:10.5px;font-weight:700;color:#7a8499;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vc-tool-chev{flex:0 0 auto;color:#9aa3b8}
+
+/* Mobile Tasks: My history tool button like Videos, Tasks tab removed
+   leaving the second half free for other buttons (William 2026-12-15).
+   Mobile shape + native only; desktop keeps its tabs unchanged. */
+.tasks-mobile-tools{display:none}
+@media (max-width:1023px){
+  .tasks-page .tasks-tabs-desktop{display:none}
+  .tasks-page .tasks-submissions-card{display:none}
+  .tasks-page .tasks-mobile-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+}
+body.is-native .tasks-page .tasks-tabs-desktop{display:none}
+body.is-native .tasks-page .tasks-submissions-card{display:none}
+body.is-native .tasks-page .tasks-mobile-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}

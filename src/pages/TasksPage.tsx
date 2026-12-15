@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------------------
-// TasksPage — clean task tiles. Worker: task feed + My submissions.
+// TasksPage — clean task tiles. Worker: task feed + My history
+// (mobile: no Tasks tab, My history tool button like Videos).
 // Publisher: create task entry + My tasks with completions.
 // (Boost sections removed from this page at the owner's request,
 // 2026-12-12 — boost data still exists for Home analytics.)
@@ -7,7 +8,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveTick } from '../lib/liveSync'
 import { Link } from 'react-router-dom'
-import { ClipboardList, Inbox, ListChecks, Pencil, Rocket, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, ClipboardList, Clock3, History, Inbox, ListChecks, Pencil, Rocket, Trash2, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useAppConfig } from '../lib/appConfig'
@@ -85,6 +86,8 @@ export function TasksPage() {
   const [taskSubs, setTaskSubs] = useState<Record<string, { total: number; approved: number }>>({})
   const [reviewSubs, setReviewSubs] = useState<TaskSubmission[]>([])
   const [feedSubs, setFeedSubs] = useState<Record<string, { total: number; approved: number }>>({})
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [history, setHistory] = useState<{ id: string; title: string; platform: string; reward: number; status: string; created_at: string }[]>([])
   const [category, setCategory] = useState('All')
   const [sort, setSort] = useState<'new' | 'reward-high' | 'reward-low'>('new')
 
@@ -134,15 +137,50 @@ export function TasksPage() {
     }
     const subs = (sRes.data ?? []) as TaskSubmission[]
     setMySubs(subs)
-    if (subs.length > 0) {
-      const ids = [...new Set(subs.map((s) => s.task_id))]
-      const { data } = await supabase.from('tasks').select('id, title').in('id', ids)
-      const map: Record<string, string> = {}
-      for (const t of (data ?? []) as { id: string; title: string }[]) map[t.id] = t.title
-      setSubTaskTitles(map)
-    }
+    // My history (same system as Videos): general task + video task
+    // submissions with real titles — approved = paid, pending = waiting.
+    const { data: vSubData } = await supabase
+      .from('video_campaign_submissions')
+      .select('*')
+      .eq('worker_id', user.id)
+      .order('created_at', { ascending: false })
+    const vSubs = (vSubData ?? []) as { id: string; campaign_id: string; reward: number; status: string; created_at: string }[]
+    const taskIds = [...new Set(subs.map((x) => x.task_id))]
+    const campIds = [...new Set(vSubs.map((x) => x.campaign_id))]
+    const [taskTitleRes, campTitleRes] = await Promise.all([
+      taskIds.length
+        ? supabase.from('tasks').select('id, title, platform, reward').in('id', taskIds)
+        : Promise.resolve({ data: [] as { id: string; title: string; platform: string; reward: number }[] }),
+      campIds.length
+        ? supabase.from('video_campaigns').select('id, title, platform').in('id', campIds)
+        : Promise.resolve({ data: [] as { id: string; title: string; platform: string }[] }),
+    ])
+    const taskMap = new Map(((taskTitleRes.data ?? []) as { id: string; title: string; platform: string; reward: number }[]).map((t) => [t.id, t]))
+    const campMap = new Map(((campTitleRes.data ?? []) as { id: string; title: string; platform: string }[]).map((c) => [c.id, c]))
+    const map: Record<string, string> = {}
+    for (const t of taskMap.values()) map[t.id] = t.title
+    setSubTaskTitles(map)
+    setHistory([
+      ...vSubs.map((x) => ({
+        id: `v-${x.id}`, title: campMap.get(x.campaign_id)?.title ?? 'Video task',
+        platform: campMap.get(x.campaign_id)?.platform ?? 'Video',
+        reward: Number(x.reward ?? 0), status: x.status, created_at: x.created_at,
+      })),
+      ...subs.map((x) => ({
+        id: `t-${x.id}`, title: taskMap.get(x.task_id)?.title ?? 'Task',
+        platform: taskMap.get(x.task_id)?.platform ?? 'Task',
+        reward: Number(taskMap.get(x.task_id)?.reward ?? 0), status: x.status, created_at: x.created_at,
+      })),
+    ].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)))
     setLoading(false)
   }
+
+  useEffect(() => {
+    if (!historyOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setHistoryOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [historyOpen])
 
   const liveTick = useLiveTick()
   useEffect(() => {
@@ -237,8 +275,8 @@ export function TasksPage() {
     : Infinity
 
   const submissionsCard = (
-    <Card className="mt">
-      <h3 className="h-ico"><Icon3D icon={Inbox} tone="blue" size="sm" /> My submissions ({mySubs.length})</h3>
+    <Card className="mt tasks-submissions-card">
+      <h3 className="h-ico"><Icon3D icon={History} tone="violet" size="sm" /> My history ({mySubs.length})</h3>
       {mySubs.length === 0 ? (
         <EmptyState title="No submissions yet" body="Start a task and submit your proof — it will appear here." />
       ) : (
@@ -256,7 +294,7 @@ export function TasksPage() {
   )
 
   return (
-    <div className="page">
+    <div className="page tasks-page">
 
 
       {error ? <Notice tone="error">{error}</Notice> : null}
@@ -368,7 +406,16 @@ export function TasksPage() {
         </>
       ) : (
         <>
-          <div className="tabs mt">
+          {/* Mobile: no Tasks tab (William 2026-12-15) — My history tool
+              button like Videos, second half left free for other buttons. */}
+          <div className="tasks-mobile-tools mt">
+            <button type="button" className="vc-tool-btn" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog" aria-expanded={historyOpen}>
+              <span className="vc-tool-icon vc-tool-icon-history"><History size={17} strokeWidth={2.5} /></span>
+              <span className="vc-tool-text"><b>My history</b><small>{history.filter((h) => h.status === 'pending').length} pending · {history.filter((h) => h.status === 'approved').length} paid</small></span>
+              <ChevronDown size={16} strokeWidth={2.6} className="vc-tool-chev" />
+            </button>
+          </div>
+          <div className="tabs mt tasks-tabs-desktop">
             <button
               type="button"
               className={`tab${tab === 'tasks' ? ' active' : ''}`}
@@ -381,7 +428,7 @@ export function TasksPage() {
               className={`tab${tab === 'submissions' ? ' active' : ''}`}
               onClick={() => setTab('submissions')}
             >
-               My submissions
+               My history
             </button>
           </div>
 
@@ -473,9 +520,42 @@ export function TasksPage() {
             })
           )}
 
-          {tab === 'tasks' && mySubs.length > 0 ? submissionsCard : null}
         </>
       )}
+
+      {historyOpen ? (
+        <div className="sheet-overlay vc-platform-overlay" role="presentation" onClick={() => setHistoryOpen(false)}>
+          <div className="sheet vc-platform-sheet vc-history-sheet" role="dialog" aria-modal="true" aria-label="My task history" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head"><h3>My history</h3>
+              <button type="button" className="sheet-close" aria-label="Close" onClick={() => setHistoryOpen(false)}><X size={17} strokeWidth={2.6} /></button>
+            </div>
+            <div className="vc-history-summary">
+              <span className="vc-history-chip paid"><Check size={13} strokeWidth={3} /> Paid {formatTaka(history.filter((h) => h.status === 'approved').reduce((a, h) => a + h.reward, 0))}</span>
+              <span className="vc-history-chip pending"><Clock3 size={13} strokeWidth={2.8} /> Pending {formatTaka(history.filter((h) => h.status === 'pending').reduce((a, h) => a + h.reward, 0))}</span>
+              <span className="vc-history-chip"><History size={13} strokeWidth={2.8} /> {history.length} tasks</span>
+            </div>
+            {history.length === 0 ? (
+              <EmptyState title="No history yet" body="Complete a task and it will show here — paid and pending." />
+            ) : (
+              <div className="vc-history-list">
+                {history.map((h) => (
+                  <div key={h.id} className="vc-history-row">
+                    <span className="vc-history-logo"><PlatformIcon platform={matchPlatform(h.platform) ?? 'Other'} size="md" /></span>
+                    <span className="vc-history-main">
+                      <b>{h.title}</b>
+                      <small>{h.platform} · {formatDate(h.created_at)}</small>
+                    </span>
+                    <span className="vc-history-side">
+                      <b className={h.status === 'approved' ? 'vc-history-paid' : ''}>{h.status === 'approved' ? '+' : ''}{formatTaka(h.reward)}</b>
+                      {statusBadge(h.status === 'approved' ? 'paid' : h.status)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       {deleting ? (
         <ConfirmSheet
