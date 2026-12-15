@@ -17,7 +17,7 @@ import {
   formatDate,
   formatTaka,
   statusBadge, Icon3D } from '../components/ui'
-import type { AdminVideo, Profile, UserVideo, VideoCampaign } from '../lib/types'
+import type { AdminVideo, Profile, VideoCampaign } from '../lib/types'
 
 
 async function audit(
@@ -41,7 +41,6 @@ export function AdminVideos() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [userVideos, setUserVideos] = useState<UserVideo[]>([])
   const [adminVideos, setAdminVideos] = useState<AdminVideo[]>([])
   const [emails, setEmails] = useState<Record<string, string>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -63,24 +62,12 @@ export function AdminVideos() {
   async function load() {
     setLoading(true)
     setError('')
-    const { data: uvData, error: err1 } = await supabase
-      .from('user_videos')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(100)
-    if (err1) {
-      setError(err1.message)
-      setLoading(false)
-      return
-    }
     const { data: avData, error: err2 } = await supabase
       .from('videos')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(100)
     if (err2) setError(err2.message)
-    const uvList = (uvData ?? []) as UserVideo[]
-    setUserVideos(uvList)
     setAdminVideos((avData ?? []) as AdminVideo[])
     const { data: settingData } = await supabase
       .from('platform_settings')
@@ -96,7 +83,7 @@ export function AdminVideos() {
       .limit(100)
     const campList = (campData ?? []) as VideoCampaign[]
     setCampaigns(campList)
-    const ids = [...new Set([...uvList.map((v) => v.user_id), ...campList.map((c) => c.publisher_id)])]
+    const ids = [...new Set(campList.map((c) => c.publisher_id))]
     if (ids.length > 0) {
       const { data: profData } = await supabase.from('profiles').select('id, email').in('id', ids)
       const map: Record<string, string> = {}
@@ -104,23 +91,6 @@ export function AdminVideos() {
       setEmails(map)
     }
     setLoading(false)
-  }
-
-  async function reviewUserVideo(v: UserVideo, approve: boolean) {
-    setBusyId(v.id)
-    setNotice('')
-    const next = approve ? 'active' : 'rejected'
-    const { error: err } = await supabase
-      .from('user_videos')
-      .update({ status: next, reviewed_by: user?.id ?? null, reviewed_at: new Date().toISOString() })
-      .eq('id', v.id)
-    if (err) setError(err.message)
-    else {
-      setNotice(`Video "${v.title}" ${approve ? 'approved (active)' : 'rejected'}. ${approve ? 'Fee debit runs in the money Edge Function.' : ''}`)
-      await audit(user?.id, profile?.role ?? 'admin', `user_video_${next}`, 'user_video', v.id, v.title)
-      await load()
-    }
-    setBusyId(null)
   }
 
   async function createAdminVideo() {
@@ -206,9 +176,6 @@ export function AdminVideos() {
     await audit(user?.id, profile?.role ?? 'admin', 'proof_image_price_update', 'platform_setting', 'proof_image_price', String(price))
   }
 
-  const pending = userVideos.filter((v) => v.status === 'pending')
-  const reviewed = userVideos.filter((v) => v.status !== 'pending')
-
   if (loading) return <Spinner />
 
   return (
@@ -216,81 +183,6 @@ export function AdminVideos() {
       <PageHead title="Videos" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
-
-      <Card>
-        <h2>User-posted videos — pending ({pending.length})</h2>
-        {pending.length === 0 ? (
-          <EmptyState title="No pending user videos" />
-        ) : (
-          <div className="table-wrap">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>User</th>
-                  <th>Fee</th>
-                  <th>Link</th>
-                  <th>Created</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pending.map((v) => (
-                  <tr key={v.id}>
-                    <td>{v.title}</td>
-                    <td className="mono small">{v.user_email ?? emails[v.user_id] ?? v.user_id}</td>
-                    <td>{formatTaka(Number(v.fee))}</td>
-                    <td className="mono small">{v.link}</td>
-                    <td className="small">{formatDate(v.created_at)}</td>
-                    <td>
-                      <div className="row-actions">
-                        <Button tone="green" className="btn-sm" disabled={busyId === v.id} onClick={() => void reviewUserVideo(v, true)}>
-                          Approve
-                        </Button>
-                        <Button tone="danger" className="btn-sm" disabled={busyId === v.id} onClick={() => void reviewUserVideo(v, false)}>
-                          Reject
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-
-      <Card>
-        <h2>User-posted videos — reviewed ({reviewed.length})</h2>
-        {reviewed.length === 0 ? (
-          <EmptyState title="No reviewed user videos yet" />
-        ) : (
-          <div className="table-wrap">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>User</th>
-                  <th>Fee</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reviewed.map((v) => (
-                  <tr key={v.id}>
-                    <td>{v.title}</td>
-                    <td className="mono small">{v.user_email ?? emails[v.user_id] ?? v.user_id}</td>
-                    <td>{formatTaka(Number(v.fee))}</td>
-                    <td>{statusBadge(v.status)}</td>
-                    <td className="small">{formatDate(v.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
 
       <Card>
         <h2 className="h-ico"><Icon3D icon={ImagePlus} tone="teal" size="sm" /> Proof image price (video campaigns)</h2>

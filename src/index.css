@@ -4585,3 +4585,22 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .admin-main .page-head h1{color:#fff;margin:0;font-size:24px;position:relative;z-index:1}
 .admin-main .page-head p{color:#b9c6e8;margin:5px 0 0;font-size:13.5px;position:relative;z-index:1}
 @media(max-width:760px){.admin-main .page-head{padding:16px 18px;border-radius:18px}.admin-main .page-head h1{font-size:20px}}
+
+/* Admin Users compact (William 2026-12-15): many users, small boxes/rows */
+.admin-main .admin-users-compact .card-3d{padding:12px 14px;margin-bottom:10px;border-radius:16px}
+.admin-main .admin-users-compact .page-head{padding:14px 18px;margin-bottom:10px;border-radius:16px}
+.admin-main .admin-users-compact .page-head h1{font-size:20px}
+.admin-main .admin-users-compact input{min-height:38px;padding:8px 12px;font-size:13.5px;border-radius:11px}
+.admin-main .admin-users-compact table.data{font-size:12.5px}
+.admin-main .admin-users-compact table.data th{padding:8px 10px;font-size:10.5px}
+.admin-main .admin-users-compact table.data td{padding:7px 10px}
+.admin-main .admin-users-compact .avatar-sm{width:26px;height:26px}
+.admin-main .admin-users-compact .avatar-sm .avatar-face{font-size:11px}
+.admin-main .admin-users-compact .admin-user-cell{gap:7px}
+.admin-main .admin-users-compact .btn-sm{min-height:28px;padding:4px 9px;font-size:11.5px;border-radius:8px}
+.admin-main .admin-users-compact .row-actions{gap:5px;margin-top:0}
+.admin-main .admin-users-compact .badge{padding:2px 8px;font-size:10.5px}
+.admin-main .admin-users-compact .mono{font-size:11px;padding:1px 6px}
+.admin-main .admin-users-compact .small{font-size:11.5px}
+.admin-main .admin-users-compact .empty-state{padding:18px 14px}
+@media(max-width:760px){.admin-main .admin-users-compact .card-3d{padding:10px}.admin-main .admin-users-compact table.data td,.admin-main .admin-users-compact table.data th{padding:6px 8px}}

@@ -169,7 +169,7 @@ export function AdminUsers() {
   }
 
   return (
-    <div className="page">
+    <div className="page admin-users-compact">
       <PageHead title="Users" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
