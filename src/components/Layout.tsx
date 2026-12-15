@@ -79,8 +79,9 @@ function useKeyboardGuard() {
 // mapped to real TazUp pages; unbuilt items show "Soon", never fake pages.
 const DESK_NAV: { to?: string; label: string; icon: LucideIcon; soon?: boolean }[] = [
   { to: '/home', label: 'Dashboard', icon: Home },
-  { to: '/tasks', label: 'Find Jobs', icon: Search },
+  { to: '/find-jobs', label: 'Find Jobs', icon: Search },
   { to: '/videos', label: 'Video Jobs', icon: Play },
+  { to: '/task-jobs', label: 'Task Jobs', icon: ListChecks },
   { to: '/create-task', label: 'Post New Job', icon: PlusCircle },
   { to: '/tasks', label: 'My Work', icon: Briefcase },
   { to: '/videos', label: 'My Jobs', icon: Megaphone },

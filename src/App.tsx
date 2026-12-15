@@ -23,6 +23,7 @@ import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { HomePage } from './pages/HomePage'
 import { TasksPage } from './pages/TasksPage'
+import { FindJobsPage } from './pages/FindJobsPage'
 import { TaskDetailPage } from './pages/TaskDetailPage'
 import { CreateTaskPage } from './pages/CreateTaskPage'
 import { VideoCampaignDetailPage } from './pages/VideoCampaignDetailPage'
@@ -298,6 +299,8 @@ export default function App() {
             }
           >
             <Route path="/home" element={<HomePage />} />
+            <Route path="/find-jobs" element={<FindJobsPage />} />
+            <Route path="/task-jobs" element={<TasksPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/tasks/:id" element={<TaskDetailPage />} />
             <Route path="/create-task" element={<CreateTaskPage />} />

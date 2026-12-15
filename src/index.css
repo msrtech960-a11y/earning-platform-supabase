@@ -4412,3 +4412,9 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .game-note{margin-top:16px;font-size:12px;font-weight:700;color:var(--muted)}
 .game-locked{margin-top:40px;padding:28px 20px;border-radius:22px;background:#fff;border:1px solid var(--border,#e5e7eb);text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
 .game-locked h3{margin:6px 0 0;color:#1d2b53}
+
+/* Find Jobs (desktop all-jobs feed) filter chips */
+.find-jobs-filters{display:inline-flex;gap:8px;flex-wrap:wrap}
+.find-jobs-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1.5px solid #dbe2f2;background:#fff;font:inherit;font-weight:800;font-size:13px;color:#33417a;cursor:pointer;transition:all .15s}
+.find-jobs-chip:hover{border-color:#f5c542}
+.find-jobs-chip.selected{background:linear-gradient(180deg,#ffd95e,#f5c542);border-color:#f5c542;color:#1d2b53;box-shadow:0 6px 14px -6px rgba(245,197,66,.8)}
