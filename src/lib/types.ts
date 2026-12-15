@@ -410,6 +410,8 @@ export type VideoCampaignActionType =
   | 'repost' | 'join' | 'save' | 'click'
   | 'visit' | 'signup' | 'download' | 'install' | 'rate' | 'review'
   | 'stay' | 'boost' | 'ad' | 'search' | 'form'
+  | 'test' | 'feedback' | 'wishlist' | 'cart' | 'claim' | 'quiz'
+  | 'read' | 'trial' | 'attend' | 'verify' | 'compare'
 
 export type VideoCampaignStatus = 'active' | 'completed' | 'cancelled'
 

@@ -5,7 +5,11 @@
 // visit, Stay on website, App download/install, Link boost, Ad network
 // link, Sign up, Link click, Search & click, Fill form, Rate/review,
 // Google Map rating, Google review, Survey, Website comment, Vote,
-// Share link, Other link task — each with a professional icon tile,
+// Share link, app/website testing, store ratings, Trustpilot/business
+// reviews, extension/software download, free trial, webinar/course,
+// lead/quote forms, wishlist/cart, coupon/giveaway, quiz, article
+// reading, price comparison, store visit, verification/activation,
+// data entry, feedback and bug report — each with a professional icon tile,
 // shown the same to workers on the Tasks button. Category name is
 // stored in tasks.platform, slug in tasks.type, actions in
 // required_actions (no migration needed). Money: pay on approval only.
@@ -13,7 +17,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bookmark, Check, ClipboardList, Download, Globe, ImagePlus, Link2, Gamepad2, ListChecks, MailPlus, MessagesSquare, MapPin, Megaphone, MessageSquareText, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Rocket, Search, Share2, ShieldCheck, ShoppingBag, Smartphone, SquarePlay, Star, Target, Timer, TriangleAlert, UserRoundCheck, UserRoundPlus, Vote, Zap, Wallet } from 'lucide-react'
+import { BadgeCheck, BookOpen, Bookmark, Bug, Check, ClipboardCheck, ClipboardList, Database, Download, FileSearch, FlaskConical, Gift, GraduationCap, Heart, LayoutTemplate, MailCheck, MonitorDown, MonitorSmartphone, Newspaper, Presentation, Puzzle, Scale, ShoppingCart, Sparkles, Store, TicketPercent, CircleHelp, Globe, ImagePlus, Link2, Gamepad2, ListChecks, MailPlus, MessagesSquare, MapPin, Megaphone, MessageSquareText, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Rocket, Search, Share2, ShieldCheck, ShoppingBag, Smartphone, SquarePlay, Star, Target, Timer, TriangleAlert, UserRoundCheck, UserRoundPlus, Vote, Zap, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -65,6 +69,34 @@ export const TASK_CATEGORIES: TaskCategory[] = [
   { name: 'Short Link Click', slug: 'short_link_click', icon: Zap, tone: 'amber', hint: 'Open a short link', linkLabel: 'Short link', actions: ['click', 'visit', 'stay'] },
   { name: 'Watch Ad', slug: 'watch_ad', icon: SquarePlay, tone: 'red', hint: 'Watch an ad on a link', linkLabel: 'Ad link', actions: ['ad', 'visit', 'stay'] },
   { name: 'Share Link', slug: 'share_link', icon: Share2, tone: 'amber', hint: 'Share a link', linkLabel: 'Link to share', actions: ['share', 'click'] },
+  { name: 'App Testing', slug: 'app_testing', icon: MonitorSmartphone, tone: 'violet', hint: 'Install, test & give feedback', linkLabel: 'App testing link', actions: ['install', 'test', 'feedback', 'signup'] },
+  { name: 'Beta Testing', slug: 'beta_testing', icon: FlaskConical, tone: 'teal', hint: 'Test a beta app / website', linkLabel: 'Beta testing link', actions: ['install', 'test', 'feedback'] },
+  { name: 'Website Testing', slug: 'website_testing', icon: Bug, tone: 'blue', hint: 'Test a website & report', linkLabel: 'Website testing link', actions: ['visit', 'test', 'feedback', 'click'] },
+  { name: 'Landing Page Feedback', slug: 'landing_page_feedback', icon: LayoutTemplate, tone: 'amber', hint: 'Visit a landing page & feedback', linkLabel: 'Landing page link', actions: ['visit', 'feedback', 'stay', 'click'] },
+  { name: 'Play Store Rating', slug: 'play_store_rating', icon: Store, tone: 'green', hint: 'Rate an app on Play Store', linkLabel: 'Play Store app link', actions: ['install', 'rate', 'review'] },
+  { name: 'App Store Rating', slug: 'app_store_rating', icon: Store, tone: 'navy', hint: 'Rate an app on App Store', linkLabel: 'App Store app link', actions: ['install', 'rate', 'review'] },
+  { name: 'Trustpilot Review', slug: 'trustpilot_review', icon: Star, tone: 'green', hint: 'Write a Trustpilot review', linkLabel: 'Trustpilot review link', actions: ['review', 'rate', 'visit'] },
+  { name: 'Business Review', slug: 'business_review', icon: ShoppingBag, tone: 'blue', hint: 'Review a business / service', linkLabel: 'Business review link', actions: ['review', 'rate', 'visit'] },
+  { name: 'Browser Extension', slug: 'browser_extension', icon: Puzzle, tone: 'violet', hint: 'Install a browser extension', linkLabel: 'Extension link', actions: ['download', 'install', 'visit'] },
+  { name: 'Software Download', slug: 'software_download', icon: MonitorDown, tone: 'blue', hint: 'Download software / file', linkLabel: 'Software download link', actions: ['download', 'install', 'visit'] },
+  { name: 'Free Trial', slug: 'free_trial', icon: Sparkles, tone: 'amber', hint: 'Start a free trial', linkLabel: 'Free trial link', actions: ['trial', 'signup', 'verify', 'form'] },
+  { name: 'Webinar Registration', slug: 'webinar_registration', icon: Presentation, tone: 'rose', hint: 'Register / attend a webinar', linkLabel: 'Webinar link', actions: ['attend', 'signup', 'form', 'visit'] },
+  { name: 'Online Course Join', slug: 'online_course_join', icon: GraduationCap, tone: 'teal', hint: 'Join an online course', linkLabel: 'Course link', actions: ['attend', 'join', 'signup', 'visit'] },
+  { name: 'Lead Form', slug: 'lead_form', icon: ClipboardCheck, tone: 'green', hint: 'Submit a lead form', linkLabel: 'Lead form link', actions: ['form', 'signup', 'visit'] },
+  { name: 'Get a Quote', slug: 'get_quote', icon: FileSearch, tone: 'navy', hint: 'Request a price quote', linkLabel: 'Quote link', actions: ['form', 'compare', 'visit'] },
+  { name: 'Product Wishlist', slug: 'product_wishlist', icon: Heart, tone: 'rose', hint: 'Add a product to wishlist', linkLabel: 'Product link', actions: ['wishlist', 'visit', 'click'] },
+  { name: 'Add to Cart', slug: 'add_to_cart', icon: ShoppingCart, tone: 'amber', hint: 'Add a product to cart', linkLabel: 'Product link', actions: ['cart', 'visit', 'click'] },
+  { name: 'Coupon / Offer Claim', slug: 'coupon_offer_claim', icon: TicketPercent, tone: 'green', hint: 'Claim a coupon / offer', linkLabel: 'Offer link', actions: ['claim', 'click', 'visit', 'signup'] },
+  { name: 'Giveaway Entry', slug: 'giveaway_entry', icon: Gift, tone: 'violet', hint: 'Enter a giveaway / contest', linkLabel: 'Giveaway link', actions: ['claim', 'form', 'signup', 'visit'] },
+  { name: 'Quiz Task', slug: 'quiz_task', icon: CircleHelp, tone: 'blue', hint: 'Answer quiz questions', linkLabel: 'Quiz link', actions: ['quiz', 'visit', 'signup'] },
+  { name: 'Read Article', slug: 'read_article', icon: Newspaper, tone: 'teal', hint: 'Read an article / news', linkLabel: 'Article link', actions: ['read', 'stay', 'visit'] },
+  { name: 'Blog Read & Comment', slug: 'blog_read_comment', icon: BookOpen, tone: 'amber', hint: 'Read a blog & comment', linkLabel: 'Blog link', actions: ['read', 'comment', 'visit'] },
+  { name: 'Price Comparison', slug: 'price_comparison', icon: Scale, tone: 'blue', hint: 'Compare product prices', linkLabel: 'Product / price link', actions: ['compare', 'search', 'visit', 'click'] },
+  { name: 'Online Store Visit', slug: 'online_store_visit', icon: Store, tone: 'rose', hint: 'Visit an online store', linkLabel: 'Store link', actions: ['visit', 'click', 'stay', 'compare'] },
+  { name: 'Email Verification', slug: 'email_verification', icon: MailCheck, tone: 'green', hint: 'Verify an email account', linkLabel: 'Verification link', actions: ['verify', 'signup', 'form'] },
+  { name: 'Account Activation', slug: 'account_activation', icon: BadgeCheck, tone: 'navy', hint: 'Activate a new account', linkLabel: 'Activation link', actions: ['verify', 'signup', 'install'] },
+  { name: 'Data Entry', slug: 'data_entry', icon: Database, tone: 'teal', hint: 'Enter / check online data', linkLabel: 'Data entry link', actions: ['form', 'visit', 'click'] },
+  { name: 'Bug Report', slug: 'bug_report', icon: Bug, tone: 'red', hint: 'Find & report a bug', linkLabel: 'App / website link', actions: ['test', 'feedback', 'form'] },
   { name: 'Other Link Task', slug: 'other_link', icon: Link2, tone: 'navy', hint: 'Any other link work', linkLabel: 'Task link', actions: ['click', 'visit', 'signup', 'download', 'form', 'share'] },
 ]
 
@@ -101,6 +133,8 @@ const EMPTY_SELECTED: Record<VideoCampaignActionType, boolean> = {
   follow: false, repost: false, join: false, save: false, click: false,
   visit: true, signup: false, download: false, install: false, rate: false, review: false,
   stay: false, boost: false, ad: false, search: false, form: false,
+  test: false, feedback: false, wishlist: false, cart: false, claim: false, quiz: false,
+  read: false, trial: false, attend: false, verify: false, compare: false,
 }
 
 export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {

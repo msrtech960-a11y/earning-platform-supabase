@@ -23,7 +23,7 @@ import { useLiveTick } from '../lib/liveSync'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, BellPlus, ChevronDown, Clock3, Download, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Search, Smartphone, Star, Target, Timer, ClipboardList, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundCheck, UserRoundPlus, Wallet, X } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, BadgeCheck, BellPlus, BookOpen, Bug, CalendarCheck2, CircleHelp, Gift, Heart, MessageSquareHeart, Scale, ShoppingCart, Sparkles, ChevronDown, Clock3, Download, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Search, Smartphone, Star, Target, Timer, ClipboardList, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundCheck, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { CampaignImagePicker } from './CampaignImagePicker'
@@ -82,6 +82,17 @@ export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; i
   { type: 'ad', label: 'Ad link', icon: Megaphone, tone: 'rose', hint: 'Open the ad link' },
   { type: 'search', label: 'Search & click', icon: Search, tone: 'blue', hint: 'Search, then click the result' },
   { type: 'form', label: 'Fill form', icon: ClipboardList, tone: 'teal', hint: 'Fill & submit the form' },
+  { type: 'test', label: 'Test it', icon: Bug, tone: 'violet', hint: 'Test the app / website' },
+  { type: 'feedback', label: 'Give feedback', icon: MessageSquareHeart, tone: 'rose', hint: 'Share honest feedback' },
+  { type: 'wishlist', label: 'Add to wishlist', icon: Heart, tone: 'rose', hint: 'Save it to wishlist' },
+  { type: 'cart', label: 'Add to cart', icon: ShoppingCart, tone: 'amber', hint: 'Add the product to cart' },
+  { type: 'claim', label: 'Claim offer', icon: Gift, tone: 'green', hint: 'Claim the offer / coupon' },
+  { type: 'quiz', label: 'Play quiz', icon: CircleHelp, tone: 'blue', hint: 'Answer the quiz questions' },
+  { type: 'read', label: 'Read article', icon: BookOpen, tone: 'teal', hint: 'Read the article / blog' },
+  { type: 'trial', label: 'Start free trial', icon: Sparkles, tone: 'amber', hint: 'Start the free trial' },
+  { type: 'attend', label: 'Attend / join', icon: CalendarCheck2, tone: 'navy', hint: 'Register & attend online' },
+  { type: 'verify', label: 'Verify account', icon: BadgeCheck, tone: 'green', hint: 'Verify email / account' },
+  { type: 'compare', label: 'Compare / check', icon: Scale, tone: 'blue', hint: 'Compare price / details' },
 ]
 
 /** Actions each platform really has — publisher only sees these. */
@@ -287,6 +298,8 @@ function PublisherCampaigns() {
     follow: false, repost: false, join: false, save: false, click: false,
     visit: false, signup: false, download: false, install: false, rate: false, review: false,
     stay: false, boost: false, ad: false, search: false, form: false,
+    test: false, feedback: false, wishlist: false, cart: false, claim: false, quiz: false,
+    read: false, trial: false, attend: false, verify: false, compare: false,
   })
   const [title, setTitle] = useState('')
   const [link, setLink] = useState('')
