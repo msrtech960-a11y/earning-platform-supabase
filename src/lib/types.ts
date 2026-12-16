@@ -308,7 +308,7 @@ export interface ReaderRequest {
   updated_at: string
 }
 
-export type DepositVerifyStatus = 'pending' | 'verified' | 'already_used' | 'wrong'
+export type DepositVerifyStatus = 'pending' | 'verified' | 'already_used' | 'wrong' | 'below_minimum'
 
 export interface DepositVerifyResult {
   ok: boolean
@@ -317,6 +317,7 @@ export interface DepositVerifyResult {
   deposit_id?: string | null
   request_id?: string | null
   credited?: boolean
+  min_deposit?: number
   message?: string
   error?: string
 }

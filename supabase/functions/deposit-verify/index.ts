@@ -48,6 +48,9 @@
 //   'already_used' — "This transaction has already been used."
 //   'wrong'        — "This transaction is wrong." (not found / sender
 //                    mismatch).
+//   'below_minimum'— matched payment is under Admin min_deposit:
+//                    terminal clear message, no credit, payment NOT
+//                    marked used (admin may credit manually later).
 // Helpers are inlined (same as _shared/verify.ts) so this file can be
 // pasted into the dashboard editor as-is.
 // ---------------------------------------------------------------------------
@@ -116,6 +119,11 @@ async function getAutoPayment(sb: SB): Promise<boolean> {
 // USD * binance_deposit_rate (admin setting, default 120). No phone /
 // sender match for Binance — Transaction ID only. bKash/Nagad/QR flow
 // below is unchanged.
+async function getMinDeposit(sb: SB): Promise<number> {
+  const { data } = await sb.from('platform_settings').select('value').eq('key', 'min_deposit').maybeSingle()
+  const v = Number((data as { value?: unknown } | null)?.value)
+  return Number.isFinite(v) && v > 0 ? v : 0
+}
 async function getBinanceRate(sb: SB): Promise<number> {
   const { data } = await sb.from('platform_settings').select('value').eq('key', 'binance_deposit_rate').maybeSingle()
   const v = Number((data as { value?: unknown } | null)?.value)
@@ -187,7 +195,8 @@ async function findPaymentByPhone(sb: SB, phone: string) {
 }
 
 type VerifyResult = {
-  status: 'pending' | 'verified' | 'already_used' | 'wrong'
+  status: 'pending' | 'verified' | 'already_used' | 'wrong' | 'below_minimum'
+  min_deposit?: number
   amount?: number | null
   deposit_id?: string | null
   request_id?: string | null
@@ -247,6 +256,12 @@ async function creditThenApprove(
   sender: string | null,
   requestAmount?: number,
 ): Promise<VerifyResult> {
+  // Below Admin minimum (William 2026-12-16): terminal, clear message,
+  // stop polling. No credit and payment stays UNUSED for manual handling.
+  const minDeposit = await getMinDeposit(sb)
+  if (minDeposit > 0 && amount > 0 && amount < minDeposit) {
+    return { status: 'below_minimum', amount, min_deposit: minDeposit, deposit_id: depId, request_id: requestId, credited: false, message: `Minimum deposit ${minDeposit} Tk — you sent ${amount} Tk. Please contact support.` }
+  }
   const autoPay = await getAutoPayment(sb)
   if (!autoPay) {
     await sb.from('deposits').update({
@@ -262,6 +277,10 @@ async function creditThenApprove(
   const { data: credit, error: creditErr } = await sb.rpc('credit_deposit', { p_deposit_id: depId, p_amount: amount })
   if (creditErr) return { status: 'pending', deposit_id: depId, request_id: requestId }
   const credited = !!(credit as { ok?: boolean } | null)?.ok
+  if (!credited && (credit as { reason?: string } | null)?.reason === 'below_minimum_deposit') {
+    const minDeposit = await getMinDeposit(sb)
+    return { status: 'below_minimum', amount, min_deposit: minDeposit, deposit_id: depId, request_id: requestId, credited: false, message: `Minimum deposit ${minDeposit} Tk — you sent ${amount} Tk. Please contact support.` }
+  }
   if (!credited) {
     // RPC declined (e.g. already credited by reader-verify): only send
     // the tick if the deposit really is approved; otherwise keep polling.

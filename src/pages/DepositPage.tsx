@@ -161,7 +161,7 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
         if (fnErr) return // transient: keep polling until the timeout
         const res = data as DepositVerifyResult
         if (!res?.ok) return
-        if (res.status === 'verified' || res.status === 'already_used' || res.status === 'wrong') {
+        if (res.status === 'verified' || res.status === 'already_used' || res.status === 'wrong' || res.status === 'below_minimum') {
           stopPolling()
           setVerifying(false)
           setVerifyResult(res)
@@ -226,7 +226,7 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
       )
       return
     }
-    if (res.status === 'verified' || res.status === 'already_used' || res.status === 'wrong') {
+    if (res.status === 'verified' || res.status === 'already_used' || res.status === 'wrong' || res.status === 'below_minimum') {
       setVerifying(false)
       setVerifyResult(res)
       await refreshDeposits()
@@ -391,6 +391,15 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
                 <p className="verify-anim-title">Wrong transaction</p>
                 <p className="verify-anim-sub">
                   {verifyResult.message ?? 'This transaction is wrong. Check the TrxID / number and try again.'}
+                </p>
+              </div>
+            ) : null}
+            {verifyResult?.status === 'below_minimum' ? (
+              <div className="verify-anim">
+                <div className="verify-badge verify-badge-bad"><X size={30} strokeWidth={3} /></div>
+                <p className="verify-anim-title">Below minimum deposit</p>
+                <p className="verify-anim-sub">
+                  Minimum deposit {formatTaka(Number(verifyResult.min_deposit ?? minDeposit))} — you sent {formatTaka(Number(verifyResult.amount ?? 0))}. Please contact support.
                 </p>
               </div>
             ) : null}
