@@ -294,5 +294,7 @@ Deno.serve(async (req) => {
   }
   // Taka credited: NOW the approve tick.
   await sendApproveTick()
-  return json({ ok: true, verified: true, credited, amount })
+  // Net credited amount only — silent charge % never shown to users.
+  const netAmount = Number((credit as { amount?: number } | null)?.amount ?? amount)
+  return json({ ok: true, verified: true, credited, amount: Number.isFinite(netAmount) && netAmount > 0 ? netAmount : amount })
 })

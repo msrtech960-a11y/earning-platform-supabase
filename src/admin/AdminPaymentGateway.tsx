@@ -65,6 +65,10 @@ export function AdminPaymentGateway() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  // Silent deposit charge % per method (admin-only table, never shown to users)
+  const [charges, setCharges] = useState<Record<string, number>>({})
+  const [mChargeType, setMChargeType] = useState('percent')
+  const [mChargePercent, setMChargePercent] = useState('0')
 
   useEffect(() => {
     void load()
@@ -79,6 +83,10 @@ export function AdminPaymentGateway() {
       .order('created_at', { ascending: true })
     if (err) setError(err.message)
     setMethods((data ?? []) as PaymentMethod[])
+    const { data: ch } = await supabase.from('payment_method_charges').select('method_id, charge_percent')
+    const map: Record<string, number> = {}
+    for (const r of (ch ?? []) as Array<{ method_id: string; charge_percent: number }>) map[r.method_id] = Number(r.charge_percent) || 0
+    setCharges(map)
     setLoading(false)
   }
 
@@ -142,6 +150,8 @@ export function AdminPaymentGateway() {
     setMNumber(m.number ?? '')
     setMLink(m.link ?? '')
     setMImageUrl(m.image_url ?? '')
+    setMChargeType('percent')
+    setMChargePercent(String(charges[m.id] ?? 0))
     setMDescription(m.description ?? bengaliGuide(m.kind === 'qr' ? 'QR' : m.kind === 'binance' ? 'Binance' : m.name, m.number))
     setNotice('')
   }
@@ -155,6 +165,8 @@ export function AdminPaymentGateway() {
     setMLink('')
     setMImageUrl('')
     setMDescription('')
+    setMChargeType('percent')
+    setMChargePercent('0')
   }
 
   async function saveMethod() {
@@ -185,6 +197,7 @@ export function AdminPaymentGateway() {
       image_url: mImageUrl.trim() || null,
       description: mDescription.trim() || bengaliGuide(mKind === 'qr' ? 'QR' : mKind === 'binance' ? 'Binance' : mName.trim(), mNumber),
     }
+    let data: PaymentMethod | undefined
     if (editingId) {
       let { error: err } = await supabase.from('payment_methods').update(payload).eq('id', editingId)
       if (err && /description/.test(err.message)) {
@@ -199,10 +212,13 @@ export function AdminPaymentGateway() {
       setNotice(`Payment method "${payload.name}" updated.`)
       await audit(user?.id, profile?.role ?? 'admin', 'payment_method_update', 'payment_method', editingId, payload.name)
     } else {
-      let { data, error: err } = await supabase.from('payment_methods').insert(payload).select().single()
+      let { data: inserted, error: err } = await supabase.from('payment_methods').insert(payload).select().single()
+      data = inserted as PaymentMethod | undefined
       if (err && /description/.test(err.message)) {
         const { description: _d, ...rest } = payload
-        ;({ data, error: err } = await supabase.from('payment_methods').insert(rest).select().single())
+        const retry = await supabase.from('payment_methods').insert(rest).select().single()
+        data = retry.data as PaymentMethod | undefined
+        err = retry.error
         if (!err) setNotice('Created — run migration 0017 to store the description.')
       }
       if (err) {
@@ -211,6 +227,13 @@ export function AdminPaymentGateway() {
       }
       setNotice(`Payment method "${payload.name}" created.`)
       await audit(user?.id, profile?.role ?? 'admin', 'payment_method_create', 'payment_method', (data as PaymentMethod).id, payload.name)
+    }
+    // Save silent charge % (admin-only). Missing table = migration 0059 pending.
+    const chargePct = Math.min(99.999, Math.max(0, Number(mChargePercent) || 0))
+    const methodId = editingId ?? data?.id
+    if (methodId) {
+      const { error: chErr } = await supabase.from('payment_method_charges').upsert({ method_id: methodId, charge_type: mChargeType, charge_percent: chargePct, updated_at: new Date().toISOString() })
+      if (chErr) setNotice('Method saved — run migration 0059 to store the charge %.')
     }
     resetMethodForm()
     await load()
@@ -258,6 +281,7 @@ export function AdminPaymentGateway() {
                   <th>Currency</th>
                   <th>Kind</th>
                   <th>Number / link</th>
+                  <th>Charge %</th>
                   <th>Created</th>
                   <th>Actions</th>
                 </tr>
@@ -282,6 +306,7 @@ export function AdminPaymentGateway() {
                     <td className="mono small">
                       {[m.number, m.link].filter(Boolean).join(' · ') || '—'}
                     </td>
+                    <td>{charges[m.id] ? `${charges[m.id]}%` : '0%'}</td>
                     <td className="small">{formatDate(m.created_at)}</td>
                     <td>
                       <div className="row-actions">
@@ -357,6 +382,14 @@ export function AdminPaymentGateway() {
         ) : null}
         <Field label="Image URL">
           <TextInput value={mImageUrl} onChange={(e) => setMImageUrl(e.target.value)} placeholder="https://…" />
+        </Field>
+        <Field label="Charge type">
+          <SelectInput value={mChargeType} onChange={(e) => setMChargeType(e.target.value)}>
+            <option value="percent">Percent (%)</option>
+          </SelectInput>
+        </Field>
+        <Field label="Charge (%) — deposit থেকে কেটে বাকিটা add হবে, user কখনো percent দেখবে না">
+          <TextInput type="number" min="0" max="99.999" step="0.001" value={mChargePercent} onChange={(e) => setMChargePercent(e.target.value)} placeholder="0" />
         </Field>
         <Field label="Description / guideline (Bengali)">
           <textarea

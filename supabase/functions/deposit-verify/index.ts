@@ -290,7 +290,10 @@ async function creditThenApprove(
     }
   }
   await markUsedAfterCredit(sb, requestId, trxId, requestAmount ?? amount, sender)
-  return { status: 'verified', amount, deposit_id: depId, request_id: requestId, credited: true }
+  // Silent per-method charge % is deducted inside credit_deposit; the user
+  // only ever sees the NET amount added (never the charge/percent).
+  const netAmount = Number((credit as { amount?: number } | null)?.amount ?? amount)
+  return { status: 'verified', amount: Number.isFinite(netAmount) && netAmount > 0 ? netAmount : amount, deposit_id: depId, request_id: requestId, credited: true }
 }
 
 /**
