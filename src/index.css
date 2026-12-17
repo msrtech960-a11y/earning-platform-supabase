@@ -4616,3 +4616,68 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .admin-main .admin-tx-subject{min-width:190px}
 .admin-main .admin-tx-name{font-weight:650;color:var(--ink);line-height:1.35}
 .admin-main .admin-tx-email{word-break:break-all}
+
+/* Live Payment checkout (William 2026-12-17) — professional secure
+   checkout, TazUp navy/gold/green, pulsing LIVE pipe. */
+.live-dot{position:relative;flex:none;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.55);animation:liveDotPulse 1.6s ease-out infinite}
+.live-dot::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(34,197,94,.55);animation:liveDotRing 1.6s ease-out infinite}
+@keyframes liveDotPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+@keyframes liveDotRing{0%{transform:scale(.55);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.live-pay-live{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:linear-gradient(135deg,#052e16,#14532d);color:#bbf7d0;font-size:11px;font-weight:900;letter-spacing:.14em;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px -8px rgba(20,83,45,.8)}
+.live-payment-btn{display:flex;align-items:center;gap:13px;width:100%;margin:2px 0 14px;padding:15px 16px;border:1px solid rgba(245,197,66,.65);border-radius:20px;text-align:left;color:#fff;cursor:pointer;background:radial-gradient(120% 160% at 100% -30%,rgba(34,197,94,.5),transparent 52%),linear-gradient(135deg,#2b3f7d,#1d2b53 55%,#0d6b36 130%);box-shadow:0 18px 34px -16px rgba(16,26,56,.65),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .18s ease,box-shadow .18s ease}
+.live-payment-btn:hover{transform:translateY(-1px)}
+.live-payment-btn:active{transform:scale(.99)}
+.live-payment-ico{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:15px;color:#1d2b53;background:linear-gradient(150deg,#ffe9a8,#f5c542 60%,#e0a91e);box-shadow:0 10px 20px -10px rgba(245,197,66,.9),inset 0 1px 0 rgba(255,255,255,.7)}
+.live-payment-main{flex:1;min-width:0}
+.live-payment-title{display:block;font-size:17px;font-weight:900;letter-spacing:.01em}
+.live-payment-sub{display:block;margin-top:2px;font-size:12px;color:rgba(255,255,255,.78)}
+.live-payment-badge{flex:none}
+.live-pay{min-height:100dvh;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(30px + env(safe-area-inset-bottom,0px));background:radial-gradient(90% 55% at 50% -8%,rgba(245,197,66,.28),transparent 60%),radial-gradient(80% 50% at 105% 8%,rgba(34,197,94,.18),transparent 55%),linear-gradient(180deg,#eef2fb,#f7f9fd 45%,#eef4ee)}
+.live-pay-shell{max-width:520px;margin:0 auto;padding:22px 20px 24px;border-radius:30px;background:rgba(255,255,255,.92);border:1px solid rgba(29,43,83,.09);box-shadow:0 30px 60px -28px rgba(16,26,56,.45),inset 0 1px 0 #fff;animation:standalonePayIn .35s cubic-bezier(.22,.8,.3,1) both;backdrop-filter:blur(10px)}
+.live-pay-top{display:flex;align-items:center;gap:10px}
+.live-pay-back{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:13px;border:1px solid rgba(29,43,83,.12);background:#fff;color:var(--navy);cursor:pointer;box-shadow:0 6px 14px -10px rgba(16,26,56,.5)}
+.live-pay-title{display:flex;align-items:center;gap:8px;flex:1;margin:0;font-size:20px;font-weight:900;color:var(--navy);letter-spacing:-.01em}
+.live-pay-title svg{color:#0d6b36}
+.live-pay-lang{display:flex;flex:none;padding:3px;border-radius:999px;background:#e8edf7;border:1px solid rgba(29,43,83,.08)}
+.live-pay-lang button{border:0;background:transparent;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:800;color:var(--muted);cursor:pointer}
+.live-pay-lang button.is-on{background:linear-gradient(135deg,#2b3f7d,#1d2b53);color:#fff;box-shadow:0 6px 14px -8px rgba(16,26,56,.8)}
+.live-pay-brand{display:flex;align-items:center;gap:13px;margin:18px 0 6px;padding:14px 15px;border-radius:20px;background:linear-gradient(135deg,#f2f6ff,#eef7f0);border:1px solid rgba(29,43,83,.08)}
+.live-pay-logo{flex:none;width:52px;height:52px;border-radius:16px;overflow:hidden;background:#1d2b53;box-shadow:0 12px 22px -12px rgba(16,26,56,.7),inset 0 1px 0 rgba(255,255,255,.35)}
+.live-pay-logo img{width:100%;height:100%;object-fit:cover;display:block}
+.live-pay-brand-main{flex:1;min-width:0}
+.live-pay-brand-name{display:block;font-size:19px;font-weight:900;color:var(--navy)}
+.live-pay-brand-name span{color:#d99a06}
+.live-pay-invoice{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}
+.live-pay-invoice strong{color:var(--navy);letter-spacing:.03em}
+.live-pay-support{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--navy);border:1px solid rgba(29,43,83,.1);box-shadow:0 8px 16px -12px rgba(16,26,56,.6)}
+.live-pay-choose{margin:18px 2px 11px;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--navy)}
+.live-pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.live-pay-method{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:20px 12px 16px;border-radius:20px;border:1.5px solid rgba(29,43,83,.12);background:linear-gradient(180deg,#fff,#fbfcfe);cursor:pointer;text-align:center;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.live-pay-method:hover{border-color:rgba(245,197,66,.9);box-shadow:0 14px 28px -18px rgba(16,26,56,.45);transform:translateY(-1px)}
+.live-pay-method:active{transform:scale(.985)}
+.live-pay-method.is-selected{border-color:#f5c542;background:linear-gradient(180deg,#fffaf0,#fff4d6);box-shadow:0 0 0 2px rgba(245,197,66,.45),0 16px 30px -20px rgba(217,154,6,.7)}
+.live-pay-check{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;background:linear-gradient(150deg,#22c55e,#0d6b36);box-shadow:0 8px 16px -8px rgba(13,107,54,.8)}
+.live-pay-method-ico{display:grid;place-items:center;height:52px}
+.live-pay-method-ico img{max-width:92px;max-height:52px;object-fit:contain}
+.live-pay-method-name{font-size:16.5px;font-weight:900;color:var(--navy)}
+.live-pay-method-sub{font-size:11.5px;font-weight:650;color:var(--muted)}
+.live-pay-amount{display:block;margin-top:18px}
+.live-pay-amount>span:first-child{display:block;margin:0 2px 8px;font-size:12.5px;font-weight:800;color:var(--muted)}
+.live-pay-amount-box{display:flex;align-items:center;gap:8px;padding:4px 16px;border-radius:16px;border:1.5px solid rgba(29,43,83,.14);background:#fff}
+.live-pay-amount-box:focus-within{border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.35)}
+.live-pay-amount-box>span{font-size:19px;font-weight:900;color:#0d6b36}
+.live-pay-amount-box input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:12px 0;font-size:19px;font-weight:900;color:var(--navy)}
+.live-pay-summary{margin-top:14px;padding:15px 16px;border-radius:18px;background:linear-gradient(135deg,#fff8e1,#fff2c9);border:1px solid rgba(245,197,66,.55)}
+.live-pay-row{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:13.5px;color:#7a5b12}
+.live-pay-row strong{color:var(--navy);font-variant-numeric:tabular-nums}
+.live-pay-total{margin-top:9px;padding-top:11px;border-top:1px dashed rgba(217,154,6,.45);font-size:13px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+.live-pay-total strong{font-size:21px;letter-spacing:0}
+.live-pay-continue{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:16px;padding:17px 18px;border:0;border-radius:18px;font-size:16.5px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(135deg,#22c55e,#0d6b36 60%,#14532d);box-shadow:0 20px 34px -16px rgba(13,107,54,.75),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .18s ease,opacity .18s ease}
+.live-pay-continue:hover:not(:disabled){transform:translateY(-1px)}
+.live-pay-continue:active:not(:disabled){transform:scale(.99)}
+.live-pay-continue:disabled{opacity:.45;cursor:not-allowed}
+.live-pay-secure{display:flex;align-items:center;justify-content:center;gap:6px;margin:14px 0 0;font-size:12px;font-weight:750;color:#0d6b36}
+.live-pay-terms{margin:8px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
+.live-pay-terms a{font-weight:850;color:var(--navy)}
+@media (min-width:1024px){.live-pay{padding-top:56px}.live-pay-shell{padding:28px 30px 30px}}
+@media (max-width:380px){.live-pay-shell{padding:18px 15px 20px}.live-pay-title{font-size:17px}.live-payment-badge{display:none}}

@@ -31,6 +31,7 @@ import { VideoCampaignDetailPage } from './pages/VideoCampaignDetailPage'
 import { VideosPage } from './pages/VideosPage'
 import { WalletPage } from './pages/WalletPage'
 import { DepositPage } from './pages/DepositPage'
+import { LivePaymentPage } from './pages/LivePaymentPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 import { AccountPage } from './pages/AccountPage'
 import { SupportPage } from './pages/SupportPage'
@@ -286,6 +287,19 @@ export default function App() {
               <RequireAuth>
                 <RequireUserOnly>
                   <DepositPage standalone />
+                </RequireUserOnly>
+              </RequireAuth>
+            }
+          />
+
+          {/* Live Payment secure checkout (William 2026-12-17):
+              standalone like /pay, method tap -> /pay/:methodId. */}
+          <Route
+            path="/live-payment"
+            element={
+              <RequireAuth>
+                <RequireUserOnly>
+                  <LivePaymentPage />
                 </RequireUserOnly>
               </RequireAuth>
             }

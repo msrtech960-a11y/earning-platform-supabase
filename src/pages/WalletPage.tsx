@@ -8,8 +8,8 @@
 // Deposit balance, withdraw pays from the Earning balance.
 // ---------------------------------------------------------------------------
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { ArrowDownToLine, ArrowUpFromLine, Nfc } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, Nfc, Zap } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { fetchWallet } from '../lib/data'
 import { useLiveTick } from '../lib/liveSync'
@@ -33,6 +33,7 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
   }, [])
   const separate = !!section && isDesktop
   const { user, mode } = useAuth()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const publisher = mode === 'publisher'
   const allowed: WalletTab = publisher ? 'deposit' : 'withdraw'
@@ -119,6 +120,21 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
         Earned {formatTaka(wallet?.total_earned ?? 0)} · Withdrawn {formatTaka(wallet?.total_withdrawn ?? 0)}
         {' '}· You are in {publisher ? 'Publisher' : 'Worker'} mode — switch anytime from Account.
       </p>
+
+      {/* Live Payment checkout (William 2026-12-17): pulsing LIVE pipe
+          opens the secure checkout page; method tap there goes to the
+          existing standalone pay page. Hidden on desktop Withdraw. */}
+      {(!separate || section === 'deposit') && (
+        <button type="button" className="live-payment-btn" onClick={() => navigate('/live-payment')}>
+          <span className="live-payment-ico"><Zap size={20} strokeWidth={2.4} /></span>
+          <span className="live-payment-main">
+            <span className="live-payment-title">Live Payment</span>
+            <span className="live-payment-sub">Secure checkout · instant verify</span>
+          </span>
+          <span className="live-pay-live live-payment-badge"><span className="live-dot" aria-hidden="true" /> LIVE</span>
+          <ArrowRight size={19} strokeWidth={2.6} />
+        </button>
+      )}
 
       {/* ---- Deposit | Withdraw tabs ---- */}
       {!separate && (

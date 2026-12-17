@@ -89,7 +89,7 @@ export function isNativeApp(): boolean {
 type BannerSpot = 'none' | 'top' | 'bottom'
 
 function spotForRoute(path: string): BannerSpot {
-  if (path === '/login' || path === '/register' || path === '/' || path.startsWith('/pay/')) return 'none'
+  if (path === '/login' || path === '/register' || path === '/' || path.startsWith('/pay/') || path === '/live-payment') return 'none'
   return 'bottom'
 }
 
