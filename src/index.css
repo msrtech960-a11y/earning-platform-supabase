@@ -3341,7 +3341,9 @@ a{transition:color .16s}
 .vc-action-join{--vc-a:#14b8a6;--vc-b:#2563eb;--vc-glow:rgba(20,184,166,.36)}
 .vc-action-save{--vc-a:#33447c;--vc-b:#7c3aed;--vc-glow:rgba(51,68,124,.36)}
 .vc-action-click{--vc-a:#0ea5e9;--vc-b:#6366f1;--vc-glow:rgba(14,165,233,.36)}
+.vc-action-watch_ads{--vc-a:#f59e0b;--vc-b:#dc2626;--vc-glow:rgba(245,158,11,.38)}
 .vc-action-badge-subscribe{background:#fee2e2;color:#991b1b}
+.vc-action-badge-watch_ads{background:#fef3c7;color:#92400e}
 .vc-action-badge-follow{background:#dbeafe;color:#1e40af}
 .vc-action-badge-repost{background:#dcfce7;color:#166534}
 .vc-action-badge-join{background:#ccfbf1;color:#115e59}

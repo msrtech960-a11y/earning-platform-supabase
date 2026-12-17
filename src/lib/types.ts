@@ -414,7 +414,7 @@ export type VideoCampaignActionType =
   | 'visit' | 'signup' | 'download' | 'install' | 'rate' | 'review'
   | 'stay' | 'boost' | 'ad' | 'search' | 'form'
   | 'test' | 'feedback' | 'wishlist' | 'cart' | 'claim' | 'quiz'
-  | 'read' | 'trial' | 'attend' | 'verify' | 'compare'
+  | 'read' | 'trial' | 'attend' | 'verify' | 'compare' | 'watch_ads'
 
 export type VideoCampaignStatus = 'active' | 'paused' | 'completed' | 'cancelled'
 

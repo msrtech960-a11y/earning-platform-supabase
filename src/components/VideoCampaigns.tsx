@@ -23,7 +23,7 @@ import { useLiveTick } from '../lib/liveSync'
 import type { CSSProperties, FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, BadgeCheck, BellPlus, BookOpen, Bug, CalendarCheck2, CircleHelp, Gift, Heart, MessageSquareHeart, Scale, ShoppingCart, Sparkles, ChevronDown, Clock3, Download, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Repeat2, Rocket, Share2, ShieldCheck, ShieldOff, Search, Smartphone, Star, Target, Timer, ClipboardList, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundCheck, UserRoundPlus, Wallet, X } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, BadgeCheck, BellPlus, BookOpen, Bug, CalendarCheck2, CircleHelp, Gift, Heart, MessageSquareHeart, Scale, ShoppingCart, Sparkles, ChevronDown, Clock3, Download, History, Link2, Pencil, Bookmark, Check, Eye, Globe, ImagePlus, Megaphone, MessageCircle, Minus, MousePointerClick, PenLine, Plus, ReceiptText, Repeat2, Rocket, SquarePlay, Share2, ShieldCheck, ShieldOff, Search, Smartphone, Star, Target, Timer, ClipboardList, ThumbsUp, Trash2, TriangleAlert, UserPlus, UserRoundCheck, UserRoundPlus, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ProofThumbs } from './ProofImageViewer'
 import { CampaignImagePicker } from './CampaignImagePicker'
@@ -68,6 +68,7 @@ export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; i
   { type: 'comment', label: 'Comment', icon: MessageCircle, tone: 'teal', hint: 'Write a comment' },
   { type: 'share', label: 'Share', icon: Share2, tone: 'amber', hint: 'Share it' },
   { type: 'subscribe', label: 'Subscribe', icon: BellPlus, tone: 'red', hint: 'Subscribe to the channel' },
+  { type: 'watch_ads', label: 'Watch Ads', icon: SquarePlay, tone: 'amber', hint: 'Watch the ads in the video' },
   { type: 'follow', label: 'Follow', icon: UserPlus, tone: 'blue', hint: 'Follow the account / page' },
   { type: 'repost', label: 'Repost', icon: Repeat2, tone: 'green', hint: 'Repost the post' },
   { type: 'join', label: 'Join', icon: UserRoundPlus, tone: 'teal', hint: 'Join the group / channel' },
@@ -99,11 +100,11 @@ export const CAMPAIGN_ACTIONS: { type: VideoCampaignActionType; label: string; i
 
 /** Actions each platform really has — publisher only sees these. */
 export const PLATFORM_ACTIONS: Record<VideoCampaignPlatform, VideoCampaignActionType[]> = {
-  YouTube: ['view', 'like', 'comment', 'subscribe'],
-  Facebook: ['view', 'like', 'comment', 'share', 'follow'],
-  TikTok: ['view', 'like', 'comment', 'share', 'follow'],
-  Instagram: ['view', 'like', 'comment', 'share', 'follow'],
-  'X (Twitter)': ['view', 'like', 'comment', 'repost', 'follow'],
+  YouTube: ['view', 'like', 'comment', 'subscribe', 'watch_ads'],
+  Facebook: ['view', 'like', 'comment', 'share', 'follow', 'watch_ads'],
+  TikTok: ['view', 'like', 'comment', 'share', 'follow', 'watch_ads'],
+  Instagram: ['view', 'like', 'comment', 'share', 'follow', 'watch_ads'],
+  'X (Twitter)': ['view', 'like', 'comment', 'repost', 'follow', 'watch_ads'],
   Telegram: ['view', 'join', 'share'],
   WhatsApp: ['join', 'share'],
   Snapchat: ['view', 'follow', 'share'],
@@ -112,7 +113,7 @@ export const PLATFORM_ACTIONS: Record<VideoCampaignPlatform, VideoCampaignAction
   Reddit: ['view', 'like', 'comment', 'share', 'join'],
   Threads: ['view', 'like', 'comment', 'repost', 'follow'],
   Discord: ['view', 'join', 'share'],
-  Twitch: ['view', 'comment', 'share', 'follow'],
+  Twitch: ['view', 'comment', 'share', 'follow', 'watch_ads'],
   Bluesky: ['view', 'like', 'comment', 'repost', 'follow'],
   Website: ['visit', 'signup', 'download', 'install', 'rate', 'review', 'click', 'comment', 'share'],
   Other: ['view', 'like', 'comment', 'share', 'follow'],
@@ -301,7 +302,7 @@ function PublisherCampaigns() {
     visit: false, signup: false, download: false, install: false, rate: false, review: false,
     stay: false, boost: false, ad: false, search: false, form: false,
     test: false, feedback: false, wishlist: false, cart: false, claim: false, quiz: false,
-    read: false, trial: false, attend: false, verify: false, compare: false,
+    read: false, trial: false, attend: false, verify: false, compare: false, watch_ads: false,
   })
   const [title, setTitle] = useState('')
   const [link, setLink] = useState('')
@@ -497,7 +498,7 @@ function PublisherCampaigns() {
     if (rpcErr) { if (imageUrl) await deleteCampaignImage(imageUrl); return setError(rpcErr.message) }
     const result = data as RpcResult | null
     if (!result?.ok && (result?.reason === 'invalid_action_type' || result?.reason === 'invalid_actions')) {
-      return setError('This platform action is not active yet — migration 0025 must be run first.')
+      return setError('This platform action is not active yet — migration 0057 must be run first.')
     }
     if (!result?.ok) {
       if (imageUrl) await deleteCampaignImage(imageUrl)

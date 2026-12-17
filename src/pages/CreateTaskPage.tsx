@@ -121,7 +121,7 @@ const EMPTY_SELECTED: Record<VideoCampaignActionType, boolean> = {
   visit: true, signup: false, download: false, install: false, rate: false, review: false,
   stay: false, boost: false, ad: false, search: false, form: false,
   test: false, feedback: false, wishlist: false, cart: false, claim: false, quiz: false,
-  read: false, trial: false, attend: false, verify: false, compare: false,
+  read: false, trial: false, attend: false, verify: false, compare: false, watch_ads: false,
 }
 
 export function CreateTaskForm({ onCreated }: { onCreated?: () => void }) {
