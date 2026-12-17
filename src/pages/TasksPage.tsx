@@ -308,6 +308,7 @@ export function TasksPage() {
                       </div>
                       <div className="vc-job-side">{statusBadge(t.status)}</div>
                     </div>
+                    {t.description ? <p className="small muted vc-campaign-desc">{t.description}</p> : null}
                     <div className="vc-job-chips">
                       <ConnectionBadge task={t} />
                       <DeviceBadge row={t} />
