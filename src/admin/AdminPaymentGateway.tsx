@@ -65,10 +65,14 @@ export function AdminPaymentGateway() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
-  // Silent deposit charge % per method (admin-only table, never shown to users)
-  const [charges, setCharges] = useState<Record<string, number>>({})
+  // Silent tiered deposit charge per method (admin-only, never shown to users):
+  // deposit <= threshold cuts fixed Tk, above threshold cuts percent.
+  type Charge = { percent: number; threshold: number; fixed: number }
+  const [charges, setCharges] = useState<Record<string, Charge>>({})
   const [mChargeType, setMChargeType] = useState('percent')
   const [mChargePercent, setMChargePercent] = useState('0')
+  const [mChargeThreshold, setMChargeThreshold] = useState('0')
+  const [mChargeFixed, setMChargeFixed] = useState('0')
   // Charge example calculator (admin only): deposit amount -> deducted -> net
   const [exampleAmount, setExampleAmount] = useState('500')
 
@@ -85,9 +89,15 @@ export function AdminPaymentGateway() {
       .order('created_at', { ascending: true })
     if (err) setError(err.message)
     setMethods((data ?? []) as PaymentMethod[])
-    const { data: ch } = await supabase.from('payment_method_charges').select('method_id, charge_percent')
-    const map: Record<string, number> = {}
-    for (const r of (ch ?? []) as Array<{ method_id: string; charge_percent: number }>) map[r.method_id] = Number(r.charge_percent) || 0
+    let { data: ch } = await supabase.from('payment_method_charges').select('method_id, charge_percent, threshold_amount, fixed_charge')
+    if (!ch) {
+      // Pre-0060 database: percent-only columns.
+      const fb = await supabase.from('payment_method_charges').select('method_id, charge_percent')
+      ch = fb.data as typeof ch
+    }
+    const map: Record<string, Charge> = {}
+    for (const r of (ch ?? []) as Array<{ method_id: string; charge_percent: number; threshold_amount?: number; fixed_charge?: number }>)
+      map[r.method_id] = { percent: Number(r.charge_percent) || 0, threshold: Number(r.threshold_amount) || 0, fixed: Number(r.fixed_charge) || 0 }
     setCharges(map)
     setLoading(false)
   }
@@ -153,7 +163,9 @@ export function AdminPaymentGateway() {
     setMLink(m.link ?? '')
     setMImageUrl(m.image_url ?? '')
     setMChargeType('percent')
-    setMChargePercent(String(charges[m.id] ?? 0))
+    setMChargePercent(String(charges[m.id]?.percent ?? 0))
+    setMChargeThreshold(String(charges[m.id]?.threshold ?? 0))
+    setMChargeFixed(String(charges[m.id]?.fixed ?? 0))
     setMDescription(m.description ?? bengaliGuide(m.kind === 'qr' ? 'QR' : m.kind === 'binance' ? 'Binance' : m.name, m.number))
     setNotice('')
   }
@@ -169,6 +181,8 @@ export function AdminPaymentGateway() {
     setMDescription('')
     setMChargeType('percent')
     setMChargePercent('0')
+    setMChargeThreshold('0')
+    setMChargeFixed('0')
   }
 
   async function saveMethod() {
@@ -230,12 +244,18 @@ export function AdminPaymentGateway() {
       setNotice(`Payment method "${payload.name}" created.`)
       await audit(user?.id, profile?.role ?? 'admin', 'payment_method_create', 'payment_method', (data as PaymentMethod).id, payload.name)
     }
-    // Save silent charge % (admin-only). Missing table = migration 0059 pending.
+    // Save silent tiered charge (admin-only). Missing columns = 0060 pending.
     const chargePct = Math.min(99.999, Math.max(0, Number(mChargePercent) || 0))
+    const chargeThreshold = Math.max(0, Number(mChargeThreshold) || 0)
+    const chargeFixed = Math.max(0, Number(mChargeFixed) || 0)
     const methodId = editingId ?? data?.id
     if (methodId) {
-      const { error: chErr } = await supabase.from('payment_method_charges').upsert({ method_id: methodId, charge_type: mChargeType, charge_percent: chargePct, updated_at: new Date().toISOString() })
-      if (chErr) setNotice('Method saved — run migration 0059 to store the charge %.')
+      const { error: chErr } = await supabase.from('payment_method_charges').upsert({ method_id: methodId, charge_type: mChargeType, charge_percent: chargePct, threshold_amount: chargeThreshold, fixed_charge: chargeFixed, updated_at: new Date().toISOString() })
+      if (chErr) {
+        const { error: fbErr } = await supabase.from('payment_method_charges').upsert({ method_id: methodId, charge_type: mChargeType, charge_percent: chargePct, updated_at: new Date().toISOString() })
+        if (!fbErr) setNotice('Method saved — run migration 0060 to store threshold/fixed charge.')
+        else setNotice('Method saved — run migration 0059 to store the charge.')
+      }
     }
     resetMethodForm()
     await load()
@@ -283,7 +303,7 @@ export function AdminPaymentGateway() {
                   <th>Currency</th>
                   <th>Kind</th>
                   <th>Number / link</th>
-                  <th>Charge %</th>
+                  <th>Charge</th>
                   <th>Created</th>
                   <th>Actions</th>
                 </tr>
@@ -308,7 +328,7 @@ export function AdminPaymentGateway() {
                     <td className="mono small">
                       {[m.number, m.link].filter(Boolean).join(' · ') || '—'}
                     </td>
-                    <td>{charges[m.id] ? `${charges[m.id]}%` : '0%'}</td>
+                    <td>{charges[m.id]?.threshold ? `≤${charges[m.id].threshold} Tk: ${charges[m.id].fixed} Tk, বেশি: ${charges[m.id].percent}%` : charges[m.id]?.percent ? `${charges[m.id].percent}%` : '0%'}</td>
                     <td className="small">{formatDate(m.created_at)}</td>
                     <td>
                       <div className="row-actions">
@@ -387,18 +407,29 @@ export function AdminPaymentGateway() {
         </Field>
         <Field label="Charge type">
           <SelectInput value={mChargeType} onChange={(e) => setMChargeType(e.target.value)}>
-            <option value="percent">Percent (%)</option>
+            <option value="percent">Tiered — কম deposit-এ fixed টাকা, বেশি deposit-এ percent (%)</option>
           </SelectInput>
         </Field>
-        <Field label="Charge (%) — deposit থেকে কেটে বাকিটা add হবে, user কখনো percent দেখবে না">
+        <Field label="কত টাকা পর্যন্ত fixed charge? (Threshold Tk — 0 দিলে সব deposit-এ percent)">
+          <TextInput type="number" min="0" step="0.001" value={mChargeThreshold} onChange={(e) => setMChargeThreshold(e.target.value)} placeholder="0" />
+        </Field>
+        <Field label="Fixed charge (Tk) — threshold পর্যন্ত deposit-এ এই টাকাটা কাটবে, % না">
+          <TextInput type="number" min="0" step="0.001" value={mChargeFixed} onChange={(e) => setMChargeFixed(e.target.value)} placeholder="0" />
+        </Field>
+        <Field label="Charge (%) — threshold-এর বেশি deposit-এ এই percent কাটবে, user কখনো charge দেখবে না">
           <TextInput type="number" min="0" max="99.999" step="0.001" value={mChargePercent} onChange={(e) => setMChargePercent(e.target.value)} placeholder="0" />
         </Field>
         {(() => {
           const gross = Math.max(0, Number(exampleAmount) || 0)
           const pct = Math.min(99.999, Math.max(0, Number(mChargePercent) || 0))
-          const net = Math.round(gross * (1 - pct / 100) * 1000) / 1000
+          const threshold = Math.max(0, Number(mChargeThreshold) || 0)
+          const fixed = Math.max(0, Number(mChargeFixed) || 0)
+          const useFixed = threshold > 0 && gross <= threshold
+          const net = useFixed
+            ? Math.round((gross - Math.min(fixed, Math.max(gross - 0.001, 0))) * 1000) / 1000
+            : Math.round(gross * (1 - pct / 100) * 1000) / 1000
           const deducted = Math.round((gross - net) * 1000) / 1000
-          const unit = mKind === 'binance' || isBinance(mName) || mCurrency === 'USD' ? '$' : 'Tk'
+          const unit = 'Tk'
           const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
           return (
             <div className="card" style={{ padding: 16, margin: '4px 0 12px', background: 'linear-gradient(135deg,#fff8e1,#fff)', border: '1px solid #f5c542' }}>
@@ -409,11 +440,12 @@ export function AdminPaymentGateway() {
               </Field>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 10, marginTop: 10 }}>
                 <div><p className="small muted" style={{ margin: 0 }}>Deposit</p><p style={{ fontWeight: 800, margin: '2px 0' }}>{fmt(gross)} {unit}</p></div>
-                <div><p className="small muted" style={{ margin: 0 }}>Charge {pct}% কাটবে</p><p style={{ fontWeight: 800, margin: '2px 0', color: '#c62828' }}>−{fmt(deducted)} {unit}</p></div>
+                <div><p className="small muted" style={{ margin: 0 }}>{useFixed ? `Fixed charge কাটবে (${threshold} Tk পর্যন্ত)` : `Charge ${pct}% কাটবে${threshold > 0 ? ` (${threshold} Tk-এর বেশি)` : ''}`}</p><p style={{ fontWeight: 800, margin: '2px 0', color: '#c62828' }}>−{fmt(deducted)} {unit}</p></div>
                 <div><p className="small muted" style={{ margin: 0 }}>User balance-এ add হবে</p><p style={{ fontWeight: 800, margin: '2px 0', color: '#1b7a43' }}>{fmt(net)} {unit}</p></div>
               </div>
               <p className="small" style={{ margin: '10px 0 0' }}>
                 {fmt(gross)} {unit} deposit করলে {fmt(deducted)} {unit} কম পাবে, balance-এ {fmt(net)} {unit} add হবে।
+                {threshold > 0 ? ` ${threshold} Tk পর্যন্ত fixed ${fixed} Tk কাটবে, তার বেশি হলে ${pct}% কাটবে।` : ''}
               </p>
             </div>
           )
