@@ -126,10 +126,10 @@ export function WalletPage({ section }: { section?: WalletTab } = {}) {
           existing standalone pay page. Hidden on desktop Withdraw. */}
       {(!separate || section === 'deposit') && (
         <button type="button" className="live-payment-btn" onClick={() => navigate('/live-payment')}>
-          <span className="live-payment-ico"><Zap size={20} strokeWidth={2.4} /></span>
+          <span className="live-payment-ico"><Zap size={24} strokeWidth={2.4} /></span>
           <span className="live-payment-main">
             <span className="live-payment-title">Live Payment</span>
-            <span className="live-payment-sub">Secure checkout · instant verify</span>
+            <span className="live-payment-sub">Tap to deposit · secure checkout · instant verify</span>
           </span>
           <span className="live-pay-live live-payment-badge"><span className="live-dot" aria-hidden="true" /> LIVE</span>
           <ArrowRight size={19} strokeWidth={2.6} />

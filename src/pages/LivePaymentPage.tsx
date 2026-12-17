@@ -26,9 +26,8 @@ const T = {
     checkout: 'Secure checkout',
     invoice: 'Invoice',
     choose: 'Choose payment method',
-    amount: 'Amount to add',
+    autoAmount: 'Amount adds automatically from your TrxID',
     min: 'Minimum deposit',
-    total: 'Order total',
     balance: 'Deposit balance',
     continueWith: 'Continue with',
     terms: 'By continuing, you agree to our',
@@ -45,9 +44,8 @@ const T = {
     checkout: 'নিরাপদ চেকআউট',
     invoice: 'ইনভয়েস',
     choose: 'পেমেন্ট মাধ্যম বেছে নিন',
-    amount: 'যোগ করার পরিমাণ',
+    autoAmount: 'TrxID থেকে টাকার পরিমাণ অটোমেটিক যোগ হবে',
     min: 'সর্বনিম্ন ডিপোজিট',
-    total: 'মোট পরিমাণ',
     balance: 'ডিপোজিট ব্যালান্স',
     continueWith: 'এগিয়ে যান',
     terms: 'এগিয়ে গেলে আপনি আমাদের',
@@ -86,7 +84,6 @@ export function LivePaymentPage() {
   const [methods, setMethods] = useState<PaymentMethod[]>([])
   const [wallet, setWallet] = useState<WalletType | null>(null)
   const [minDeposit, setMinDeposit] = useState(0)
-  const [amount, setAmount] = useState('')
   const [selectedId, setSelectedId] = useState('')
   const [loading, setLoading] = useState(true)
   const liveTick = useLiveTick()
@@ -107,7 +104,6 @@ export function LivePaymentPage() {
       setWallet(w)
       const min = settingNum(st, 'min_deposit', 0)
       setMinDeposit(min)
-      setAmount((prev) => prev || String(min > 0 ? min : 100))
       setSelectedId((prev) => (m.some((x) => x.id === prev) ? prev : (m[0]?.id ?? '')))
       setLoading(false)
     })()
@@ -117,8 +113,6 @@ export function LivePaymentPage() {
   if (loading) return <Spinner />
 
   const selected = methods.find((m) => m.id === selectedId) ?? null
-  const amountNum = Number(amount) || 0
-  const belowMin = minDeposit > 0 && amountNum < minDeposit
   const goPay = (m: PaymentMethod) => navigate(`/pay/${m.id}`)
 
   return (
@@ -175,36 +169,25 @@ export function LivePaymentPage() {
               ))}
             </div>
 
-            <label className="live-pay-amount">
-              <span>{t.amount}{minDeposit > 0 ? ` · ${t.min} ${formatTaka(minDeposit)}` : ''}</span>
-              <span className="live-pay-amount-box">
-                <span aria-hidden="true">৳</span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={minDeposit || 0}
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  aria-label={t.amount}
-                />
-              </span>
-            </label>
 
             <div className="live-pay-summary">
               <div className="live-pay-row">
                 <span>{t.balance}</span>
                 <strong>{formatTaka(wallet?.publisher_balance ?? 0)}</strong>
               </div>
-              <div className="live-pay-row live-pay-total">
-                <span>{t.total}</span>
-                <strong>BDT {amountNum.toFixed(2)}</strong>
-              </div>
+              {minDeposit > 0 ? (
+                <div className="live-pay-row live-pay-min">
+                  <span>{t.min}</span>
+                  <strong>{formatTaka(minDeposit)}</strong>
+                </div>
+              ) : null}
+              <p className="live-pay-auto-note">{t.autoAmount}</p>
             </div>
 
             <button
               type="button"
               className="live-pay-continue"
-              disabled={!selected || belowMin || amountNum <= 0}
+              disabled={!selected}
               onClick={() => selected && goPay(selected)}
             >
               {t.continueWith} {selected?.name ?? ''} <ArrowRight size={19} strokeWidth={2.6} />

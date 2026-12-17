@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { FormEvent } from 'react'
-import { ArrowLeft, Check, CheckCircle2, ChevronRight, Copy, QrCode, Wallet, X } from 'lucide-react'
+import { ArrowLeft, Check, CheckCircle2, Copy, QrCode, Wallet, X } from 'lucide-react'
 import { depositVerifyErrorMessage, invokeDepositVerify, supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { fetchPaymentMethods, fetchSettings, settingNum } from '../lib/data'
@@ -439,41 +439,6 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
       {error ? <Notice tone="error">{error}</Notice> : null}
 
       <Card>
-        <h3>Payment methods</h3>
-        {methods.length === 0 ? (
-          <EmptyState title="No payment methods yet" body="The admin has not set up a payment method. Please check back later." />
-        ) : (
-          <>
-          {minDeposit > 0 ? <Notice tone="info">Minimum deposit {formatTaka(minDeposit)} — এর কম পাঠালে credit হবে না।</Notice> : null}
-          {methods.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className="method-card"
-              onClick={() => navigate(`/pay/${m.id}`)}
-            >
-              <span className="list-row-ico">
-                {m.image_url || m.kind === 'binance' ? (
-                  <img src={m.image_url ?? BINANCE_ICON_URL} alt={`${m.name} icon`} className="method-icon-img" />
-                ) : (
-                  <Icon3D icon={m.kind === 'qr' ? QrCode : Wallet} tone="navy" size="sm" />
-                )}
-              </span>
-              <span className="list-row-main">
-                <span className="list-row-title">{m.name}</span>
-                <span className="list-row-sub">
-                  {m.kind === 'auto' ? 'Auto — verify with TrxID' : m.kind === 'binance' ? '$ USD · Binance — Transaction ID only' : 'QR — verify with your phone number'}
-                  {m.number ? ` · ${m.number}` : ''}
-                </span>
-              </span>
-              <ChevronRight className="method-card-chev" size={20} />
-            </button>
-          ))}
-          </>
-        )}
-      </Card>
-
-      <Card className="mt">
         <h3>My deposits</h3>
         {deposits.length === 0 ? (
           <EmptyState title="No deposits yet" body="Your deposits will appear here once submitted." />
