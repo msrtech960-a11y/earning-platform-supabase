@@ -13,7 +13,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useLiveTick } from '../lib/liveSync'
 import type { Task, VideoCampaign } from '../lib/types'
-import { ActionBadges, PlatformIcon, VpnBadge } from '../components/VideoCampaigns'
+import { ActionBadges, PlatformIcon, VpnBadge, WatchBadge } from '../components/VideoCampaigns'
 import { ConnectionBadge } from '../components/ConnectionMode'
 import { DeviceBadge } from '../components/DeviceTarget'
 import { taskCategory } from './CreateTaskPage'
@@ -117,6 +117,7 @@ export function FindJobsPage() {
                 <span className="vc-job-chips">
                   <VpnBadge required={c.vpn_required} note={c.vpn_note} />
                   <DeviceBadge row={c} />
+                  <WatchBadge row={c} />
                   <ActionBadges actions={c.required_actions} />
                 </span>
                 <span className="vc-job-progress">

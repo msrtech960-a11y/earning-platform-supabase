@@ -225,7 +225,7 @@ export function TasksPage() {
       setDeleting(null)
       setError(
         res?.reason === 'pending_submissions'
-          ? `This task has ${res.pending_count ?? 0} pending submission(s). Approve or reject them first, then delete.`
+          ? 'Delete with pending submissions is not active yet — migration 0058 must be run first.'
           : e?.message?.includes('delete_task') || e?.message?.includes('schema cache')
             ? 'Delete is not active yet — migrations 0040 + 0041 must be run first.'
             : e?.message ?? 'Could not delete this task.',
@@ -627,7 +627,7 @@ export function TasksPage() {
               <p>
                 {taskSubs[deleting.id]?.approved ?? 0} completed · {taskSubs[deleting.id]?.total ?? 0} submissions
                 {reviewSubs.some((s) => s.task_id === deleting.id && s.status === 'pending')
-                  ? ' — pending submissions must be approved or rejected first.'
+                  ? ' — pending submissions will be rejected automatically.'
                   : '.'}
               </p>
             </>

@@ -273,6 +273,60 @@ export function ActionBadges({ actions }: { actions: string[] | null | undefined
   )
 }
 
+export type WatchMinutes = number | null
+export const WATCH_OPTIONS: { value: WatchMinutes; label: string }[] = [
+  { value: null, label: 'No limit' },
+  { value: 1, label: '1 min' },
+  { value: 2, label: '2 min' },
+  { value: 3, label: '3 min' },
+  { value: 5, label: '5 min' },
+  { value: 10, label: '10 min' },
+  { value: 0, label: 'Full video' },
+]
+export function watchLabel(minutes: number | null | undefined): string | null {
+  if (minutes === null || minutes === undefined) return null
+  return minutes === 0 ? 'Watch full video' : `Watch ${minutes} min`
+}
+export function WatchBadge({ row }: { row: { watch_minutes?: number | null } }) {
+  const label = watchLabel(row.watch_minutes)
+  if (!label) return null
+  return (
+    <span className="vc-vpn-chip watch-chip">
+      <Timer size={14} strokeWidth={2.7} /> {label}
+    </span>
+  )
+}
+export function WatchDurationPicker({ value, onChange }: {
+  value: WatchMinutes
+  onChange: (v: WatchMinutes) => void
+}) {
+  return (
+    <div className="watch-picker">
+      <div className="chip-row" role="radiogroup" aria-label="Watch duration">
+        {WATCH_OPTIONS.map((o) => (
+          <button key={o.label} type="button" role="radio" aria-checked={value === o.value}
+            className={`chip${value === o.value ? ' chip-active' : ''}`}
+            onClick={() => onChange(o.value)}>
+            <Timer size={14} className="inline-ico" /> {o.label}
+          </button>
+        ))}
+      </div>
+      {value !== null ? (
+        <div className="conn-preview"><span>Worker will see</span><WatchBadge row={{ watch_minutes: value }} /></div>
+      ) : null}
+    </div>
+  )
+}
+async function saveWatchMinutes(campaignId: string, minutes: WatchMinutes): Promise<string> {
+  const { data, error } = await supabase.rpc('set_watch_minutes', {
+    p_campaign_id: campaignId,
+    p_minutes: minutes,
+  })
+  if (error) return 'Watch duration is not active yet — migration 0058 must be run first.'
+  const result = data as RpcResult | null
+  return result?.ok ? '' : `Watch duration could not be saved (${result?.reason ?? 'unknown error'}).`
+}
+
 export function VideoCampaigns({ publisher }: { publisher: boolean }) {
   return publisher ? <PublisherCampaigns /> : <WorkerCampaigns />
 }
@@ -314,6 +368,7 @@ function PublisherCampaigns() {
   const [vpnRequired, setVpnRequired] = useState(false)
   const [vpnNote, setVpnNote] = useState('')
   const [deviceTarget, setDeviceTarget] = useState<DeviceTarget>('both')
+  const [watchMinutes, setWatchMinutes] = useState<WatchMinutes>(null)
   const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
 
   // Live total from the server (total only — proof fee stays hidden).
@@ -509,8 +564,12 @@ function PublisherCampaigns() {
       }
       return setError(`Could not create the campaign (${result?.reason ?? 'unknown error'}).`)
     }
+    let watchNote = ''
+    if (watchMinutes !== null && result.campaign_id) {
+      watchNote = await saveWatchMinutes(String(result.campaign_id), watchMinutes)
+    }
     setMsg(
-      `Campaign created and live for workers! ${formatTaka(Number(result.total_cost ?? totalCost))} was deducted from your balance.`,
+      `Campaign created and live for workers! ${formatTaka(Number(result.total_cost ?? totalCost))} was deducted from your balance.${watchNote ? ` ${watchNote}` : ''}`,
     )
     setTitle('')
     setLink('')
@@ -520,6 +579,7 @@ function PublisherCampaigns() {
     setVpnRequired(false)
     setVpnNote('')
     setDeviceTarget('both')
+    setWatchMinutes(null)
     setImageState({ file: null, removed: false })
     await load()
   }
@@ -592,7 +652,7 @@ function PublisherCampaigns() {
       setDeleting(null)
       return setError(
         result?.reason === 'pending_submissions'
-          ? `This campaign has ${Number(result.pending_count ?? 0)} pending submission(s). Approve or reject them first, then delete.`
+          ? 'Delete with pending submissions is not active yet — migration 0058 must be run first.'
           : `Could not delete the campaign (${result?.reason ?? 'unknown error'}).`,
       )
     }
@@ -670,6 +730,12 @@ function PublisherCampaigns() {
               </button>
             ))}
           </div>
+
+          <div className="vc-step conn-edit-step">
+            <span className="vc-step-title">Watch duration</span>
+            <span className="vc-step-hint">optional — how long the worker watches</span>
+          </div>
+          <WatchDurationPicker value={watchMinutes} onChange={setWatchMinutes} />
 
           <div className="vc-step">
             <span className="vc-step-num">3</span>
@@ -910,6 +976,7 @@ function PublisherCampaigns() {
                   <ActionBadges actions={c.required_actions} />
                   <VpnBadge required={c.vpn_required} note={c.vpn_note} />
                   <DeviceBadge row={c} />
+                  <WatchBadge row={c} />
                 </div>
                 <div className="row-actions">
                   <Button tone="ghost" className="btn-sm" onClick={() => setEditingId(editingId === c.id ? '' : c.id)}>
@@ -979,7 +1046,7 @@ function PublisherCampaigns() {
               <p>
                 {deleting.completed_count ?? 0} of {deleting.quantity ?? 0} tasks completed
                 {submissions.some((s) => s.campaign_id === deleting.id && s.status === 'pending')
-                  ? ' — pending submissions must be approved or rejected first.'
+                  ? ' — pending submissions will be rejected automatically.'
                   : '.'}
               </p>
               {refundEstimate(deleting) > 0 ? (
@@ -1008,6 +1075,7 @@ function CampaignEditPanel({ campaign, onDone, onError }: {
   const [vpnRequired, setVpnRequired] = useState(!!campaign.vpn_required)
   const [vpnNote, setVpnNote] = useState(campaign.vpn_note ?? '')
   const [deviceTarget, setDeviceTarget] = useState<DeviceTarget>(rowDeviceTarget(campaign))
+  const [watchMinutes, setWatchMinutes] = useState<WatchMinutes>(campaign.watch_minutes ?? null)
   const [acts, setActs] = useState<string[]>(campaign.required_actions ?? ['view'])
   const [imageState, setImageState] = useState<CampaignImageState>({ file: null, removed: false })
   const [busy, setBusy] = useState(false)
@@ -1058,7 +1126,10 @@ function CampaignEditPanel({ campaign, onDone, onError }: {
     if ((newImageUrl || imageState.removed) && campaign.image_url) {
       await deleteCampaignImage(campaign.image_url)
     }
-    await onDone('Campaign updated and republished — workers see the new version now.')
+    const watchNote = watchMinutes !== (campaign.watch_minutes ?? null)
+      ? await saveWatchMinutes(campaign.id, watchMinutes)
+      : ''
+    await onDone(`Campaign updated and republished — workers see the new version now.${watchNote ? ` ${watchNote}` : ''}`)
   }
 
   return (
@@ -1112,6 +1183,11 @@ function CampaignEditPanel({ campaign, onDone, onError }: {
           </Field>
         ) : null}
       </div>
+      <div className="vc-step conn-edit-step">
+        <span className="vc-step-title">Watch duration</span>
+        <span className="vc-step-hint">optional — how long the worker watches</span>
+      </div>
+      <WatchDurationPicker value={watchMinutes} onChange={setWatchMinutes} />
       <div className="vc-step conn-edit-step">
         <span className="vc-step-title">Device</span>
         <span className="vc-step-hint">optional — mobile, computer or both</span>
@@ -1385,6 +1461,7 @@ function WorkerCampaigns() {
                 <span className="vc-job-chips">
                   <VpnBadge required={c.vpn_required} note={c.vpn_note} />
                   <DeviceBadge row={c} />
+                  <WatchBadge row={c} />
                   <ActionBadges actions={c.required_actions} />
                 </span>
                 <span className="vc-job-progress">

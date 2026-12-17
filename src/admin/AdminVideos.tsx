@@ -113,7 +113,7 @@ export function AdminVideos() {
     const r = data as { ok?: boolean; reason?: string; refund?: number; pending_count?: number } | null
     if (err || !r?.ok) {
       setError(r?.reason === 'pending_submissions'
-        ? `Cannot delete yet — ${r.pending_count ?? ''} pending submission(s) must be reviewed first.`
+        ? 'Delete with pending submissions is not active yet — migration 0058 must be run first.'
         : err?.message ?? `Delete failed (${r?.reason ?? 'unknown'})`)
       return
     }

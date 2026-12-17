@@ -4286,6 +4286,8 @@ body.is-native .tasks-page .worker-task-card .task-reward,body.is-native .videos
 .dev-tile-computer .conn-tile-check{background:#7c3aed}
 .dev-tile-both.conn-tile-active{border-color:#0d9488;background:linear-gradient(160deg,#f0fdfa,#ccfbf1);box-shadow:0 10px 22px -12px rgba(13,148,136,.65)}
 .dev-tile-both .conn-tile-check{background:#0d9488}
+.watch-chip{background:linear-gradient(145deg,#f59e0b,#d97706);color:#fff;border:1px solid #d97706;box-shadow:0 6px 14px rgba(217,119,6,.32),inset 0 1px 0 rgba(255,255,255,.45)}
+.watch-picker{margin:2px 0 14px}
 .dev-chip-mobile{background:linear-gradient(145deg,#3b82f6,#1d4ed8);color:#fff;border:1px solid #1d4ed8;box-shadow:0 6px 14px rgba(29,78,216,.32),inset 0 1px 0 rgba(255,255,255,.45)}
 .dev-chip-computer{background:linear-gradient(145deg,#8b5cf6,#6d28d9);color:#fff;border:1px solid #6d28d9;box-shadow:0 6px 14px rgba(109,40,217,.32),inset 0 1px 0 rgba(255,255,255,.45)}
 .dev-chip-both{background:linear-gradient(145deg,#14b8a6,#0f766e);color:#fff;border:1px solid #0f766e;box-shadow:0 6px 14px rgba(15,118,110,.32),inset 0 1px 0 rgba(255,255,255,.45)}

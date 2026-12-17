@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useLiveTick } from '../lib/liveSync'
 import { showInterstitialAd } from '../services/admob.service'
-import { ActionBadges, PlatformIcon, VpnBadge, campaignOpenLabel, compressProof } from '../components/VideoCampaigns'
+import { ActionBadges, PlatformIcon, VpnBadge, WatchBadge, campaignOpenLabel, compressProof } from '../components/VideoCampaigns'
 import { DeviceBadge, DeviceNote } from '../components/DeviceTarget'
 import type { VideoCampaign, VideoCampaignSubmission } from '../lib/types'
 import { Button, Card, EmptyState, Icon3D, Notice, Spinner, formatDate, formatTaka, statusBadge } from '../components/ui'
@@ -123,6 +123,7 @@ export function VideoCampaignDetailPage() {
         <div className="vc-job-chips">
           <VpnBadge required={campaign.vpn_required} note={campaign.vpn_note} />
           <DeviceBadge row={campaign} />
+          <WatchBadge row={campaign} />
           <ActionBadges actions={actions} />
         </div>
         <div className="vc-job-progress">
