@@ -69,6 +69,8 @@ export function AdminPaymentGateway() {
   const [charges, setCharges] = useState<Record<string, number>>({})
   const [mChargeType, setMChargeType] = useState('percent')
   const [mChargePercent, setMChargePercent] = useState('0')
+  // Charge example calculator (admin only): deposit amount -> deducted -> net
+  const [exampleAmount, setExampleAmount] = useState('500')
 
   useEffect(() => {
     void load()
@@ -391,6 +393,31 @@ export function AdminPaymentGateway() {
         <Field label="Charge (%) — deposit থেকে কেটে বাকিটা add হবে, user কখনো percent দেখবে না">
           <TextInput type="number" min="0" max="99.999" step="0.001" value={mChargePercent} onChange={(e) => setMChargePercent(e.target.value)} placeholder="0" />
         </Field>
+        {(() => {
+          const gross = Math.max(0, Number(exampleAmount) || 0)
+          const pct = Math.min(99.999, Math.max(0, Number(mChargePercent) || 0))
+          const net = Math.round(gross * (1 - pct / 100) * 1000) / 1000
+          const deducted = Math.round((gross - net) * 1000) / 1000
+          const unit = mKind === 'binance' || isBinance(mName) || mCurrency === 'USD' ? '$' : 'Tk'
+          const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+          return (
+            <div className="card" style={{ padding: 16, margin: '4px 0 12px', background: 'linear-gradient(135deg,#fff8e1,#fff)', border: '1px solid #f5c542' }}>
+              <p style={{ fontWeight: 800, margin: '0 0 4px' }}>Charge example — কত টাকা কম পাবে?</p>
+              <p className="small muted" style={{ margin: '0 0 10px' }}>শুধু Admin দেখবে, user কখনো এই হিসাব দেখবে না।</p>
+              <Field label={`Deposit amount (${unit})`}>
+                <TextInput type="number" min="0" step="0.001" value={exampleAmount} onChange={(e) => setExampleAmount(e.target.value)} placeholder="500" />
+              </Field>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 10, marginTop: 10 }}>
+                <div><p className="small muted" style={{ margin: 0 }}>Deposit</p><p style={{ fontWeight: 800, margin: '2px 0' }}>{fmt(gross)} {unit}</p></div>
+                <div><p className="small muted" style={{ margin: 0 }}>Charge {pct}% কাটবে</p><p style={{ fontWeight: 800, margin: '2px 0', color: '#c62828' }}>−{fmt(deducted)} {unit}</p></div>
+                <div><p className="small muted" style={{ margin: 0 }}>User balance-এ add হবে</p><p style={{ fontWeight: 800, margin: '2px 0', color: '#1b7a43' }}>{fmt(net)} {unit}</p></div>
+              </div>
+              <p className="small" style={{ margin: '10px 0 0' }}>
+                {fmt(gross)} {unit} deposit করলে {fmt(deducted)} {unit} কম পাবে, balance-এ {fmt(net)} {unit} add হবে।
+              </p>
+            </div>
+          )
+        })()}
         <Field label="Description / guideline (Bengali)">
           <textarea
             className="input"
