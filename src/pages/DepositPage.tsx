@@ -23,7 +23,7 @@ import {
   EmptyState,
   Field,
   formatDate,
-  formatTaka,
+  formatDepositTaka,
   Icon3D,
   Notice,
   PageHead,
@@ -369,7 +369,7 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
               <div className="verify-anim">
                 <div className="verify-badge verify-badge-ok"><Check size={30} strokeWidth={3} /></div>
                 <p className="verify-anim-title">Verified</p>
-                <p className="verify-anim-amount">{formatTaka(Number(verifyResult.amount ?? 0))}</p>
+                <p className="verify-anim-amount">{formatDepositTaka(Number(verifyResult.amount ?? 0))}</p>
                 <p className="verify-anim-sub">
                   Added to your wallet.
                   {verifyResult.credited === false
@@ -399,7 +399,7 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
                 <div className="verify-badge verify-badge-bad"><X size={30} strokeWidth={3} /></div>
                 <p className="verify-anim-title">Below minimum deposit</p>
                 <p className="verify-anim-sub">
-                  Minimum deposit {formatTaka(Number(verifyResult.min_deposit ?? minDeposit))} — you sent {formatTaka(Number(verifyResult.amount ?? 0))}. Please contact support.
+                  Minimum deposit {formatDepositTaka(Number(verifyResult.min_deposit ?? minDeposit))} — you sent {formatDepositTaka(Number(verifyResult.amount ?? 0))}. Please contact support.
                 </p>
               </div>
             ) : null}
@@ -454,7 +454,7 @@ export function DepositPage({ standalone = false }: { standalone?: boolean } = {
                 </div>
               </div>
               <span className="list-row-amount">
-                {d.status === 'pending' && d.amount <= 0.01 ? '—' : formatTaka(d.amount)}
+                {d.status === 'pending' && d.amount <= 0.01 ? '—' : formatDepositTaka(d.amount)}
               </span>
               {statusBadge(d.status)}
               {d.verified ? <span className="small muted">Verified</span> : null}

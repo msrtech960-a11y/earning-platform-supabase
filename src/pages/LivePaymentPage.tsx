@@ -14,7 +14,7 @@ import { fetchPaymentMethods, fetchSettings, fetchWallet, settingNum } from '../
 import { useLiveTick } from '../lib/liveSync'
 import { BINANCE_ICON_URL } from '../lib/paymentGuide'
 import type { PaymentMethod, Wallet as WalletType } from '../lib/types'
-import { EmptyState, formatTaka, Icon3D, Spinner } from '../components/ui'
+import { EmptyState, formatDepositTaka, Icon3D, Spinner } from '../components/ui'
 
 const LOGO_URL =
   'https://tqcglkcnmusjdrtwkjvo.supabase.co/storage/v1/object/public/site-images/tazup-icon.png'
@@ -173,12 +173,12 @@ export function LivePaymentPage() {
             <div className="live-pay-summary">
               <div className="live-pay-row">
                 <span>{t.balance}</span>
-                <strong>{formatTaka(wallet?.publisher_balance ?? 0)}</strong>
+                <strong>{formatDepositTaka(wallet?.publisher_balance ?? 0)}</strong>
               </div>
               {minDeposit > 0 ? (
                 <div className="live-pay-row live-pay-min">
                   <span>{t.min}</span>
-                  <strong>{formatTaka(minDeposit)}</strong>
+                  <strong>{formatDepositTaka(minDeposit)}</strong>
                 </div>
               ) : null}
               <p className="live-pay-auto-note">{t.autoAmount}</p>

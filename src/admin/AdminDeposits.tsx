@@ -12,7 +12,7 @@ import {
   SelectInput,
   Spinner,
   formatDate,
-  formatTaka,
+  formatDepositTaka,
   statusBadge,
 } from '../components/ui'
 import type { Deposit, DepositKind, DepositStatus, ReaderPayment } from '../lib/types'
@@ -104,7 +104,7 @@ export function AdminDeposits() {
       setNotice(
         `Deposit ${d.trx_id} ${status}. ${approve ? 'Wallet credit runs in the money Edge Function — no balance was changed here.' : ''}`,
       )
-      await audit(user?.id, profile?.role ?? 'admin', `deposit_${status}`, 'deposit', d.id, `${d.trx_id} · ${formatTaka(Number(d.amount))}`)
+      await audit(user?.id, profile?.role ?? 'admin', `deposit_${status}`, 'deposit', d.id, `${d.trx_id} · ${formatDepositTaka(Number(d.amount))}`)
       await load()
     }
     setBusyId(null)
@@ -164,7 +164,7 @@ export function AdminDeposits() {
                     <tr key={d.id}>
                       <td className="mono small">{d.trx_id}</td>
                       <td className="mono small">{d.user_email ?? d.user_id}</td>
-                      <td>{formatTaka(Number(d.amount))}</td>
+                      <td>{formatDepositTaka(Number(d.amount))}</td>
                       <td className="small">
                         {d.method_name} · {d.kind}
                       </td>
@@ -179,7 +179,7 @@ export function AdminDeposits() {
                               {reader ? (
                                 <>
                                   <div>
-                                    Reader: {formatTaka(Number(reader.amount))} · {reader.method ?? '—'} ·{' '}
+                                    Reader: {formatDepositTaka(Number(reader.amount))} · {reader.method ?? '—'} ·{' '}
                                     {reader.sender ?? '—'}
                                   </div>
                                   <div>

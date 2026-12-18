@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { WalletTransaction } from '../lib/types'
-import { formatDate, formatTaka } from './ui'
+import { formatDate, formatDepositTaka, formatTaka } from './ui'
 
 const NEGATIVE_TYPES = new Set(['withdrawal', 'boost_fund', 'video_post_fee', 'verification_fee'])
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -79,7 +79,7 @@ export function TransactionRows({ txns }: { txns: WalletTransaction[] }) {
               <div className="list-row-sub">{parts.join(' · ')}</div>
             </div>
             <span className={`list-row-amount ${neg ? 'amount-neg' : 'amount-pos'}`}>
-              {neg ? '−' : '+'}{formatTaka(amt)}
+              {neg ? '−' : '+'}{t.type === 'deposit' ? formatDepositTaka(amt) : formatTaka(amt)}
             </span>
           </div>
         )

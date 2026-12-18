@@ -5,7 +5,7 @@ import {
   ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ClipboardList, Users, Wallet,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { Card, EmptyState, PageHead, Spinner, formatDate, formatTaka, statusBadge } from '../components/ui'
+import { Card, EmptyState, PageHead, Spinner, formatDate, formatDepositTaka, formatTaka, statusBadge } from '../components/ui'
 import type { Deposit, Profile, Withdrawal } from '../lib/types'
 
 async function countRows(table: string, column?: string, value?: string): Promise<number> {
@@ -54,7 +54,7 @@ function MoneyChart({ series }: { series: DayPoint[] }) {
   return (
     <div className="mf">
       <div className="mf-totals">
-        <span className="mf-total dep"><i />Deposits<b>{formatTaka(totDep)}</b></span>
+        <span className="mf-total dep"><i />Deposits<b>{formatDepositTaka(totDep)}</b></span>
         <span className="mf-total wd"><i />Withdrawals<b>{formatTaka(totWd)}</b></span>
         <span className={`mf-total net${totDep - totWd < 0 ? ' neg' : ''}`}>Net<b>{totDep - totWd < 0 ? '−' : '+'}{formatTaka(Math.abs(totDep - totWd))}</b></span>
       </div>
@@ -80,7 +80,7 @@ function MoneyChart({ series }: { series: DayPoint[] }) {
               <rect x={cx - bw - 2} y={T + plotH - dh} width={bw} height={dh} rx={Math.min(6, bw / 2)} fill="url(#mfDep)" className="mf-bar" style={{ animationDelay: `${i * 35}ms` }} />
               <rect x={cx + 2} y={T + plotH - wh} width={bw} height={wh} rx={Math.min(6, bw / 2)} fill="url(#mfWd)" className="mf-bar" style={{ animationDelay: `${i * 35 + 50}ms` }} />
               {i % 2 === 0 || i === series.length - 1 ? <text x={cx} y={H - 12} textAnchor="middle" className={i === sel ? 'mf-xlabel on' : 'mf-xlabel'}>{p.label}</text> : null}
-              <title>{`${p.label} · Deposits ${formatTaka(p.deposits)} · Withdrawals ${formatTaka(p.withdrawals)}`}</title>
+              <title>{`${p.label} · Deposits ${formatDepositTaka(p.deposits)} · Withdrawals ${formatTaka(p.withdrawals)}`}</title>
             </g>
           )
         })}
@@ -88,7 +88,7 @@ function MoneyChart({ series }: { series: DayPoint[] }) {
       {d ? (
         <div className="mf-detail" aria-live="polite">
           <b>{d.label}</b>
-          <span className="dep"><i />{formatTaka(d.deposits)}</span>
+          <span className="dep"><i />{formatDepositTaka(d.deposits)}</span>
           <span className="wd"><i />{formatTaka(d.withdrawals)}</span>
           <span className="mf-users">{d.users} new user{d.users === 1 ? '' : 's'}</span>
         </div>
@@ -214,7 +214,7 @@ export function AdminOverview() {
             <div className="list-row" key={d.id}>
               <div className="list-row-main"><div className="list-row-title">{names[d.user_id] ?? d.user_email ?? 'User'}</div>
                 <div className="list-row-sub">{d.method_name} · {formatDate(d.created_at)}</div></div>
-              <div className="list-row-amount">{formatTaka(Number(d.amount))}</div>{statusBadge(d.status)}
+              <div className="list-row-amount">{formatDepositTaka(Number(d.amount))}</div>{statusBadge(d.status)}
             </div>))}
         </Card>
         <Card>

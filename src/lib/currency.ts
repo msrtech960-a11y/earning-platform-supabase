@@ -97,3 +97,25 @@ export function formatMoney(taka: number): string {
     maximumFractionDigits: 3,
   })} Tk`
 }
+
+/**
+ * Deposit amounts (William 2026-12-18): never show .000 — trim trailing
+ * zeros (500 Tk, 450.5 Tk). Real decimals still show (450.555 Tk).
+ * Rewards keep formatMoney's 3 decimals. USD display also trims.
+ */
+export function formatDepositMoney(taka: number): string {
+  if (currency === 'USD' && usdRate > 0) {
+    const usd = taka / usdRate
+    const abs = Math.abs(usd)
+    const digits = abs === 0 || abs >= 0.1 ? 3 : abs >= 0.01 ? 4 : 5
+    return `$${usd.toLocaleString('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: digits,
+    })}`
+  }
+  const rounded = Math.round(taka * 1000) / 1000
+  return `${rounded.toLocaleString('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 3,
+  })} Tk`
+}

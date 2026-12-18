@@ -430,7 +430,7 @@ export function AdminPaymentGateway() {
             : Math.round(gross * (1 - pct / 100) * 1000) / 1000
           const deducted = Math.round((gross - net) * 1000) / 1000
           const unit = 'Tk'
-          const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+          const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 3 })
           return (
             <div className="card" style={{ padding: 16, margin: '4px 0 12px', background: 'linear-gradient(135deg,#fff8e1,#fff)', border: '1px solid #f5c542' }}>
               <p style={{ fontWeight: 800, margin: '0 0 4px' }}>Charge example — কত টাকা কম পাবে?</p>

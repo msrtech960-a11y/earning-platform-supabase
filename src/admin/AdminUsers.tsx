@@ -15,6 +15,7 @@ import {
   TextInput,
   VerifiedBadge,
   formatDate,
+  formatDepositTaka,
   formatTaka,
   statusBadge,
 } from '../components/ui'
@@ -463,7 +464,7 @@ function AdminUserDetail({
         <StatCard label="Earning balance" value={formatTaka(Number(data.wallet?.balance ?? 0))} />
         <StatCard label="Deposit balance" value={formatTaka(Number(data.wallet?.publisher_balance ?? 0))} />
         <StatCard label="Total earned" value={formatTaka(Number(data.wallet?.total_earned ?? 0))} />
-        <StatCard label="Total deposit" value={formatTaka(totalDeposit)} sub={`${data.deposits.length} deposit(s)`} />
+        <StatCard label="Total deposit" value={formatDepositTaka(totalDeposit)} sub={`${data.deposits.length} deposit(s)`} />
         <StatCard label="Total withdrawn" value={formatTaka(totalWithdraw)} sub={`${data.withdrawals.length} withdrawal(s)`} />
         <StatCard label="Completed earning" value={formatTaka(completedEarning)} sub={`${approvedTaskSubs.length + approvedVcSubs.length} approved`} />
         <StatCard label="Created / boosted" value={String(createdCount)} sub={`${formatTaka(boostSpent)} boost spend`} />
@@ -561,7 +562,7 @@ function AdminUserDetail({
               </thead>
               <tbody>
                 {data.deposits.map((d) => (
-                  <tr key={d.id}><td>Deposit</td><td>{d.method_name}</td><td>{formatTaka(Number(d.amount))}</td><td>{statusBadge(d.status)}</td><td className="small">{formatDate(d.created_at)}</td></tr>
+                  <tr key={d.id}><td>Deposit</td><td>{d.method_name}</td><td>{formatDepositTaka(Number(d.amount))}</td><td>{statusBadge(d.status)}</td><td className="small">{formatDate(d.created_at)}</td></tr>
                 ))}
                 {data.withdrawals.map((w) => (
                   <tr key={w.id}><td>Withdraw</td><td>{w.method}</td><td>{formatTaka(Number(w.amount))}</td><td>{statusBadge(w.status)}</td><td className="small">{formatDate(w.created_at)}</td></tr>

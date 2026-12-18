@@ -8,7 +8,7 @@ import {
   PageHead,
   Spinner,
   formatDate,
-  formatTaka,
+  formatDepositTaka,
   statusBadge,
 } from '../components/ui'
 import type { Deposit, ReaderPayment } from '../lib/types'
@@ -80,7 +80,7 @@ export function AdminReaderPayments() {
                   return (
                     <tr key={r.trx_id}>
                       <td className="mono small">{r.trx_id}</td>
-                      <td>{formatTaka(Number(r.amount))}</td>
+                      <td>{formatDepositTaka(Number(r.amount))}</td>
                       <td className="mono small">{r.sender ?? '—'}</td>
                       <td className="small">{r.method ?? '—'}</td>
                       <td className="small">{r.sim_slot ?? '—'}</td>

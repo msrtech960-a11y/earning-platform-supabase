@@ -15,7 +15,7 @@ import {
   EmptyState,
   Field,
   formatDate,
-  formatTaka,
+  formatDepositTaka,
   Notice,
   PageHead,
   SelectInput,
@@ -207,7 +207,7 @@ export function ManualDepositPage() {
                 </div>
                 <div className="list-row-sub">{formatDate(d.created_at)}</div>
               </div>
-              <span className="list-row-amount">{formatTaka(d.amount)}</span>
+              <span className="list-row-amount">{formatDepositTaka(d.amount)}</span>
               {statusBadge(d.status)}
             </div>
           ))

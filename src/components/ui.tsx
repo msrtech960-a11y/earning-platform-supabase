@@ -8,7 +8,7 @@ import { BadgeCheck, CircleAlert, Inbox, Info, Trash2, TriangleAlert, X } from '
 import type { LucideIcon } from 'lucide-react'
 import type { Profile } from '../lib/types'
 import { LevelIcon } from './LevelIcon'
-import { formatMoney } from '../lib/currency'
+import { formatDepositMoney, formatMoney } from '../lib/currency'
 
 export type IconTone = 'navy' | 'gold' | 'green' | 'red' | 'blue' | 'grey' | 'violet' | 'rose' | 'teal' | 'amber'
 
@@ -43,6 +43,12 @@ export function formatTaka(n: number | string | null | undefined): string {
   // switched currency in Account — see lib/currency.ts. Display only;
   // the real amount is always Taka.
   return formatMoney(num)
+}
+
+/** Deposit amounts only: 500 Tk / 450.5 Tk, never 500.000 Tk. */
+export function formatDepositTaka(n: number | string | null | undefined): string {
+  const v = typeof n === 'string' ? Number(n) : (n ?? 0)
+  return formatDepositMoney(Number.isFinite(v) ? v : 0)
 }
 
 export function formatDate(iso: string | null | undefined): string {
